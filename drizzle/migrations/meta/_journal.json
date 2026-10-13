@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1791873099006,
+      "tag": "0000_create_club_registrations",
+      "breakpoints": true
+    }
+  ]
+}
