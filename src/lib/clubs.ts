@@ -1,7 +1,19 @@
 import running from '@/assets/running.jpg';
+import running2 from '@/assets/running-2.jpg';
+import running3 from '@/assets/running-3.jpg';
+import running4 from '@/assets/running-4.jpg';
 import taekwondo from '@/assets/taekwondo.jpg';
+import taekwondo2 from '@/assets/taekwondo-2.jpg';
+import taekwondo3 from '@/assets/taekwondo-3.jpg';
+import taekwondo4 from '@/assets/taekwondo-4.jpg';
 import badminton from '@/assets/badminton.jpg';
+import badminton2 from '@/assets/badminton-2.jpg';
+import badminton3 from '@/assets/badminton-3.jpg';
+import badminton4 from '@/assets/badminton-4.jpg';
 import fitness from '@/assets/fitness.jpg';
+import fitness2 from '@/assets/fitness-2.jpg';
+import fitness3 from '@/assets/fitness-3.jpg';
+import fitness4 from '@/assets/fitness-4.jpg';
 
 export const academyAgeRange = { min: 5, max: 18 };
 export const academyPrograms = ['Basic', 'Poomsae', 'Kyorugi', 'Fitness'];
