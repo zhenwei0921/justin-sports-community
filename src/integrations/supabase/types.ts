@@ -14,7 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      club_registrations: {
+        Row: {
+          consent: boolean
+          created_at: string
+          email: string
+          id: string
+          name: string
+          notes: string
+          participant_age: number | null
+          phone: string
+          programme: string | null
+          sport: string
+        }
+        Insert: {
+          consent: boolean
+          created_at?: string
+          email: string
+          id?: string
+          name: string
+          notes?: string
+          participant_age?: number | null
+          phone: string
+          programme?: string | null
+          sport: string
+        }
+        Update: {
+          consent?: boolean
+          created_at?: string
+          email?: string
+          id?: string
+          name?: string
+          notes?: string
+          participant_age?: number | null
+          phone?: string
+          programme?: string | null
+          sport?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
