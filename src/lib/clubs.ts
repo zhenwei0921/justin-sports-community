@@ -1,0 +1,34 @@
+import running from '@/assets/running.jpg';
+import taekwondo from '@/assets/taekwondo.jpg';
+import badminton from '@/assets/badminton.jpg';
+import fitness from '@/assets/fitness.jpg';
+
+export const academyAgeRange = { min: 5, max: 18 };
+export const academyPrograms = ['Basic', 'Poomsae', 'Kyorugi', 'Fitness'];
+export const clubs = [
+  { id: 'taekwondo', path: '/taekwondo', name: 'Taekwondo', fullName: 'Kheow Bin Taekwondo Academy', image: taekwondo, tag: 'The academy', line: 'Small steps. Stronger futures.', title: 'CONFIDENCE.\nONE KICK AT A TIME.', description: 'A place for young minds to grow and young athletes to shine. Discover Taekwondo training for children and teenagers aged 5–18.', eyebrow: 'Discipline meets possibility', programs: [
+    { name: 'Basic', description: 'Build a strong foundation with stances, kicks, blocks and the values of Taekwondo.' },
+    { name: 'Poomsae', description: 'Find focus, balance and precision through the art of structured movement.' },
+    { name: 'Kyorugi', description: 'Develop timing, footwork and confidence through controlled sparring practice.' },
+    { name: 'Fitness', description: 'Grow stronger with age-appropriate conditioning, coordination and mobility.' },
+  ] },
+  { id: 'running', path: '/running', name: 'Running', fullName: 'JustIn Running Club', image: running, tag: 'The run crew', line: 'Your pace. Our people.', title: 'JUSTIN\nRUNNING CLUB.', description: 'First kilometre or next personal best. Find your rhythm, share the road and make every run about more than the finish line.', eyebrow: 'Different paces. One crew.', programs: [
+    { name: 'Social runs', description: 'Easy conversations, shared kilometres and a crew to keep you moving.' },
+    { name: 'Start running', description: 'Build confidence and find a comfortable rhythm, one step at a time.' },
+    { name: 'Go further', description: 'Share your goals and enjoy the journey towards a stronger, longer run.' },
+    { name: 'Cool down', description: 'Take time to recover, reconnect and celebrate showing up together.' },
+  ] },
+  { id: 'badminton', path: '/badminton', name: 'Badminton', fullName: 'JustIn Badminton Club', image: badminton, tag: 'The court crew', line: 'Good rallies. Better company.', title: 'JUSTIN\nBADMINTON CLUB.', description: 'Come for the rallies. Stay for the people. A community brought together by a love of the game, on and off the court.', eyebrow: 'Meet you on the court', programs: [
+    { name: 'Social play', description: 'Connect with fellow players over friendly games and good rallies.' },
+    { name: 'The basics', description: 'Explore grip, footwork and shots as you find your confidence on court.' },
+    { name: 'Doubles', description: 'Team up, build connections and share the fun on both sides of the net.' },
+    { name: 'Game on', description: 'Challenge each other with friendly matches and a community-first spirit.' },
+  ] },
+  { id: 'fitness', path: '/fitness', name: 'Fitness', fullName: 'JustIn Fitness Club', image: fitness, tag: 'The strong crew', line: 'Stronger together. Always.', title: 'JUSTIN\nFITNESS CLUB.', description: 'More than reps and sets. Find people who lift you up, celebrate your progress and make showing up the best part of your day.', eyebrow: 'Your effort. Our energy.', programs: [
+    { name: 'Strength', description: 'Build a stronger foundation and support each other through every rep.' },
+    { name: 'Conditioning', description: 'Bring your energy to movement that challenges and connects the group.' },
+    { name: 'Mobility', description: 'Make space for better movement, balance and an active everyday life.' },
+    { name: 'Community', description: 'Share the effort, celebrate small wins and keep each other motivated.' },
+  ] },
+] as const;
+export type ClubId = typeof clubs[number]['id'];
