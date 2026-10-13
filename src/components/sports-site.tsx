@@ -1,0 +1,32 @@
+import { Link } from '@tanstack/react-router';
+import { useState } from 'react';
+import { ArrowDown, ArrowRight, ArrowUpRight, Asterisk, Heart, Menu, Users, X, Zap, Target } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { clubs, academyAgeRange, type ClubId } from '@/lib/clubs';
+import logo from '@/assets/justin-logo.jpg.asset.json';
+
+export function Brand() {
+  return <Link to="/" className="wordmark" aria-label="JustIn Sports home"><img src={logo.url} alt="JustIn Sports" width={168} height={72} className="h-12 w-32 object-contain" /></Link>;
+}
+export function Header() {
+  const [open, setOpen] = useState(false);
+  return <header className="site-header"><div className="site-container header-inner"><Brand /><nav className="desktop-nav" aria-label="Main navigation"><Link to="/" activeOptions={{ exact: true }}>Home</Link>{clubs.map(c => <Link key={c.id} to={c.path}>{c.name}</Link>)}</nav><Button variant="sport" asChild className="header-join"><Link to="/" hash="clubs">Find your community <ArrowUpRight /></Link></Button><Button variant="ghost" size="icon" className="menu-toggle" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</Button></div>{open && <nav className="mobile-nav" aria-label="Mobile navigation"><Link to="/" onClick={() => setOpen(false)}>Home</Link>{clubs.map(c => <Link key={c.id} to={c.path} onClick={() => setOpen(false)}>{c.name}</Link>)}</nav>}</header>;
+}
+export function Footer() {
+ return <footer className="footer"><div className="site-container"><div className="footer-top"><Brand /><div className="footer-links">{clubs.map(c => <Link key={c.id} to={c.path}>{c.name}</Link>)}</div><span className="text-xs text-muted-foreground">More than a sport. A community.</span></div><div className="footer-bottom"><span>© {new Date().getFullYear()} JustIn Sports. All rights reserved.</span><span>Built on movement. Brought together by people.</span></div></div></footer>;
+}
+export function MovementStrip() {
+ return <div className="movement-strip" aria-label="Move together, grow together"><span>MOVE TOGETHER</span><Asterisk /><span>GROW TOGETHER</span><Asterisk /><span>FIND YOUR PEOPLE</span><Asterisk /><span>JUSTIN SPORTS</span><Asterisk /><span>MOVE TOGETHER</span></div>;
+}
+export function ClubGrid({ exclude }: { exclude?: ClubId }) {
+ return <div className="club-grid">{clubs.filter(c => c.id !== exclude).map(c => <Link key={c.id} to={c.path} className="club-tile" aria-label={`Explore ${c.fullName}`}><img src={c.image} alt={`${c.name} community in action`} width={1024} height={1024} loading="lazy" /><span className="tile-number">0{clubs.indexOf(c) + 1}</span><span className="tile-tag">{c.tag}</span><div className="tile-content"><h3>{c.name}</h3><p>{c.line}</p><ArrowUpRight className="tile-arrow" /></div></Link>)}</div>;
+}
+export function CommunitySection() {
+ const values = [{ icon: Users, title: 'Find your people', text: 'Different backgrounds. Shared passions. Real connections.' }, { icon: Zap, title: 'Bring your energy', text: 'Start where you are. Move at your pace. Make it yours.' }, { icon: Target, title: 'Grow with us', text: 'Every small step counts. Every shared win matters.' }, { icon: Heart, title: 'More than sport', text: 'The friendships stay long after the session ends.' }];
+ return <section className="community-band section"><div className="site-container community-inner"><div><p className="section-label mb-4">The JustIn spirit</p><h2 className="section-heading">MORE THAN A SPORT.<br /><em>A SENSE OF BELONGING.</em></h2><p className="community-copy">We believe the best part of sport is the people you share it with. From your first kick to your next finish line, JustIn Sports brings us together to move, connect and grow.</p></div><div className="values">{values.map(v => <div key={v.title}><v.icon className="value-icon" strokeWidth={1.5} /><h3>{v.title}</h3><p>{v.text}</p></div>)}</div></div></section>;
+}
+export function ClubPage({ id }: { id: ClubId }) {
+ const club = clubs.find(c => c.id === id);
+ if (!club) return null;
+ return <><section className="hero club-hero"><img src={club.image} alt={`${club.fullName} training`} width={1536} height={1024} className="hero-image" /><div className="site-container hero-content"><p className="eyebrow"><span className="eyebrow-dot" />{club.eyebrow}</p><h1 className="hero-title">{id === 'taekwondo' ? <>KHEOW BIN<br /><em>TAEKWONDO</em><br />ACADEMY.</> : <>{club.title.split('\n')[0]}<br /><em>{club.title.split('\n')[1]}</em></>}</h1><p className="hero-description">{club.description}</p><div className="hero-actions"><Button variant="sport" asChild><a href="#training">{id === 'taekwondo' ? 'Explore our training' : 'Discover the club'}<ArrowDown /></a></Button><Button variant="sportOutline" asChild><Link to="/" hash="clubs">All communities<ArrowUpRight /></Link></Button></div></div><div className="site-container hero-bottom"><span>{club.fullName}</span><span>ONE COMMUNITY. SHARED ENERGY.</span></div></section><MovementStrip /><section id="training" className="section site-container"><div className="section-head"><div><p className="section-label mb-4">{id === 'taekwondo' ? 'Our training programmes' : 'What brings us together'}</p><h2 className="section-heading">{id === 'taekwondo' ? <>START SMALL. <em>GROW STRONG.</em></> : <>YOUR SPORT. <em>YOUR PEOPLE.</em></>}</h2>{id === 'taekwondo' && <span className="academy-badge">CHILDREN & TEENAGERS · AGES {academyAgeRange.min}–{academyAgeRange.max}</span>}</div><p className="section-intro">{id === 'taekwondo' ? 'Building discipline, confidence and a love of movement through Taekwondo.' : 'A shared passion is just the start. Show up for the sport and find a community to call your own.'}</p></div><div className="program-grid">{club.programs.map((p, i) => <article key={p.name} className="program-item"><span className="section-label">0{i + 1}</span><h3>{p.name}</h3><p>{p.description}</p></article>)}</div></section><CommunitySection /><div className="site-container closing-band"><div><p className="section-label mb-2">Keep exploring</p><h2 className="closing-title">FOUR SPORTS. <span className="text-primary">ONE COMMUNITY.</span></h2></div><Button variant="sport" asChild><Link to="/" hash="clubs">Find your next sport<ArrowRight /></Link></Button></div></>;
+}
