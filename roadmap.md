@@ -6,5 +6,6 @@
 - [x] Add photo galleries to all four club pages (photos feature female athletes).
 - [ ] Add point-specific photos to each club's community activities and all four Taekwondo programmes.
 - [ ] Include male athletes alongside predominantly Chinese or white female athletes, including challenging movements.
+- [ ] Include children and male/female coaches in Taekwondo programme photos.
 - [ ] Connect Join us now to a stored registration form.
 - [ ] Verify the updated photos and joining flow.
