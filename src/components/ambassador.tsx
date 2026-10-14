@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
+import { useLang } from '@/lib/i18n';
 import home5 from '@/assets/lin-yu-home-5.jpg';
 import home6 from '@/assets/lin-yu-home-6.jpg';
 import home7 from '@/assets/lin-yu-home-7.jpg';
@@ -121,6 +122,7 @@ export const otherSlides: Slide[] = [
 ];
 
 function Carousel({ slides, label }: { slides: Slide[]; label: string }) {
+  const { t } = useLang();
   const ref = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   useEffect(() => {
@@ -145,7 +147,7 @@ function Carousel({ slides, label }: { slides: Slide[]; label: string }) {
         {slides.map((s, i) => (
           <figure key={s.src} className="amb-slide" aria-label={`${i + 1} of ${slides.length}`}>
             <img src={s.src} alt={`Lin Yu — ${s.caption}`} width={928} height={1152} loading="lazy" />
-            <figcaption><span>{String(i + 1).padStart(2, '0')}</span>{s.caption}</figcaption>
+            <figcaption><span>{String(i + 1).padStart(2, '0')}</span>{t(s.caption)}</figcaption>
           </figure>
         ))}
       </div>
@@ -162,14 +164,15 @@ function Carousel({ slides, label }: { slides: Slide[]; label: string }) {
 }
 
 export function AmbassadorHome() {
+  const { t } = useLang();
   return (
     <section className="section site-container amb-section">
       <div className="amb-copy">
-        <p className="section-label mb-4">Our Star</p>
+        <p className="section-label mb-4">{t('Our Star')}</p>
         <h2 className="section-heading">LIN YU. <em>林雨</em></h2>
-        <p className="amb-role">BRAND AMBASSADOR</p>
-        <blockquote className="amb-quote">"Movement is not defined by one court or one arena. It is the mindset to keep pushing forward, to inspire every player to find their greatness."</blockquote>
-        <Link to="/lin-yu" className="amb-album-btn">View full album <ArrowRight size={18} /></Link>
+        <p className="amb-role">{t('BRAND AMBASSADOR')}</p>
+        <blockquote className="amb-quote">{t('"Movement is not defined by one court or one arena. It is the mindset to keep pushing forward, to inspire every player to find their greatness."')}</blockquote>
+        <Link to="/lin-yu" className="amb-album-btn">{t('View full album')} <ArrowRight size={18} /></Link>
       </div>
       <Carousel slides={homeSlides} label="Lin Yu brand ambassador photos" />
     </section>
@@ -177,6 +180,7 @@ export function AmbassadorHome() {
 }
 
 export function AmbassadorSport({ sport }: { sport: 'taekwondo' | 'badminton' | 'running' | 'fitness' }) {
+  const { t } = useLang();
   const copy = {
     taekwondo: 'Discipline, power and grace. Lin Yu carries the spirit of the dojang into everything she does.',
     badminton: 'Explosive smashes, fearless defence and a smile between rallies. This is how Lin Yu plays.',
@@ -186,10 +190,10 @@ export function AmbassadorSport({ sport }: { sport: 'taekwondo' | 'badminton' | 
   return (
     <section className="section site-container amb-section">
       <div className="amb-copy">
-        <p className="section-label mb-4">Our Star</p>
+        <p className="section-label mb-4">{t('Our Star')}</p>
         <h2 className="section-heading">LIN YU. <em>林雨</em></h2>
-        <p className="amb-role">BRAND AMBASSADOR</p>
-        <p className="section-intro">{copy}</p>
+        <p className="amb-role">{t('BRAND AMBASSADOR')}</p>
+        <p className="section-intro">{t(copy)}</p>
       </div>
       <Carousel slides={sportSlides[sport]} label={`Lin Yu ${sport} photos`} />
     </section>

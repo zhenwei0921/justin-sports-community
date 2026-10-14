@@ -10,13 +10,16 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogTrigger } 
 import { clubs, academyPrograms, type ClubId } from '@/lib/clubs';
 import { registrationSchema } from '@/lib/registration';
 import { submitRegistration } from '@/lib/registration.functions';
+import { useLang } from '@/lib/i18n';
 
 export function JoinButton({ sport, className }: { sport?: ClubId; className?: string }) {
   const [open, setOpen] = useState(false);
-  return <Dialog open={open} onOpenChange={setOpen}><DialogTrigger asChild><Button variant="sport" className={className}>Join us now<ArrowUpRight /></Button></DialogTrigger><DialogContent className="join-dialog"><RegistrationForm key={String(open)} initialSport={sport} /></DialogContent></Dialog>;
+  const { t } = useLang();
+  return <Dialog open={open} onOpenChange={setOpen}><DialogTrigger asChild><Button variant="sport" className={className}>{t('Join us now')}<ArrowUpRight /></Button></DialogTrigger><DialogContent className="join-dialog"><RegistrationForm key={String(open)} initialSport={sport} /></DialogContent></Dialog>;
 }
 
 function RegistrationForm({ initialSport }: { initialSport?: ClubId | undefined }) {
+  const { t } = useLang();
   const [sport, setSport] = useState<ClubId>(initialSport ?? 'running');
   const [programme, setProgramme] = useState('Basic');
   const [consent, setConsent] = useState(false);
@@ -29,14 +32,14 @@ function RegistrationForm({ initialSport }: { initialSport?: ClubId | undefined 
     if (pending) return;
     const form = new FormData(event.currentTarget);
     const parsed = registrationSchema.safeParse({ name: form.get('name'), email: form.get('email'), phone: form.get('phone'), sport, programme: sport === 'taekwondo' ? programme : undefined, participant_age: sport === 'taekwondo' ? Number(form.get('participant_age')) : undefined, notes: form.get('notes'), consent, website: form.get('website') });
-    if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? 'Please check your details.'); return; }
+    if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? t('Please check your details.')); return; }
     setError(''); setPending(true);
     try {
       const result = await submit({ data: parsed.data });
       if (result.success) setSuccess(true); else setError(result.message);
-    } catch { setError('Your registration could not be saved. Please try again.'); }
+    } catch { setError(t('Your registration could not be saved. Please try again.')); }
     finally { setPending(false); }
   }
-  if (success) return <div className="join-success"><CheckCircle2 className="text-primary" size={44} /><DialogTitle>YOU’RE ON THE LIST.</DialogTitle><DialogDescription>Your interest has been registered with JustIn Sports.</DialogDescription></div>;
-  return <><p className="section-label">JustIn Sports</p><DialogTitle className="font-display text-4xl">JOIN THE COMMUNITY.</DialogTitle><DialogDescription>Find your people. Start your next chapter.</DialogDescription><form onSubmit={onSubmit} className="join-fields"><label>Sport<Select value={sport} onValueChange={value => setSport(value as ClubId)}><SelectTrigger aria-label="Sport"><SelectValue /></SelectTrigger><SelectContent>{clubs.map(club => <SelectItem value={club.id} key={club.id}>{club.fullName}</SelectItem>)}</SelectContent></Select></label><label>{sport === 'taekwondo' ? 'Parent / guardian name' : 'Full name'}<Input name="name" autoComplete="name" required maxLength={100} /></label><div className="join-row"><label>Email<Input name="email" type="email" autoComplete="email" required maxLength={255} /></label><label>Phone / WhatsApp<Input name="phone" type="tel" autoComplete="tel" required minLength={6} maxLength={30} /></label></div>{sport === 'taekwondo' && <div className="join-row"><label>Participant age<Input name="participant_age" type="number" min={5} max={18} required /></label><label>Programme<Select value={programme} onValueChange={setProgramme}><SelectTrigger aria-label="Programme"><SelectValue /></SelectTrigger><SelectContent>{academyPrograms.map(name => <SelectItem key={name} value={name}>{name}</SelectItem>)}</SelectContent></Select></label></div>}<label>Notes <span className="text-muted-foreground">(optional)</span><Textarea name="notes" maxLength={1000} rows={2} /></label><label className="sr-only" aria-hidden="true">Website<Input name="website" tabIndex={-1} autoComplete="off" /></label><label className="join-consent"><Checkbox checked={consent} onCheckedChange={value => setConsent(value === true)} />I agree to be contacted by JustIn Sports about my registration.</label>{error && <p role="alert" className="text-destructive text-sm">{error}</p>}<Button variant="sport" type="submit" disabled={pending}>{pending ? <><Loader2 className="animate-spin" />Submitting…</> : <>Send registration<ArrowUpRight /></>}</Button></form></>;
+  if (success) return <div className="join-success"><CheckCircle2 className="text-primary" size={44} /><DialogTitle>{t('YOU’RE ON THE LIST.')}</DialogTitle><DialogDescription>{t('Your interest has been registered with JustIn Sports.')}</DialogDescription></div>;
+  return <><p className="section-label">JustIn Sports</p><DialogTitle className="font-display text-4xl">{t('JOIN THE COMMUNITY.')}</DialogTitle><DialogDescription>{t('Find your people. Start your next chapter.')}</DialogDescription><form onSubmit={onSubmit} className="join-fields"><label>{t('Sport')}<Select value={sport} onValueChange={value => setSport(value as ClubId)}><SelectTrigger aria-label={t('Sport')}><SelectValue /></SelectTrigger><SelectContent>{clubs.map(club => <SelectItem value={club.id} key={club.id}>{t(club.fullName)}</SelectItem>)}</SelectContent></Select></label><label>{sport === 'taekwondo' ? t('Parent / guardian name') : t('Full name')}<Input name="name" autoComplete="name" required maxLength={100} /></label><div className="join-row"><label>{t('Email')}<Input name="email" type="email" autoComplete="email" required maxLength={255} /></label><label>{t('Phone / WhatsApp')}<Input name="phone" type="tel" autoComplete="tel" required minLength={6} maxLength={30} /></label></div>{sport === 'taekwondo' && <div className="join-row"><label>{t('Participant age')}<Input name="participant_age" type="number" min={5} max={18} required /></label><label>{t('Programme')}<Select value={programme} onValueChange={setProgramme}><SelectTrigger aria-label={t('Programme')}><SelectValue /></SelectTrigger><SelectContent>{academyPrograms.map(name => <SelectItem key={name} value={name}>{t(name)}</SelectItem>)}</SelectContent></Select></label></div>}<label>{t('Notes')} <span className="text-muted-foreground">{t('(optional)')}</span><Textarea name="notes" maxLength={1000} rows={2} /></label><label className="sr-only" aria-hidden="true">Website<Input name="website" tabIndex={-1} autoComplete="off" /></label><label className="join-consent"><Checkbox checked={consent} onCheckedChange={value => setConsent(value === true)} />{t('I agree to be contacted by JustIn Sports about my registration.')}</label>{error && <p role="alert" className="text-destructive text-sm">{error}</p>}<Button variant="sport" type="submit" disabled={pending}>{pending ? <><Loader2 className="animate-spin" />{t('Submitting…')}</> : <>{t('Send registration')}<ArrowUpRight /></>}</Button></form></>;
 }
