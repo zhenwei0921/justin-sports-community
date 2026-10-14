@@ -4,7 +4,7 @@ import { PhotoViewer } from '@/components/photo-viewer';
 import { homeSlides, sportSlides, otherSlides, type Slide } from '@/components/ambassador';
 import { useLang } from '@/lib/i18n';
 
-const groups: { id: string; label: string; slides: Slide[] }[] = [
+export const albumGroups: { id: string; label: string; slides: Slide[] }[] = [
   { id: 'lifestyle', label: 'Lifestyle', slides: homeSlides },
   { id: 'taekwondo', label: 'Taekwondo', slides: sportSlides.taekwondo },
   { id: 'badminton', label: 'Badminton', slides: [...sportSlides.badminton] },
@@ -13,7 +13,7 @@ const groups: { id: string; label: string; slides: Slide[] }[] = [
   { id: 'others', label: 'Others', slides: otherSlides },
 ];
 const all = Array.from(
-  new Map(groups.flatMap((g) => g.slides).map((s) => [s.src, s])).values(),
+  new Map(albumGroups.flatMap((g) => g.slides).map((s) => [s.src, s])).values(),
 );
 const pageSizeOptions = [12, 24, 48];
 
@@ -23,7 +23,7 @@ export function LinYuAlbum() {
   const [open, setOpen] = useState<number | null>(null);
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(12);
-  const list = tab === 'all' ? all : groups.find((g) => g.id === tab)?.slides ?? all;
+  const list = tab === 'all' ? all : albumGroups.find((g) => g.id === tab)?.slides ?? all;
   const pageCount = Math.max(1, Math.ceil(list.length / perPage));
   const current = Math.min(page, pageCount);
   const visible = list.slice((current - 1) * perPage, current * perPage);
@@ -36,7 +36,7 @@ export function LinYuAlbum() {
       <h1 className="section-heading">LIN YU. <em>林雨</em></h1>
       <p className="amb-role">{t('BRAND AMBASSADOR')} · {all.length} {t('PHOTOS')}</p>
       <div className="album-tabs" role="tablist">
-        {[{ id: 'all', label: 'All' }, ...groups].map((g) => (
+        {[{ id: 'all', label: 'All' }, ...albumGroups].map((g) => (
           <button key={g.id} type="button" role="tab" aria-selected={tab === g.id} className={tab === g.id ? 'is-active' : ''} onClick={() => { setTab(g.id); setPage(1); }}>{t(g.label)}</button>
         ))}
       </div>
