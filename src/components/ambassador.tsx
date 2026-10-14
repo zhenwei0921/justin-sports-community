@@ -49,6 +49,7 @@ import fit8 from '@/assets/lin-yu-fit-8.jpg';
 import fit9 from '@/assets/lin-yu-fit-9.jpg';
 import fit10 from '@/assets/lin-yu-fit-10.jpg';
 import fit11 from '@/assets/lin-yu-fit-11.jpg';
+import fit11b from '@/assets/lin-yu-fit-11b.jpg';
 
 export type Slide = { src: string; caption: string };
 
@@ -116,6 +117,7 @@ export const otherSlides: Slide[] = [
   { src: (fit7b as { url: string }).url, caption: 'Bent-over row, bench take (extra)' },
   { src: fit9, caption: 'Deadlift (draft)' },
   { src: fit10, caption: 'Deadlift, blue take (draft)' },
+  { src: fit11b, caption: 'Deadlift, side glance (draft)' },
 ];
 
 function Carousel({ slides, label }: { slides: Slide[]; label: string }) {
