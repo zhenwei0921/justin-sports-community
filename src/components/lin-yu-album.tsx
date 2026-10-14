@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { PhotoViewer } from '@/components/photo-viewer';
 import { homeSlides, sportSlides, otherSlides, type Slide } from '@/components/ambassador';
 import { useLang } from '@/lib/i18n';
 
@@ -22,20 +23,10 @@ export function LinYuAlbum() {
   const [open, setOpen] = useState<number | null>(null);
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(12);
-  const list = tab === 'all' ? all : groups.find((g) => g.id === tab)!.slides;
+  const list = tab === 'all' ? all : groups.find((g) => g.id === tab)?.slides ?? all;
   const pageCount = Math.max(1, Math.ceil(list.length / perPage));
   const current = Math.min(page, pageCount);
   const visible = list.slice((current - 1) * perPage, current * perPage);
-  useEffect(() => {
-    if (open === null) return;
-    const k = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(null);
-      if (e.key === 'ArrowRight') setOpen((o) => (o! + 1) % list.length);
-      if (e.key === 'ArrowLeft') setOpen((o) => (o! - 1 + list.length) % list.length);
-    };
-    window.addEventListener('keydown', k);
-    return () => window.removeEventListener('keydown', k);
-  }, [open, list.length]);
   const goPage = (p: number) => {
     setPage(Math.min(pageCount, Math.max(1, p)));
   };
@@ -79,14 +70,7 @@ export function LinYuAlbum() {
           <button type="button" aria-label={t('Next page')} disabled={current >= pageCount} onClick={() => goPage(current + 1)}><ChevronRight /></button>
         </div>
       )}
-      {open !== null && list[open] && (
-        <div className="album-lightbox" role="dialog" aria-modal="true" onClick={() => setOpen(null)}>
-          <img src={list[open]!.src} alt={`Lin Yu — ${list[open]!.caption}`} onClick={(e) => e.stopPropagation()} />
-          <button type="button" aria-label="Close" style={{ top: 16, right: 16 }} onClick={() => setOpen(null)}><X /></button>
-          <button type="button" aria-label="Previous" style={{ left: 8 }} onClick={(e) => { e.stopPropagation(); setOpen((open - 1 + list.length) % list.length); }}><ChevronLeft size={32} /></button>
-          <button type="button" aria-label="Next" style={{ right: 8 }} onClick={(e) => { e.stopPropagation(); setOpen((open + 1) % list.length); }}><ChevronRight size={32} /></button>
-        </div>
-      )}
+      <PhotoViewer photos={list} index={open} onChange={setOpen} />
     </section>
   );
 }

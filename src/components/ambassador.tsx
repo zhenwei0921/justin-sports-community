@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { useLang } from '@/lib/i18n';
+import { PhotoViewer } from '@/components/photo-viewer';
+import { Button } from '@/components/ui/button';
 import home5 from '@/assets/lin-yu-home-5.jpg';
 import home6 from '@/assets/lin-yu-home-6.jpg';
 import home7 from '@/assets/lin-yu-home-7.jpg';
@@ -137,6 +139,7 @@ function Carousel({ slides, label }: { slides: Slide[]; label: string }) {
   const { t } = useLang();
   const ref = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
+  const [open, setOpen] = useState<number | null>(null);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -155,17 +158,17 @@ function Carousel({ slides, label }: { slides: Slide[]; label: string }) {
   };
   const [paused, setPaused] = useState(false);
   useEffect(() => {
-    if (paused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (open !== null || paused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const id = window.setInterval(() => go(active >= slides.length - 1 ? 0 : active + 1), 3000);
     return () => window.clearInterval(id);
-  }, [active, paused, slides.length]);
+  }, [active, paused, slides.length, open]);
   return (
     <div className="amb-carousel" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onTouchStart={() => setPaused(true)} onTouchEnd={() => window.setTimeout(() => setPaused(false), 3000)} aria-roledescription="carousel" aria-label={label}>
       <div ref={ref} className="amb-track">
         {slides.map((s, i) => (
           <figure key={s.src} className="amb-slide" aria-label={`${i + 1} of ${slides.length}`}>
-            <img src={s.src} alt={`Lin Yu — ${s.caption}`} width={928} height={1152} loading="lazy" />
-            <figcaption><span>{String(i + 1).padStart(2, '0')}</span>{t(s.caption)}</figcaption>
+            <Button variant="ghost" className="block h-auto w-full p-0 rounded-none" aria-label={`Open ${s.caption}`} onClick={() => setOpen(i)}><img src={s.src} alt={`Lin Yu — ${s.caption}`} width={928} height={1152} loading="lazy" /></Button>
+            <figcaption className="pointer-events-none"><span>{String(i + 1).padStart(2, '0')}</span>{t(s.caption)}</figcaption>
           </figure>
         ))}
       </div>
@@ -177,6 +180,7 @@ function Carousel({ slides, label }: { slides: Slide[]; label: string }) {
         <span className="amb-count">{String(active + 1).padStart(2, '0')} / {String(slides.length).padStart(2, '0')}</span>
         <button type="button" aria-label="Next photo" onClick={() => go(Math.min(slides.length - 1, active + 1))}><ChevronRight /></button>
       </div>
+      <PhotoViewer photos={slides} index={open} onChange={setOpen} />
     </div>
   );
 }
