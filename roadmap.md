@@ -24,3 +24,4 @@
 - [x] Fitness 页加第 5 张：短裙 + 短背心壶铃深蹲（露腰腹）
 - [x] fit-5 壶铃照移入相册 Others；Fitness 页新增弯腰举铁照（fit-7 Bent-over row），共 6 张
 - [x] 两张弯腰举铁照移出 Fitness，放入相册 Others（Fitness 剩 5 张，Others 13 张，相册 44 张）
+- [x] Fitness 新增两张：单手哑铃划船（Bench row）、低角度杠铃硬拉（Deadlift）——参考用户上传动作，林雨单独出镜、白短背心+白短裙，共 7 张
