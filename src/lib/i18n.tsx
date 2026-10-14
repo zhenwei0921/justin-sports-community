@@ -6,10 +6,8 @@ const zh: Record<string, string> = {
   // Header / footer
   'Home': '首页',
   'Find your community': '寻找你的社群',
-  'Community': '社群',
   // Community page
   'The people behind the movement': '运动背后的人们',
-  'ONE COMMUNITY.': '一个社群。',
   'SHARED ENERGY.': '共享的能量。',
   'Four sports, one family. However you like to move, there is a crew here waiting to move with you.': '四项运动，一个大家庭。无论你喜欢怎么动，这里都有一群伙伴等着与你同行。',
   'Meet the clubs': '认识各个社团',
