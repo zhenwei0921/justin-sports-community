@@ -16,3 +16,8 @@ describe('Academy requirements', () => {
   expect(taekwondoTenets.some(t => /kheow/i.test(`${t.en} ${t.ko}`))).toBe(false);
  });
 });
+describe('Taekwondo tenets', () => {
+ it('gives every tenet a Korean name and a meaning for the tenets page', () => {
+  expect(taekwondoTenets.every(t => t.hangul.length > 1 && t.meaning.length > 20)).toBe(true);
+ });
+});

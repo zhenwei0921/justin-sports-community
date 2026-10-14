@@ -18,11 +18,11 @@ import fitness4 from '@/assets/fitness-4.jpg';
 export const academyAgeRange = { min: 5, max: 18 };
 export const academyPrograms = ['Basic', 'Poomsae', 'Kyorugi', 'Fitness'];
 export const taekwondoTenets = [
-  { en: 'COURTESY', ko: 'Ye-Ui' },
-  { en: 'INTEGRITY', ko: 'Yom-Chi' },
-  { en: 'PERSEVERANCE', ko: 'In-Nae' },
-  { en: 'SELF-CONTROL', ko: 'Guk-Gi' },
-  { en: 'INDOMITABLE SPIRIT', ko: 'Baek-Jeol-Bul-Gul' },
+  { en: 'COURTESY', ko: 'Ye-Ui', hangul: '예의', meaning: 'Respect for your instructors, your training partners and everyone around you — good manners and humility, inside the dojang and outside it.' },
+  { en: 'INTEGRITY', ko: 'Yom-Chi', hangul: '염치', meaning: 'A strong sense of right and wrong. Being honest with yourself and others, owning your mistakes and keeping your principles when no one is watching.' },
+  { en: 'PERSEVERANCE', ko: 'In-Nae', hangul: '인내', meaning: 'The will to keep going. Staying patient and steady when the training gets hard and progress feels slow.' },
+  { en: 'SELF-CONTROL', ko: 'Guk-Gi', hangul: '극기', meaning: 'Command of your body, your emotions and your thoughts. Discipline over impulse, so that skill is never misused.' },
+  { en: 'INDOMITABLE SPIRIT', ko: 'Baek-Jeol-Bul-Gul', hangul: '백절불굴', meaning: 'Courage that does not break. Standing up for what is right with confidence and refusing to be intimidated.' },
 ];
 export const clubs = [
   { id: 'taekwondo', path: '/taekwondo', name: 'Taekwondo', fullName: 'Kheow Bin Taekwondo Academy', image: taekwondo, gallery: [taekwondo2, taekwondo3, taekwondo4], tag: 'The academy', line: 'Small steps. Stronger futures.', title: 'CONFIDENCE.\nONE KICK AT A TIME.', description: 'A place for young minds to grow and young athletes to shine. Discover Taekwondo training for children and teenagers aged 5–18.', eyebrow: 'Discipline meets possibility', programs: [
