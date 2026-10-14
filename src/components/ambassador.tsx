@@ -56,7 +56,8 @@ function Carousel({ slides, label }: { slides: Slide[]; label: string }) {
     if (!el) return;
     const onScroll = () => {
       const w = (el.firstElementChild as HTMLElement | null)?.offsetWidth ?? 1;
-      setActive(Math.min(slides.length - 1, Math.round(el.scrollLeft / (w + 16))));
+      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 2;
+      setActive(atEnd ? slides.length - 1 : Math.min(slides.length - 1, Math.round(el.scrollLeft / (w + 16))));
     };
     el.addEventListener('scroll', onScroll, { passive: true });
     return () => el.removeEventListener('scroll', onScroll);
@@ -72,7 +73,7 @@ function Carousel({ slides, label }: { slides: Slide[]; label: string }) {
         {slides.map((s, i) => (
           <figure key={s.src} className="amb-slide" aria-label={`${i + 1} of ${slides.length}`}>
             <img src={s.src} alt={`Lin Yu — ${s.caption}`} width={928} height={1152} loading="lazy" />
-            <figcaption><span>0{i + 1}</span>{s.caption}</figcaption>
+            <figcaption><span>{String(i + 1).padStart(2, '0')}</span>{s.caption}</figcaption>
           </figure>
         ))}
       </div>
