@@ -41,9 +41,9 @@ export function LinYuAlbum() {
           </button>
         ))}
       </div>
-      {open !== null && (
+      {open !== null && list[open] && (
         <div className="album-lightbox" role="dialog" aria-modal="true" onClick={() => setOpen(null)}>
-          <img src={list[open].src} alt={`Lin Yu — ${list[open].caption}`} onClick={(e) => e.stopPropagation()} />
+          <img src={list[open]!.src} alt={`Lin Yu — ${list[open]!.caption}`} onClick={(e) => e.stopPropagation()} />
           <button type="button" aria-label="Close" style={{ top: 16, right: 16 }} onClick={() => setOpen(null)}><X /></button>
           <button type="button" aria-label="Previous" style={{ left: 8 }} onClick={(e) => { e.stopPropagation(); setOpen((open - 1 + list.length) % list.length); }}><ChevronLeft size={32} /></button>
           <button type="button" aria-label="Next" style={{ right: 8 }} onClick={(e) => { e.stopPropagation(); setOpen((open + 1) % list.length); }}><ChevronRight size={32} /></button>
