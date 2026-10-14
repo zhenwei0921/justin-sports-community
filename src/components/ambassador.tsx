@@ -74,6 +74,18 @@ export const sportSlides: Record<'taekwondo' | 'badminton' | 'running' | 'fitnes
     { src: home8, caption: 'Gallery view' },
     { src: home7, caption: 'Pink rally' },
   ],
+  running: [
+    { src: run1, caption: 'Riverside run' },
+    { src: run2, caption: 'Track start' },
+    { src: run3, caption: 'Morning stretch' },
+    { src: run5, caption: 'Skirt run' },
+  ],
+  fitness: [
+    { src: fit1, caption: 'Heavy squat' },
+    { src: fit2, caption: 'Dumbbell work' },
+    { src: fit3, caption: 'Battle ropes' },
+    { src: fit4, caption: 'Cool down' },
+  ],
 };
 
 // Flawed / outtake photos — shown only in the album's "Others" tab.
