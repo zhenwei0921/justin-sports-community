@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { ClubGrid, CommunitySection, MovementStrip } from '@/components/sports-site';
 import { JoinButton } from '@/components/join-form';
 import { EnlargablePhoto } from '@/components/photo-viewer';
+import { CommunityFeed } from '@/components/community-feed';
 import { useLang } from '@/lib/i18n';
 import { clubs } from '@/lib/clubs';
 import { communityPhotos } from '@/lib/programme-photos';
@@ -42,6 +43,7 @@ function CommunityPage() {
       <div className="site-container hero-bottom"><span>{t('JustIn Sports Community')}</span><span>{t('ONE COMMUNITY. SHARED ENERGY.')}</span></div>
     </section>
     <MovementStrip />
+    <CommunityFeed />
     <CommunitySection />
     <section id="clubs" className="section site-container">
       <div className="section-head">
