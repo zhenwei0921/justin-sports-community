@@ -24,6 +24,10 @@ import airsmash from '@/assets/lin-yu-bad-air.jpg';
 import idol1 from '@/assets/lin-yu-bad-idol.jpg';
 import idol2 from '@/assets/lin-yu-bad-idol-2.jpg';
 import backhand from '@/assets/lin-yu-bad-backhand.jpg';
+import tkdR1 from '@/assets/lin-yu-tkd-r1.jpg';
+import tkdR2 from '@/assets/lin-yu-tkd-r2.jpg';
+import tkdR3 from '@/assets/lin-yu-tkd-r3.jpg';
+import tkdR4 from '@/assets/lin-yu-tkd-r4.jpg';
 
 export type Slide = { src: string; caption: string };
 
