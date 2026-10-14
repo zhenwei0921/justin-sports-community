@@ -170,6 +170,16 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .desktop-nav { display: flex; gap: 28px; align-items: center; font-size: 12px; font-weight: 500; }
 .desktop-nav a { color: var(--muted-foreground); transition: color .2s; }
 .desktop-nav a:hover, .desktop-nav a[data-status="active"] { color: var(--primary); }
+.nav-dropdown { position: relative; }
+.nav-dropdown > button { display: inline-flex; align-items: center; gap: 4px; color: var(--muted-foreground); font-size: 12px; font-weight: 500; transition: color .2s; }
+.nav-dropdown > button:hover, .nav-dropdown.is-open > button { color: var(--primary); }
+.nav-dropdown-menu { position: absolute; top: calc(100% + 10px); left: -14px; min-width: 190px; display: grid; padding: 8px; gap: 2px; background: var(--background); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow, 0 12px 30px rgb(0 0 0 / .25)); opacity: 0; visibility: hidden; transform: translateY(-4px); transition: opacity .15s, transform .15s, visibility .15s; z-index: 40; }
+.nav-dropdown.is-open .nav-dropdown-menu, .nav-dropdown:hover .nav-dropdown-menu, .nav-dropdown:focus-within .nav-dropdown-menu { opacity: 1; visibility: visible; transform: translateY(0); }
+.nav-dropdown-menu a { padding: 9px 12px; border-radius: 9px; font-size: 12px; }
+.nav-dropdown-menu a:hover { background: color-mix(in oklab, var(--primary) 12%, transparent); color: var(--foreground); }
+.mobile-nav-group { display: inline-flex; align-items: center; justify-content: space-between; color: var(--muted-foreground); font-weight: 600; font-size: 15px; }
+.mobile-nav-sub { display: grid; gap: 12px; padding-left: 14px; border-left: 2px solid var(--border); }
+.mobile-nav-sub a { color: var(--muted-foreground); font-size: 14px; }
 .sport-button { background: var(--primary); color: var(--primary-foreground); border-radius: 3px; min-height: 44px; padding: 0 22px; font-size: 12px; font-weight: 700; gap: 22px; }
 .sport-button:hover { background: color-mix(in oklch, var(--primary), var(--foreground) 20%); }
 .sport-button-outline { background: transparent; color: var(--photo-foreground); border: 1px solid color-mix(in oklch, var(--photo-foreground) 50%, transparent); }
