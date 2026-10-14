@@ -14,8 +14,32 @@ export function Brand() {
 }
 export function Header() {
   const [open, setOpen] = useState(false);
+  const [sportsOpen, setSportsOpen] = useState(false);
   const { t } = useLang();
-  return <header className="site-header"><div className="site-container header-inner"><Brand /><nav className="desktop-nav" aria-label="Main navigation"><Link to="/" activeOptions={{ exact: true }}>{t('Home')}</Link>{clubs.map(c => <Link key={c.id} to={c.path}>{t(c.name)}</Link>)}<Link to="/community">{t('Community')}</Link></nav><LangToggle /><Button variant="sport" asChild className="header-join"><Link to="/" hash="clubs">{t('Find your community')} <ArrowUpRight /></Link></Button><Button variant="ghost" size="icon" className="menu-toggle" aria-label={open ? t('Close menu') : t('Open menu')} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</Button></div>{open && <nav className="mobile-nav" aria-label="Mobile navigation"><Link to="/" onClick={() => setOpen(false)}>{t('Home')}</Link>{clubs.map(c => <Link key={c.id} to={c.path} onClick={() => setOpen(false)}>{t(c.name)}</Link>)}<Link to="/community" onClick={() => setOpen(false)}>{t('Community')}</Link></nav>}</header>;
+  return <header className="site-header">
+    <div className="site-container header-inner">
+      <Brand />
+      <nav className="desktop-nav" aria-label="Main navigation">
+        <Link to="/" activeOptions={{ exact: true }}>{t('Home')}</Link>
+        <div className={`nav-dropdown${sportsOpen ? ' is-open' : ''}`}>
+          <button type="button" aria-expanded={sportsOpen} aria-haspopup="true" onClick={() => setSportsOpen(v => !v)}>{t('Sports')}<ChevronDown size={14} /></button>
+          <div className="nav-dropdown-menu" role="menu">
+            {clubs.map(c => <Link key={c.id} to={c.path} role="menuitem" onClick={() => setSportsOpen(false)}>{t(c.name)}</Link>)}
+          </div>
+        </div>
+        <Link to="/community">{t('Community')}</Link>
+      </nav>
+      <LangToggle />
+      <Button variant="sport" asChild className="header-join"><Link to="/" hash="clubs">{t('Find your community')} <ArrowUpRight /></Link></Button>
+      <Button variant="ghost" size="icon" className="menu-toggle" aria-label={open ? t('Close menu') : t('Open menu')} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</Button>
+    </div>
+    {open && <nav className="mobile-nav" aria-label="Mobile navigation">
+      <Link to="/" onClick={() => setOpen(false)}>{t('Home')}</Link>
+      <button type="button" className="mobile-nav-group" aria-expanded={sportsOpen} onClick={() => setSportsOpen(v => !v)}>{t('Sports')}<ChevronDown size={16} /></button>
+      {sportsOpen && <div className="mobile-nav-sub">{clubs.map(c => <Link key={c.id} to={c.path} onClick={() => setOpen(false)}>{t(c.name)}</Link>)}</div>}
+      <Link to="/community" onClick={() => setOpen(false)}>{t('Community')}</Link>
+    </nav>}
+  </header>;
 }
 export function Footer() {
   const { t } = useLang();
