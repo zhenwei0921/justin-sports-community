@@ -47,6 +47,7 @@ import fit7 from '@/assets/lin-yu-fit-7.jpg';
 import fit7b from '@/assets/lin-yu-fit-7b.png.asset.json';
 import fit8 from '@/assets/lin-yu-fit-8.jpg';
 import fit9 from '@/assets/lin-yu-fit-9.jpg';
+import fit10 from '@/assets/lin-yu-fit-10.jpg';
 
 export type Slide = { src: string; caption: string };
 
@@ -93,7 +94,7 @@ export const sportSlides: Record<'taekwondo' | 'badminton' | 'running' | 'fitnes
     { src: fit4, caption: 'Cool down' },
     { src: fit6, caption: 'Overhead press' },
     { src: fit8, caption: 'Bench row' },
-    { src: fit9, caption: 'Deadlift' },
+    { src: fit10, caption: 'Deadlift' },
   ],
 };
 
@@ -112,6 +113,7 @@ export const otherSlides: Slide[] = [
   { src: fit5, caption: 'Skirt squat (extra)' },
   { src: fit7, caption: 'Bent-over row (extra)' },
   { src: (fit7b as { url: string }).url, caption: 'Bent-over row, bench take (extra)' },
+  { src: fit9, caption: 'Deadlift (draft)' },
 ];
 
 function Carousel({ slides, label }: { slides: Slide[]; label: string }) {
