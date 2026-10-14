@@ -22,7 +22,7 @@ const taekwondoStripWords: StripItem[] = taekwondoTenets;
 function StripTrack({ words, hidden }: { words: StripItem[]; hidden?: boolean }) {
   return <div className="strip-track" aria-hidden={hidden || undefined}>{[...words, ...words].map((w, i) => <span key={i} className="strip-word">{w.en}{w.ko && <span className="strip-ko">{w.ko}</span>}<Asterisk /></span>)}</div>;
 }
-export function MovementStrip({ variant }: { variant?: 'taekwondo' }) {
+export function MovementStrip({ variant }: { variant?: 'taekwondo' | undefined }) {
   const words = variant === 'taekwondo' ? taekwondoStripWords : defaultStripWords;
   const label = variant === 'taekwondo' ? 'The five tenets of Taekwondo: courtesy, integrity, perseverance, self-control, indomitable spirit' : 'Move together, grow together';
   return <div className="movement-strip" aria-label={label}><StripTrack words={words} /><StripTrack words={words} hidden /></div>;
