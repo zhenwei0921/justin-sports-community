@@ -301,7 +301,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 .amb-album-btn { display:inline-flex; align-items:center; gap:.5rem; margin-top:1.5rem; padding:.8rem 1.4rem; border-radius:999px; background:var(--primary); color:var(--primary-foreground); font-weight:700; text-transform:uppercase; letter-spacing:.06em; font-size:.85rem; transition:transform .2s; }
 .amb-album-btn:hover { transform:translateY(-2px); }
-.profile-album { margin-top: 3rem; display: grid; gap: 1rem; }
+.profile-album { margin-top: 0; width:100%; display: grid; gap: 1rem; }
 .profile-album .amb-album-btn { justify-self: start; }
 .feed-photos { display:grid; gap:.3rem; }
 .feed-photos.n-1 img { aspect-ratio:4/3; }
@@ -395,7 +395,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .ig-likes { padding:0 .85rem; font-weight:700; font-size:.9rem; }
 .ig-caption { padding:.15rem .85rem; font-size:.92rem; }
 .ig-time { padding:.1rem .85rem .85rem; font-size:.72rem; color:var(--muted-foreground); text-transform:uppercase; letter-spacing:.04em; }
-.profile-tabs { display:flex; width:100%; justify-self:stretch; align-self:stretch; border-top:1px solid var(--border); margin:1.5rem 0 1rem; }
+.profile-tabs { display:flex; width:100%; max-width:40rem; justify-self:stretch; align-self:stretch; border-top:1px solid var(--border); margin:0; }
 .profile-tabs button { flex:1; display:flex; justify-content:center; align-items:center; gap:.4rem; padding:.85rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; font-size:.8rem; color:var(--muted-foreground); border-top:2px solid transparent; margin-top:-1px; }
 .profile-tabs button.is-active { color:var(--foreground); border-top-color:var(--primary); }
 .album-tabs small { opacity:.6; margin-left:.25rem; }
