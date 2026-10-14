@@ -12,4 +12,4 @@
 - [x] Add a Taekwondo five tenets page with each tenet's meaning.
 - [x] Verify the updated photos on every sports page.
 - [x] List the five tenets in the Taekwondo teaser and remove Korean romanisation from the scrolling banner.
-- [ ] Add the newly uploaded night-court photo as the seventh photo in the Taekwondo Lin Yu gallery.
+- [x] Add the newly uploaded night-court photo as the seventh photo in the Taekwondo Lin Yu gallery.
