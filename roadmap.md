@@ -17,3 +17,4 @@
 - [x] Replace the third Badminton Lin Yu photo with a new airborne smash in a yellow crop top and white skirt.
 - [x] Lin Yu album page + 8 home photos + View full album button
 - [x] Copy the "Pink rally" photo to the Badminton Lin Yu carousel and add all previously made Lin Yu photos (including the retired backhand clear) to the album.
+- [x] Add an "Others" tab to the Lin Yu album for flawed/outtake photos; moved the retired "Backhand clear" there.
