@@ -190,8 +190,12 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .hero-bottom-label { display: flex; align-items: center; gap: 10px; }
 .avatar-stack { display: flex; padding-left: 0; }
 .avatar-stack img { width: 29px; height: 29px; object-fit: cover; border-radius: 50%; border: 2px solid var(--photo-foreground); margin-right: -8px; }
-.movement-strip { min-height: 55px; display: flex; justify-content: center; align-items: center; gap: 35px; background: var(--primary); color: var(--primary-foreground); overflow: hidden; font-family: var(--font-display); font-size: 21px; font-weight: 600; white-space: nowrap; }
+.movement-strip { min-height: 55px; display: flex; align-items: center; background: var(--primary); color: var(--primary-foreground); overflow: hidden; font-family: var(--font-display); font-size: 21px; font-weight: 600; white-space: nowrap; }
+.strip-track { display: flex; align-items: center; gap: 35px; padding-right: 35px; flex-shrink: 0; animation: strip-scroll 28s linear infinite; will-change: transform; }
+.strip-word { display: inline-flex; align-items: center; gap: 35px; letter-spacing: 0.04em; }
 .movement-strip svg { width: 18px; flex-shrink: 0; }
+.movement-strip:hover .strip-track { animation-play-state: paused; }
+@keyframes strip-scroll { from { transform: translateX(0); } to { transform: translateX(-100%); } }
 .section { padding-block: 76px; }
 .section-label { color: var(--primary); font-size: 10px; text-transform: uppercase; font-weight: 600; }
 .section-heading { font-family: var(--font-display); font-size: 56px; font-weight: 600; text-transform: uppercase; line-height: 1; }
@@ -244,10 +248,10 @@ button, a { -webkit-tap-highlight-color: transparent; }
  .site-container { width: calc(100% - 40px); } .site-header { height: 75px; } .desktop-nav { display: none; } .menu-toggle { display: inline-flex; } .brand-type { font-size: 27px; }
  .hero { min-height: 550px; height: 550px; } .hero-image { object-position: 57% center; } .hero::after { background: linear-gradient(90deg, var(--photo-shade), color-mix(in oklch, var(--photo-shade) 35%, transparent)); }
  .hero-content { padding-block: 50px 80px; justify-content: center; } .hero-title { font-size: 88px; margin-block: 24px; } .hero-description { font-size: 12px; max-width: 260px; } .hero-actions { gap: 8px; } .sport-button { padding-inline: 15px; gap: 12px; min-height: 43px; font-size: 11px; } .hero-bottom { bottom: 20px; font-size: 8px; } .hero-bottom-label { gap: 14px; } .hero-bottom > span { max-width: 90px; text-align: right; }
- .movement-strip { gap: 22px; font-size: 18px; min-height: 48px; justify-content: flex-start; padding-inline: 20px; } .section { padding-block: 48px; } .section-head { flex-direction: column; align-items: flex-start; gap: 15px; margin-bottom: 24px; } .section-heading { font-size: 45px; } .section-intro { max-width: 320px; font-size: 11px; }
+ .movement-strip { font-size: 18px; min-height: 48px; } .strip-track { gap: 22px; padding-right: 22px; } .strip-word { gap: 22px; } .section { padding-block: 48px; } .section-head { flex-direction: column; align-items: flex-start; gap: 15px; margin-bottom: 24px; } .section-heading { font-size: 45px; } .section-intro { max-width: 320px; font-size: 11px; }
  .club-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .club-tile { aspect-ratio: 3/4.2; } .tile-content { bottom: 18px; } .tile-content h3 { font-size: 28px; } .tile-content p { max-width: 115px; font-size: 8px; } .tile-number { left: 14px; top: 14px; font-size: 15px; } .tile-tag { font-size: 6px; top: 15px; right: 10px; padding: 3px 4px; } .tile-arrow { width: 18px; }
  .community-inner { grid-template-columns: 1fr; gap: 32px; } .values { gap: 25px; } .closing-band { flex-direction: column; align-items: flex-start; padding-block: 38px; gap: 18px; } .closing-title { font-size: 37px; } .footer-top { flex-direction: column; align-items: flex-start; } .footer-links { gap: 18px; } .footer-bottom { align-items: flex-start; font-size: 8px; } .footer-bottom span:last-child { text-align: right; }
  .club-hero .hero-title { font-size: 59px; } .club-hero .hero-description { max-width: 290px; } .program-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 20px; } .program-item h3 { font-size: 28px; } .program-item p { font-size: 11px; }
  .photo-gallery { grid-template-columns: 1fr 1fr; gap: 12px; } .shot-2 { margin-top: 0; } .shot-3 { grid-column: span 2; aspect-ratio: 16/11; }
 }
-@media(prefers-reduced-motion:reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; } }
+@media(prefers-reduced-motion:reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; } .strip-track { animation: none; } }
