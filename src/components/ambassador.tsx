@@ -141,8 +141,14 @@ function Carousel({ slides, label }: { slides: Slide[]; label: string }) {
     const card = el?.children[i] as HTMLElement | undefined;
     if (el && card) el.scrollTo({ left: card.offsetLeft - el.offsetLeft, behavior: 'smooth' });
   };
+  const [paused, setPaused] = useState(false);
+  useEffect(() => {
+    if (paused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const id = window.setInterval(() => go(active >= slides.length - 1 ? 0 : active + 1), 3000);
+    return () => window.clearInterval(id);
+  }, [active, paused, slides.length]);
   return (
-    <div className="amb-carousel" aria-roledescription="carousel" aria-label={label}>
+    <div className="amb-carousel" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onTouchStart={() => setPaused(true)} onTouchEnd={() => window.setTimeout(() => setPaused(false), 3000)} aria-roledescription="carousel" aria-label={label}>
       <div ref={ref} className="amb-track">
         {slides.map((s, i) => (
           <figure key={s.src} className="amb-slide" aria-label={`${i + 1} of ${slides.length}`}>
