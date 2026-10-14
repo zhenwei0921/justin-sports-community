@@ -190,8 +190,12 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .hero-bottom-label { display: flex; align-items: center; gap: 10px; }
 .avatar-stack { display: flex; padding-left: 0; }
 .avatar-stack img { width: 29px; height: 29px; object-fit: cover; border-radius: 50%; border: 2px solid var(--photo-foreground); margin-right: -8px; }
-.movement-strip { min-height: 55px; display: flex; justify-content: center; align-items: center; gap: 35px; background: var(--primary); color: var(--primary-foreground); overflow: hidden; font-family: var(--font-display); font-size: 21px; font-weight: 600; white-space: nowrap; }
+.movement-strip { min-height: 55px; display: flex; align-items: center; background: var(--primary); color: var(--primary-foreground); overflow: hidden; font-family: var(--font-display); font-size: 21px; font-weight: 600; white-space: nowrap; }
+.strip-track { display: flex; align-items: center; gap: 35px; padding-right: 35px; flex-shrink: 0; animation: strip-scroll 28s linear infinite; will-change: transform; }
+.strip-word { display: inline-flex; align-items: center; gap: 35px; letter-spacing: 0.04em; }
 .movement-strip svg { width: 18px; flex-shrink: 0; }
+.movement-strip:hover .strip-track { animation-play-state: paused; }
+@keyframes strip-scroll { from { transform: translateX(0); } to { transform: translateX(-100%); } }
 .section { padding-block: 76px; }
 .section-label { color: var(--primary); font-size: 10px; text-transform: uppercase; font-weight: 600; }
 .section-heading { font-family: var(--font-display); font-size: 56px; font-weight: 600; text-transform: uppercase; line-height: 1; }
