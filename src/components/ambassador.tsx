@@ -31,10 +31,7 @@ export const homeSlides: Slide[] = [
   { src: home2, caption: 'Focused & free' },
   { src: home3, caption: 'Off-duty energy' },
   { src: home4, caption: 'Always ready' },
-  { src: home5, caption: 'Bench break' },
-  { src: home6, caption: 'Courtside glance' },
   { src: home7, caption: 'Pink rally' },
-  { src: home8, caption: 'Gallery view' },
 ];
 export const sportSlides: Record<'taekwondo' | 'badminton', Slide[]> = {
   taekwondo: [
@@ -54,6 +51,9 @@ export const sportSlides: Record<'taekwondo' | 'badminton', Slide[]> = {
     { src: airsmash, caption: 'Airborne smash' },
     { src: idol1, caption: 'Courtside' },
     { src: idol2, caption: 'Between games' },
+    { src: home5, caption: 'Bench break' },
+    { src: home6, caption: 'Courtside glance' },
+    { src: home8, caption: 'Gallery view' },
   ],
 };
 
