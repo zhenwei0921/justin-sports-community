@@ -1,6 +1,6 @@
 # Website roadmap
-- [ ] Move the new pink Taekwondo guard and white-safety-shorts kick photos to Others; use the same kick photo with pink safety shorts as the replacement, retaining pink outfit, white stockings and high heels.
-- [ ] Add one new Lin Yu photo per sport using the homepage fifth photo's pink off-shoulder mini-skirt and white sheer stockings outfit; include all four in the album and verify display.
+- [x] Move the new pink Taekwondo guard and white-safety-shorts kick photos to Others; use the same kick photo with pink safety shorts as the replacement, retaining pink outfit, white stockings and high heels.
+- [x] Add one new Lin Yu photo per sport using the homepage fifth photo's pink off-shoulder mini-skirt and white sheer stockings outfit; include all four in the album and verify display.
 - [x] Use the uploaded JustIn Sports brand image in the header and footer.
 - [x] Create the sporty English-language JustIn Sports homepage and shared navigation.
 - [x] Create Taekwondo academy, Running, Badminton and Fitness pages.
