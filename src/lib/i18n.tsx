@@ -9,7 +9,7 @@ const zh: Record<string, string> = {
   'Brand Ambassador': '品牌形象大使', 'Club Captain': '社团队长', 'Member': '会员', 'Coach': '教练', 'Black Belt': '黑带', 'New Member': '新会员',
 'Back to community': '返回社群', 'MEMBER NOT FOUND.': '找不到该会员。', 'Posts': '贴文', 'Sessions': '训练次数', 'Clubs': '社团', 'No posts yet.': '还没有贴文。',
   'Photo album': '照片集', 'Feed': '动态', 'Album': '相册', 'likes': '个赞', 'No photos yet.': '还没有照片。', 'IN PICTURES.': '影像记录。',
-  'Add photos': '添加照片', 'Remove photo': '移除照片', 'Open photo': '打开照片', 'Sports': '运动项目',
+  'Add photos': '添加照片', 'Remove photo': '移除照片', 'Open photo': '打开照片', 'Sports': '运动项目', 'Close': '关闭',
   'Just joined JustIn Sports.': '刚加入 JustIn Sports。', 'Go to my member page': '进入我的会员主页', 'See the member feed': '看会员动态',
   // Header / footer
   'Home': '首页',

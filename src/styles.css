@@ -399,3 +399,11 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .profile-tabs button { flex:1; display:flex; justify-content:center; align-items:center; gap:.4rem; padding:.85rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; font-size:.8rem; color:var(--muted-foreground); border-top:2px solid transparent; margin-top:-1px; }
 .profile-tabs button.is-active { color:var(--foreground); border-top-color:var(--primary); }
 .album-tabs small { opacity:.6; margin-left:.25rem; }
+.profile-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; width:100%; max-width:40rem; }
+.profile-grid-item { position:relative; aspect-ratio:1/1; overflow:hidden; background:var(--muted); }
+.profile-grid-item img { width:100%; height:100%; object-fit:cover; display:block; transition:transform .25s; }
+.profile-grid-item:hover img { transform:scale(1.04); }
+.profile-grid-count { position:absolute; top:.4rem; right:.4rem; font-size:.65rem; font-weight:700; padding:.15rem .45rem; border-radius:999px; background:hsl(0 0% 0% / .55); color:hsl(0 0% 100%); }
+.post-modal { position:fixed; inset:0; z-index:80; display:grid; place-items:center; padding:1rem; background:hsl(0 0% 0% / .75); overflow-y:auto; }
+.post-modal-body { width:100%; max-width:470px; max-height:90vh; overflow-y:auto; border-radius:var(--radius); }
+.post-modal-close { position:fixed; top:1rem; right:1rem; z-index:81; display:grid; place-items:center; width:2.5rem; height:2.5rem; border-radius:50%; background:var(--secondary); color:var(--secondary-foreground); }
