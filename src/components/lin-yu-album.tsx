@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
-import { homeSlides, sportSlides, badmintonExtras, type Slide } from '@/components/ambassador';
+import { homeSlides, sportSlides, otherSlides, type Slide } from '@/components/ambassador';
 
 const groups: { id: string; label: string; slides: Slide[] }[] = [
   { id: 'lifestyle', label: 'Lifestyle', slides: homeSlides },
   { id: 'taekwondo', label: 'Taekwondo', slides: sportSlides.taekwondo },
-  { id: 'badminton', label: 'Badminton', slides: [...sportSlides.badminton, ...badmintonExtras] },
+  { id: 'badminton', label: 'Badminton', slides: [...sportSlides.badminton] },
+  { id: 'others', label: 'Others', slides: otherSlides },
 ];
 const all = Array.from(
   new Map(groups.flatMap((g) => g.slides).map((s) => [s.src, s])).values(),

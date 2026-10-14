@@ -59,8 +59,8 @@ export const sportSlides: Record<'taekwondo' | 'badminton', Slide[]> = {
   ],
 };
 
-// Photos not shown in page carousels but kept in the album.
-export const badmintonExtras: Slide[] = [
+// Flawed / outtake photos — shown only in the album's "Others" tab.
+export const otherSlides: Slide[] = [
   { src: backhand, caption: 'Backhand clear' },
 ];
 
