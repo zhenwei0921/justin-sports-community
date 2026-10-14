@@ -1,12 +1,12 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useState } from 'react';
-import { ArrowLeft, Grid3x3, Rows3 } from 'lucide-react';
+import { ArrowLeft, Grid3x3, Rows3, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Avatar, PostCard } from '@/components/community-feed';
+import { Avatar, PostCard, postPhotos } from '@/components/community-feed';
 import { MemberAlbum } from '@/components/member-album';
 import { clubs } from '@/lib/clubs';
 import { useLang } from '@/lib/i18n';
-import { useCommunity } from '@/lib/members';
+import { useCommunity, type Post } from '@/lib/members';
 
 export const Route = createFileRoute('/members/$id')({
   head: () => ({ meta: [
