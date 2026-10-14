@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Application structure
+- Share one manual-only photo viewer between page photos and the album; this keeps enlarged browsing stationary and keyboard-accessible.
 - Keep sports content in a browser-safe shared club catalogue and render each sport through its own leaf route; this keeps navigation and programme data consistent.
 - Share the sports header and footer in the root layout around the outlet; this keeps every community page part of the same website.
 - Express the sports visual system with semantic tokens and reusable classes in the global stylesheet; this keeps the brand consistent across screen sizes.

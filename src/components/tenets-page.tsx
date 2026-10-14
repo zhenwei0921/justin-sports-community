@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { ArrowDown, ArrowLeft, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { EnlargablePhoto } from '@/components/photo-viewer';
 import { CommunitySection, MovementStrip } from '@/components/sports-site';
 import { clubs, taekwondoTenets } from '@/lib/clubs';
 import { programmePhotos } from '@/lib/programme-photos';
@@ -35,7 +36,7 @@ export function TenetsPage() {
       <div className="tenet-list">
         {taekwondoTenets.map((tenet, i) => <article className="tenet-item" key={tenet.en}>
           <span className="tenet-number">0{i + 1}</span>
-          <img className="tenet-photo" src={tenetPhotos[i]} alt={`${tenet.en} in practice`} width={768} height={512} loading="lazy" />
+          <EnlargablePhoto photos={taekwondoTenets.map((tenet, i) => ({ src: tenetPhotos[i], caption: `${tenet.en} in practice` }))} className="tenet-photo" src={tenetPhotos[i]} alt={`${tenet.en} in practice`} width={768} height={512} loading="lazy" />
           <div className="tenet-body">
             <h2>{t(tenet.en)}</h2>
             <p className="tenet-ko">{tenet.ko} · {tenet.hangul}</p>
