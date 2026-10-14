@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
+import home5 from '@/assets/lin-yu-home-5.jpg';
+import home6 from '@/assets/lin-yu-home-6.jpg';
+import home7 from '@/assets/lin-yu-home-7.jpg';
+import home8 from '@/assets/lin-yu-home-8.jpg';
 import home1 from '@/assets/lin-yu-home-1.jpg';
 import home2 from '@/assets/lin-yu-home-2.jpg';
 import home3 from '@/assets/lin-yu-home-3.jpg';
@@ -19,15 +24,19 @@ import airsmash from '@/assets/lin-yu-bad-air.jpg';
 import idol1 from '@/assets/lin-yu-bad-idol.jpg';
 import idol2 from '@/assets/lin-yu-bad-idol-2.jpg';
 
-type Slide = { src: string; caption: string };
+export type Slide = { src: string; caption: string };
 
-const homeSlides: Slide[] = [
+export const homeSlides: Slide[] = [
   { src: home1, caption: 'Signature look' },
   { src: home2, caption: 'Focused & free' },
   { src: home3, caption: 'Off-duty energy' },
   { src: home4, caption: 'Always ready' },
+  { src: home5, caption: 'Bench break' },
+  { src: home6, caption: 'Courtside glance' },
+  { src: home7, caption: 'Pink rally' },
+  { src: home8, caption: 'Gallery view' },
 ];
-const sportSlides: Record<'taekwondo' | 'badminton', Slide[]> = {
+export const sportSlides: Record<'taekwondo' | 'badminton', Slide[]> = {
   taekwondo: [
     { src: tkd1, caption: 'Poomsae stance' },
     { src: tkd2, caption: 'High side kick' },
@@ -97,6 +106,7 @@ export function AmbassadorHome() {
         <h2 className="section-heading">LIN YU. <em>林雨</em></h2>
         <p className="amb-role">BRAND AMBASSADOR</p>
         <blockquote className="amb-quote">"Movement is not defined by one court or one arena. It is the mindset to keep pushing forward, to inspire every player to find their greatness."</blockquote>
+        <Link to="/lin-yu" className="amb-album-btn">View full album <ArrowRight size={18} /></Link>
       </div>
       <Carousel slides={homeSlides} label="Lin Yu brand ambassador photos" />
     </section>

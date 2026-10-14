@@ -15,3 +15,4 @@
 - [x] Add the newly uploaded night-court photo as the seventh photo in the Taekwondo Lin Yu gallery.
 - [x] Add the white-skirt vertical-split photo as the ninth photo in the Taekwondo Lin Yu gallery.
 - [x] Replace the third Badminton Lin Yu photo with a new airborne smash in a yellow crop top and white skirt.
+- [x] Lin Yu album page + 8 home photos + View full album button
