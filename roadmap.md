@@ -13,3 +13,4 @@
 - [x] Verify the updated photos on every sports page.
 - [x] List the five tenets in the Taekwondo teaser and remove Korean romanisation from the scrolling banner.
 - [x] Add the newly uploaded night-court photo as the seventh photo in the Taekwondo Lin Yu gallery.
+- [x] Add the white-skirt vertical-split photo as the ninth photo in the Taekwondo Lin Yu gallery.
