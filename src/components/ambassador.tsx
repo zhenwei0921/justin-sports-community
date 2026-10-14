@@ -59,6 +59,9 @@ import pinkKick from '@/assets/lin-yu-pink-taekwondo-kick-pink.jpg';
 import pinkBadminton from '@/assets/lin-yu-pink-badminton.jpg';
 import pinkRunning from '@/assets/lin-yu-pink-running.jpg';
 import pinkFitness from '@/assets/lin-yu-pink-fitness.jpg';
+import cycling1 from '@/assets/lin-yu-cycling-1.jpg';
+import cycling2 from '@/assets/lin-yu-cycling-2.jpg';
+import type { ClubId } from '@/lib/clubs';
 
 export type Slide = { src: string; caption: string };
 
@@ -69,7 +72,11 @@ export const homeSlides: Slide[] = [
   { src: home4, caption: 'Always ready' },
   { src: home7, caption: 'Pink rally' },
 ];
-export const sportSlides: Record<'taekwondo' | 'badminton' | 'running' | 'fitness', Slide[]> = {
+export const sportSlides: Record<ClubId, Slide[]> = {
+  cycling: [
+    { src: cycling1, caption: 'Lakeside pink ride' },
+    { src: cycling2, caption: 'Blue jersey spin' },
+  ],
   taekwondo: [
     { src: tkd1, caption: 'Poomsae stance' },
     { src: tkd2, caption: 'High side kick' },
@@ -201,9 +208,10 @@ export function AmbassadorHome() {
   );
 }
 
-export function AmbassadorSport({ sport }: { sport: 'taekwondo' | 'badminton' | 'running' | 'fitness' }) {
+export function AmbassadorSport({ sport }: { sport: ClubId }) {
   const { t } = useLang();
   const copy = {
+    cycling: 'Fresh air, open roads and a smile at every turn. Lin Yu finds a new kind of freedom on two wheels.',
     taekwondo: 'Discipline, power and grace. Lin Yu carries the spirit of the dojang into everything she does.',
     badminton: 'Explosive smashes, fearless defence and a smile between rallies. This is how Lin Yu plays.',
     running: 'Every stride is a promise to herself. Lin Yu runs with joy, from sunrise riversides to the track at dusk.',

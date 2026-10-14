@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as BadmintonRouteImport } from './routes/badminton'
 import { Route as CommunityRouteImport } from './routes/community'
+import { Route as CyclingRouteImport } from './routes/cycling'
 import { Route as FitnessRouteImport } from './routes/fitness'
 import { Route as LinYuRouteImport } from './routes/lin-yu'
 import { Route as RunningRouteImport } from './routes/running'
@@ -33,6 +34,11 @@ const BadmintonRoute = BadmintonRouteImport.update({
 const CommunityRoute = CommunityRouteImport.update({
   id: '/community',
   path: '/community',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CyclingRoute = CyclingRouteImport.update({
+  id: '/cycling',
+  path: '/cycling',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FitnessRoute = FitnessRouteImport.update({
@@ -75,6 +81,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/badminton': typeof BadmintonRoute
   '/community': typeof CommunityRoute
+  '/cycling': typeof CyclingRoute
   '/fitness': typeof FitnessRoute
   '/lin-yu': typeof LinYuRoute
   '/running': typeof RunningRoute
@@ -87,6 +94,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/badminton': typeof BadmintonRoute
   '/community': typeof CommunityRoute
+  '/cycling': typeof CyclingRoute
   '/fitness': typeof FitnessRoute
   '/lin-yu': typeof LinYuRoute
   '/running': typeof RunningRoute
@@ -99,6 +107,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/badminton': typeof BadmintonRoute
   '/community': typeof CommunityRoute
+  '/cycling': typeof CyclingRoute
   '/fitness': typeof FitnessRoute
   '/lin-yu': typeof LinYuRoute
   '/running': typeof RunningRoute
@@ -113,6 +122,7 @@ export interface FileRouteTypes {
     | '/'
     | '/badminton'
     | '/community'
+    | '/cycling'
     | '/fitness'
     | '/lin-yu'
     | '/running'
@@ -125,6 +135,7 @@ export interface FileRouteTypes {
     | '/'
     | '/badminton'
     | '/community'
+    | '/cycling'
     | '/fitness'
     | '/lin-yu'
     | '/running'
@@ -136,6 +147,7 @@ export interface FileRouteTypes {
     | '/'
     | '/badminton'
     | '/community'
+    | '/cycling'
     | '/fitness'
     | '/lin-yu'
     | '/running'
@@ -149,6 +161,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BadmintonRoute: typeof BadmintonRoute
   CommunityRoute: typeof CommunityRoute
+  CyclingRoute: typeof CyclingRoute
   FitnessRoute: typeof FitnessRoute
   LinYuRoute: typeof LinYuRoute
   RunningRoute: typeof RunningRoute
@@ -177,6 +190,13 @@ declare module '@tanstack/react-router' {
       path: '/community'
       fullPath: '/community'
       preLoaderRoute: typeof CommunityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cycling': {
+      id: '/cycling'
+      path: '/cycling'
+      fullPath: '/cycling'
+      preLoaderRoute: typeof CyclingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/fitness': {
@@ -249,6 +269,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BadmintonRoute: BadmintonRoute,
   CommunityRoute: CommunityRoute,
+  CyclingRoute: CyclingRoute,
   FitnessRoute: FitnessRoute,
   LinYuRoute: LinYuRoute,
   RunningRoute: RunningRoute,

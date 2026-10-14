@@ -81,7 +81,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "JustIn Sports" },
-      { name: "description", content: "Four sports. One community. JustIn Sports." },
+      { name: "description", content: "Five sports. One community. JustIn Sports." },
       { property: "og:title", content: "JustIn Sports" },
       { property: "og:description", content: "Move, connect and belong with JustIn Sports." },
       { property: "og:type", content: "website" },

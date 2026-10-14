@@ -4,12 +4,12 @@ import { ArrowRight } from 'lucide-react';
 import { PhotoViewer } from '@/components/photo-viewer';
 import { type Slide } from '@/components/ambassador';
 import { albumGroups } from '@/components/lin-yu-album';
-import { clubs } from '@/lib/clubs';
+import { clubs, type ClubId } from '@/lib/clubs';
 import { programmePhotos } from '@/lib/programme-photos';
 import { useLang } from '@/lib/i18n';
 import type { Member, Post } from '@/lib/members';
 
-const p = programmePhotos as Record<'taekwondo' | 'badminton' | 'running' | 'fitness', string[]>;
+const p: Record<ClubId, string[]> = programmePhotos;
 
 type Group = { id: string; label: string; slides: Slide[] };
 

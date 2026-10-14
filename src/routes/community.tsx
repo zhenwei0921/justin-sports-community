@@ -17,7 +17,7 @@ const galleryPhotos = [
 export const Route = createFileRoute('/community')({
   head: () => ({ meta: [
     { title: 'Community | JustIn Sports' },
-    { name: 'description', content: 'One community, shared energy. Meet the people behind JustIn Sports — four sports, one family, and a place for everyone who loves to move.' },
+    { name: 'description', content: 'One community, shared energy. Meet the people behind JustIn Sports — five sports, one family, and a place for everyone who loves to move.' },
     { property: 'og:title', content: 'Community | JustIn Sports' },
     { property: 'og:description', content: 'More than a sport. A sense of belonging. Discover the JustIn Sports community.' },
     { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' },
@@ -34,7 +34,7 @@ function CommunityPage() {
       <div className="site-container hero-content">
         <p className="eyebrow"><span className="eyebrow-dot" />{t('The people behind the movement')}</p>
         <h1 className="hero-title">{t('ONE COMMUNITY.')}<br /><em>{t('SHARED ENERGY.')}</em></h1>
-        <p className="hero-description">{t('Four sports, one family. However you like to move, there is a crew here waiting to move with you.')}</p>
+        <p className="hero-description">{t('Five sports, one family. However you like to move, there is a crew here waiting to move with you.')}</p>
         <div className="hero-actions">
           <Button variant="sport" asChild><a href="#clubs">{t('Meet the clubs')}<ArrowDown /></a></Button>
           <JoinButton />
@@ -48,7 +48,7 @@ function CommunityPage() {
     <section id="clubs" className="section site-container">
       <div className="section-head">
         <div>
-          <p className="section-label mb-4">{t('Four sports. One family.')}</p>
+          <p className="section-label mb-4">{t('Five sports. One family.')}</p>
           <h2 className="section-heading">{t('FIND YOUR')} <em>{t('CREW.')}</em></h2>
         </div>
         <p className="section-intro">{t('Every club has its own rhythm, its own people and its own story. Pick one — or try them all.')}</p>

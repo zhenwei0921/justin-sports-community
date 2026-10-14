@@ -37,7 +37,7 @@ function MemberPage() {
         <p className="section-label">{t(member.badge)}</p>
         <h1 className="section-heading">{member.name}</h1>
         <p className="text-muted-foreground">{member.handle}</p>
-        <p className="profile-bio">{member.id === 'me' ? t(member.bio) : member.bio}</p>
+        <p className="profile-bio">{t(member.bio)}</p>
         <div className="profile-stats"><span><strong>{mine.length}</strong>{t('Posts')}</span><span><strong>{member.sessions}</strong>{t('Sessions')}</span><span><strong>{member.clubs.length}</strong>{t('Clubs')}</span></div>
         <div className="profile-clubs">{member.clubs.map(c => <span key={c} className="feed-tag">{t(clubs.find(x => x.id === c)!.name)}</span>)}</div>
       </div>
