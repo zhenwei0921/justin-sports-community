@@ -45,6 +45,8 @@ import fit5 from '@/assets/lin-yu-fit-5.jpg';
 import fit6 from '@/assets/lin-yu-fit-6.jpg';
 import fit7 from '@/assets/lin-yu-fit-7.jpg';
 import fit7b from '@/assets/lin-yu-fit-7b.png.asset.json';
+import fit8 from '@/assets/lin-yu-fit-8.jpg';
+import fit9 from '@/assets/lin-yu-fit-9.jpg';
 
 export type Slide = { src: string; caption: string };
 
@@ -90,6 +92,8 @@ export const sportSlides: Record<'taekwondo' | 'badminton' | 'running' | 'fitnes
     { src: fit3, caption: 'Battle ropes' },
     { src: fit4, caption: 'Cool down' },
     { src: fit6, caption: 'Overhead press' },
+    { src: fit8, caption: 'Bench row' },
+    { src: fit9, caption: 'Deadlift' },
   ],
 };
 
