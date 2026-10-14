@@ -66,6 +66,10 @@ export const sportSlides: Record<'taekwondo' | 'badminton', Slide[]> = {
 // Flawed / outtake photos — shown only in the album's "Others" tab.
 export const otherSlides: Slide[] = [
   { src: backhand, caption: 'Backhand clear' },
+  { src: tkdR1, caption: 'Dobok, draped (draft)' },
+  { src: tkdR2, caption: 'Night field (draft)' },
+  { src: tkdR3, caption: 'Courtside dobok (draft)' },
+  { src: tkdR4, caption: 'Dojang guard (draft)' },
 ];
 
 function Carousel({ slides, label }: { slides: Slide[]; label: string }) {
