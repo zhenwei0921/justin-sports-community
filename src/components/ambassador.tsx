@@ -74,10 +74,10 @@ export const otherSlides: Slide[] = [
   { src: tkdR2, caption: 'Night field (draft)' },
   { src: tkdR3, caption: 'Courtside dobok (draft)' },
   { src: tkdR4, caption: 'Dojang guard (draft)' },
-  { src: tkdR5a.url, caption: 'Cropped dobok (draft)' },
-  { src: tkdR6a.url, caption: 'Full dobok, night field (draft)' },
-  { src: tkdR7a.url, caption: 'Sunset gym crop (draft)' },
-  { src: tkdR8a.url, caption: 'Dojang smile (draft)' },
+  { src: (tkdR5a as { url: string }).url, caption: 'Cropped dobok (draft)' },
+  { src: (tkdR6a as { url: string }).url, caption: 'Full dobok, night field (draft)' },
+  { src: (tkdR7a as { url: string }).url, caption: 'Sunset gym crop (draft)' },
+  { src: (tkdR8a as { url: string }).url, caption: 'Dojang smile (draft)' },
 ];
 
 function Carousel({ slides, label }: { slides: Slide[]; label: string }) {
