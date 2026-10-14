@@ -1,4 +1,5 @@
 # Website roadmap
+- [ ] Add one new Lin Yu photo per sport using the homepage fifth photo's pink off-shoulder mini-skirt and white sheer stockings outfit; include all four in the album and verify display.
 - [x] Use the uploaded JustIn Sports brand image in the header and footer.
 - [x] Create the sporty English-language JustIn Sports homepage and shared navigation.
 - [x] Create Taekwondo academy, Running, Badminton and Fitness pages.
