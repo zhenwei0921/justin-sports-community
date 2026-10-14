@@ -9,5 +9,5 @@
 - [x] Include children and male/female coaches in Taekwondo programme photos.
 - [ ] Membership / registration paused at the user's request; await a request to resume.
 - [x] Replace the academy name in the Taekwondo scrolling banner with the five tenets.
-- [ ] Add a Taekwondo five tenets page with each tenet's meaning.
+- [x] Add a Taekwondo five tenets page with each tenet's meaning.
 - [x] Verify the updated photos on every sports page.
