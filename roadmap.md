@@ -11,3 +11,4 @@
 - [x] Replace the academy name in the Taekwondo scrolling banner with the five tenets.
 - [x] Add a Taekwondo five tenets page with each tenet's meaning.
 - [x] Verify the updated photos on every sports page.
+- [x] List the five tenets in the Taekwondo teaser and remove Korean romanisation from the scrolling banner.
