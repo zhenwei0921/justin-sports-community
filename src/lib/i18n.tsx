@@ -3,6 +3,12 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 export type Lang = 'en' | 'zh';
 
 const zh: Record<string, string> = {
+  'Member feed': '会员动态', 'WHAT THE CREW': '伙伴们', 'IS UP TO.': '在练什么。',
+  'Check-ins, wins and training moments from members. Tap a name to see their profile.': '会员的打卡、成就与训练瞬间。点名字查看TA的主页。',
+  'Share today’s training…': '分享今天的训练…', 'Post': '发布', 'Join the community to post your own check-ins.': '加入社群即可发布你的打卡。',
+  'Brand Ambassador': '品牌形象大使', 'Club Captain': '社团队长', 'Member': '会员', 'Coach': '教练', 'Black Belt': '黑带', 'New Member': '新会员',
+  'Back to community': '返回社群', 'MEMBER NOT FOUND.': '找不到该会员。', 'Posts': '贴文', 'Sessions': '训练次数', 'Clubs': '社团', 'No posts yet.': '还没有贴文。',
+  'Just joined JustIn Sports.': '刚加入 JustIn Sports。', 'Go to my member page': '进入我的会员主页', 'See the member feed': '看会员动态',
   // Header / footer
   'Home': '首页',
   'Find your community': '寻找你的社群',
