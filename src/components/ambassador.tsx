@@ -15,7 +15,7 @@ import tkd8 from '@/assets/lin-yu-tkd-8.jpg';
 import tkd9 from '@/assets/lin-yu-tkd-9.jpg';
 import smash from '@/assets/lin-yu-smash.jpg';
 import lunge from '@/assets/lin-yu-lunge.jpg';
-import backhand from '@/assets/lin-yu-bad-backhand.jpg';
+import airsmash from '@/assets/lin-yu-bad-air.jpg';
 import idol1 from '@/assets/lin-yu-bad-idol.jpg';
 import idol2 from '@/assets/lin-yu-bad-idol-2.jpg';
 
@@ -42,7 +42,7 @@ const sportSlides: Record<'taekwondo' | 'badminton', Slide[]> = {
   badminton: [
     { src: smash, caption: 'Jump smash' },
     { src: lunge, caption: 'Net-front rescue' },
-    { src: backhand, caption: 'Backhand clear' },
+    { src: airsmash, caption: 'Airborne smash' },
     { src: idol1, caption: 'Courtside' },
     { src: idol2, caption: 'Between games' },
   ],
