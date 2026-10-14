@@ -24,6 +24,7 @@ function MemberPage() {
   const { t } = useLang();
   const { findMember, posts } = useCommunity();
   const [view, setView] = useState<'feed' | 'album'>('feed');
+  const [openPost, setOpenPost] = useState<Post | null>(null);
   const member = findMember(id);
   const back = <Button variant="sportOutline" asChild><Link to="/community" hash="feed"><ArrowLeft />{t('Back to community')}</Link></Button>;
   if (!member) return <section className="section site-container profile-page"><h1 className="section-heading">{t('MEMBER NOT FOUND.')}</h1>{back}</section>;
