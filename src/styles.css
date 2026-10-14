@@ -303,3 +303,20 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .album-lightbox { position:fixed; inset:0; z-index:60; background:color-mix(in oklab, var(--background) 94%, transparent); display:flex; align-items:center; justify-content:center; padding:1rem; }
 .album-lightbox img { max-height:85vh; max-width:100%; border-radius:1rem; object-fit:contain; }
 .album-lightbox button { position:absolute; color:var(--foreground); padding:.6rem; }
+
+/* Language toggle */
+.lang-toggle { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-display, 'Barlow Condensed', sans-serif); font-size: 0.95rem; font-weight: 600; letter-spacing: 0.06em; color: var(--muted-foreground); background: transparent; border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px; cursor: pointer; transition: color .2s, border-color .2s; }
+.lang-toggle:hover { color: var(--foreground); border-color: var(--foreground); }
+.lang-toggle .is-active { color: var(--primary); }
+
+/* Album pagination */
+.album-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 18px 0 20px; }
+.album-perpage { display: inline-flex; align-items: center; gap: 10px; font-size: 0.85rem; color: var(--muted-foreground); }
+.album-perpage select { background: var(--card); color: var(--foreground); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font: inherit; }
+.album-pager { display: inline-flex; align-items: center; gap: 8px; }
+.album-pager button { display: inline-flex; align-items: center; justify-content: center; min-width: 36px; height: 36px; padding: 0 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--foreground); cursor: pointer; transition: border-color .2s, color .2s; }
+.album-pager button:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+.album-pager button:disabled { opacity: 0.35; cursor: default; }
+.album-pager button.is-active { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+.album-pager > span { font-size: 0.85rem; color: var(--muted-foreground); min-width: 48px; text-align: center; }
+.album-pager-bottom { display: flex; justify-content: center; margin-top: 24px; }

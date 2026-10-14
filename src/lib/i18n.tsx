@@ -229,6 +229,11 @@ const zh: Record<string, string> = {
   'Deadlift (draft)': '硬拉（备选）',
   'Deadlift, blue take (draft)': '硬拉·蓝衣版（备选）',
   'Deadlift, side glance (draft)': '硬拉·侧脸版（备选）',
+  // Album pagination
+  'Photos per page': '每页张数',
+  'Previous page': '上一页',
+  'Next page': '下一页',
+  'Page': '第',
 };
 
 const LangContext = createContext<{ lang: Lang; setLang: (l: Lang) => void; t: (en: string) => string }>({
