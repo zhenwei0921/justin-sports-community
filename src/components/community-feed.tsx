@@ -39,7 +39,7 @@ export function CommunityFeed() {
   function onPost(e: FormEvent) {
     e.preventDefault();
     if (!me || !text.trim()) return;
-    addPost({ sport: me.sport, text: text.trim().slice(0, 500), image: programmePhotos[me.sport][Math.floor(Math.random() * 4)] });
+    addPost({ sport: me.sport, text: text.trim().slice(0, 500), image: programmePhotos[me.sport][Math.floor(Math.random() * 4)] ?? '' });
     setText('');
   }
   return <section id="feed" className="section site-container">
