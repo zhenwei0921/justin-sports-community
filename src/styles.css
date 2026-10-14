@@ -267,3 +267,24 @@ button, a { -webkit-tap-highlight-color: transparent; }
  .tenet-item { grid-template-columns: 1fr; gap: 14px; padding-top: 22px; } .tenet-number { font-size: 24px; } .tenet-body h2 { font-size: 26px; } .tenet-photo { aspect-ratio: 16/10; } .hero-bottom-wide { display: none; } .tenet-index { display: block; font-size: 15px; margin-top: 14px; } .tenet-index-item { display: block; margin-top: 7px; } .tenet-index em { display: none; }
 }
 @media(prefers-reduced-motion:reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; } .strip-track { animation: none; } }
+
+.amb-section { display: grid; gap: 2.5rem; align-items: center; }
+@media (min-width: 900px) { .amb-section { grid-template-columns: 0.8fr 1.2fr; } }
+.amb-copy { min-width: 0; }
+.amb-role { margin-top: 1rem; letter-spacing: 0.25em; font-size: 0.8rem; color: var(--primary); font-weight: 700; }
+.amb-quote { margin-top: 1.5rem; border-left: 3px solid var(--primary); padding-left: 1rem; color: var(--muted-foreground); font-style: italic; line-height: 1.6; }
+.amb-carousel { min-width: 0; }
+.amb-track { display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.amb-track::-webkit-scrollbar { display: none; }
+.amb-slide { position: relative; flex: 0 0 78%; scroll-snap-align: start; border-radius: 1.25rem; overflow: hidden; margin: 0; }
+@media (min-width: 640px) { .amb-slide { flex-basis: 48%; } }
+.amb-slide img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; display: block; }
+.amb-slide figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 1.25rem 1rem 0.9rem; background: linear-gradient(to top, color-mix(in oklab, var(--background) 85%, transparent), transparent); font-weight: 600; font-size: 0.85rem; display: flex; gap: 0.6rem; }
+.amb-slide figcaption span { color: var(--primary); }
+.amb-controls { display: flex; align-items: center; gap: 0.75rem; margin-top: 1rem; }
+.amb-controls > button { width: 2.5rem; height: 2.5rem; border-radius: 999px; border: 1px solid var(--border); display: grid; place-items: center; }
+.amb-controls > button:hover { border-color: var(--primary); color: var(--primary); }
+.amb-dots { display: flex; gap: 0.4rem; flex: 1; flex-wrap: wrap; }
+.amb-dots button { width: 0.5rem; height: 0.5rem; border-radius: 999px; background: var(--border); transition: width .2s; }
+.amb-dots button.is-active { width: 1.5rem; background: var(--primary); }
+.amb-count { font-size: 0.75rem; color: var(--muted-foreground); letter-spacing: 0.1em; }
