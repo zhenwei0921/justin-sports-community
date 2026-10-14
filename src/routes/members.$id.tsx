@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { ArrowLeft } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowLeft, Grid3x3, Rows3 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, PostCard } from '@/components/community-feed';
 import { MemberAlbum } from '@/components/member-album';
@@ -22,6 +23,7 @@ function MemberPage() {
   const { id } = Route.useParams();
   const { t } = useLang();
   const { findMember, posts } = useCommunity();
+  const [view, setView] = useState<'feed' | 'album'>('feed');
   const member = findMember(id);
   const back = <Button variant="sportOutline" asChild><Link to="/community" hash="feed"><ArrowLeft />{t('Back to community')}</Link></Button>;
   if (!member) return <section className="section site-container profile-page"><h1 className="section-heading">{t('MEMBER NOT FOUND.')}</h1>{back}</section>;
@@ -39,7 +41,12 @@ function MemberPage() {
         <div className="profile-clubs">{member.clubs.map(c => <span key={c} className="feed-tag">{t(clubs.find(x => x.id === c)!.name)}</span>)}</div>
       </div>
     </header>
-    <div className="feed-main">{mine.length ? mine.map(p => <PostCard key={p.id} post={p} member={member} />) : <p className="text-muted-foreground">{t('No posts yet.')}</p>}</div>
-    <MemberAlbum member={member} posts={mine} />
+    <div className="profile-tabs" role="tablist">
+      <button type="button" role="tab" aria-selected={view === 'feed'} className={view === 'feed' ? 'is-active' : ''} onClick={() => setView('feed')}><Rows3 size={18} />{t('Feed')}</button>
+      <button type="button" role="tab" aria-selected={view === 'album'} className={view === 'album' ? 'is-active' : ''} onClick={() => setView('album')}><Grid3x3 size={18} />{t('Album')}</button>
+    </div>
+    {view === 'feed'
+      ? <div className="feed-main">{mine.length ? mine.map(p => <PostCard key={p.id} post={p} member={member} />) : <p className="text-muted-foreground">{t('No posts yet.')}</p>}</div>
+      : <MemberAlbum member={member} posts={mine} />}
   </section>;
 }
