@@ -6,6 +6,8 @@ const groups: { id: string; label: string; slides: Slide[] }[] = [
   { id: 'lifestyle', label: 'Lifestyle', slides: homeSlides },
   { id: 'taekwondo', label: 'Taekwondo', slides: sportSlides.taekwondo },
   { id: 'badminton', label: 'Badminton', slides: [...sportSlides.badminton] },
+  { id: 'running', label: 'Running', slides: sportSlides.running },
+  { id: 'fitness', label: 'Fitness', slides: sportSlides.fitness },
   { id: 'others', label: 'Others', slides: otherSlides },
 ];
 const all = Array.from(

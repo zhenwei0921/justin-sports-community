@@ -32,6 +32,16 @@ import tkdR5a from '@/assets/lin-yu-tkd-r5.png.asset.json';
 import tkdR6a from '@/assets/lin-yu-tkd-r6.png.asset.json';
 import tkdR7a from '@/assets/lin-yu-tkd-r7.png.asset.json';
 import tkdR8a from '@/assets/lin-yu-tkd-r8.jpg.asset.json';
+import run1 from '@/assets/lin-yu-run-1.jpg';
+import run2 from '@/assets/lin-yu-run-2.jpg';
+import run3 from '@/assets/lin-yu-run-3.jpg';
+import run4 from '@/assets/lin-yu-run-4.jpg';
+import run5 from '@/assets/lin-yu-run-5.jpg';
+import fit1 from '@/assets/lin-yu-fit-1.jpg';
+import fit2 from '@/assets/lin-yu-fit-2.jpg';
+import fit3 from '@/assets/lin-yu-fit-3.jpg';
+import fit4 from '@/assets/lin-yu-fit-4.jpg';
+import fit5 from '@/assets/lin-yu-fit-5.jpg';
 
 export type Slide = { src: string; caption: string };
 
@@ -42,7 +52,7 @@ export const homeSlides: Slide[] = [
   { src: home4, caption: 'Always ready' },
   { src: home7, caption: 'Pink rally' },
 ];
-export const sportSlides: Record<'taekwondo' | 'badminton', Slide[]> = {
+export const sportSlides: Record<'taekwondo' | 'badminton' | 'running' | 'fitness', Slide[]> = {
   taekwondo: [
     { src: tkd1, caption: 'Poomsae stance' },
     { src: tkd2, caption: 'High side kick' },
@@ -65,6 +75,19 @@ export const sportSlides: Record<'taekwondo' | 'badminton', Slide[]> = {
     { src: home8, caption: 'Gallery view' },
     { src: home7, caption: 'Pink rally' },
   ],
+  running: [
+    { src: run1, caption: 'Riverside run' },
+    { src: run2, caption: 'Track start' },
+    { src: run3, caption: 'Morning stretch' },
+    { src: run5, caption: 'Skirt run' },
+  ],
+  fitness: [
+    { src: fit1, caption: 'Heavy squat' },
+    { src: fit2, caption: 'Dumbbell work' },
+    { src: fit3, caption: 'Battle ropes' },
+    { src: fit4, caption: 'Cool down' },
+    { src: fit5, caption: 'Skirt squat' },
+  ],
 };
 
 // Flawed / outtake photos — shown only in the album's "Others" tab.
@@ -78,6 +101,7 @@ export const otherSlides: Slide[] = [
   { src: (tkdR6a as { url: string }).url, caption: 'Full dobok, night field (draft)' },
   { src: (tkdR7a as { url: string }).url, caption: 'Sunset gym crop (draft)' },
   { src: (tkdR8a as { url: string }).url, caption: 'Dojang smile (draft)' },
+  { src: run4, caption: 'Night city run (extra)' },
 ];
 
 function Carousel({ slides, label }: { slides: Slide[]; label: string }) {
@@ -136,10 +160,13 @@ export function AmbassadorHome() {
   );
 }
 
-export function AmbassadorSport({ sport }: { sport: 'taekwondo' | 'badminton' }) {
-  const copy = sport === 'taekwondo'
-    ? 'Discipline, power and grace. Lin Yu carries the spirit of the dojang into everything she does.'
-    : 'Explosive smashes, fearless defence and a smile between rallies. This is how Lin Yu plays.';
+export function AmbassadorSport({ sport }: { sport: 'taekwondo' | 'badminton' | 'running' | 'fitness' }) {
+  const copy = {
+    taekwondo: 'Discipline, power and grace. Lin Yu carries the spirit of the dojang into everything she does.',
+    badminton: 'Explosive smashes, fearless defence and a smile between rallies. This is how Lin Yu plays.',
+    running: 'Every stride is a promise to herself. Lin Yu runs with joy, from sunrise riversides to the track at dusk.',
+    fitness: 'Strength built rep by rep. Lin Yu trains hard, recovers well and makes every session count.',
+  }[sport];
   return (
     <section className="section site-container amb-section">
       <div className="amb-copy">
