@@ -51,6 +51,10 @@ import fit9 from '@/assets/lin-yu-fit-9.jpg';
 import fit10 from '@/assets/lin-yu-fit-10.jpg';
 import fit11 from '@/assets/lin-yu-fit-11.jpg';
 import fit11b from '@/assets/lin-yu-fit-11b.jpg';
+import pinkTaekwondo from '@/assets/lin-yu-pink-taekwondo.jpg';
+import pinkBadminton from '@/assets/lin-yu-pink-badminton.jpg';
+import pinkRunning from '@/assets/lin-yu-pink-running.jpg';
+import pinkFitness from '@/assets/lin-yu-pink-fitness.jpg';
 
 export type Slide = { src: string; caption: string };
 
@@ -72,6 +76,7 @@ export const sportSlides: Record<'taekwondo' | 'badminton' | 'running' | 'fitnes
     { src: tkd8, caption: 'Night court' },
     { src: tkd7, caption: 'Vertical kick' },
     { src: tkd9, caption: 'White skirt split' },
+    { src: pinkTaekwondo, caption: 'Pink guard' },
   ],
   badminton: [
     { src: smash, caption: 'Jump smash' },
@@ -83,12 +88,14 @@ export const sportSlides: Record<'taekwondo' | 'badminton' | 'running' | 'fitnes
     { src: home6, caption: 'Courtside glance' },
     { src: home8, caption: 'Gallery view' },
     { src: home7, caption: 'Pink rally' },
+    { src: pinkBadminton, caption: 'Pink forehand' },
   ],
   running: [
     { src: run1, caption: 'Riverside run' },
     { src: run2, caption: 'Track start' },
     { src: run3, caption: 'Morning stretch' },
     { src: run5, caption: 'Skirt run' },
+    { src: pinkRunning, caption: 'Pink track run' },
   ],
   fitness: [
     { src: fit1, caption: 'Heavy squat' },
@@ -98,6 +105,7 @@ export const sportSlides: Record<'taekwondo' | 'badminton' | 'running' | 'fitnes
     { src: fit6, caption: 'Overhead press' },
     { src: fit8, caption: 'Bench row' },
     { src: fit11, caption: 'Deadlift' },
+    { src: pinkFitness, caption: 'Pink dumbbell curls' },
   ],
 };
 
