@@ -36,6 +36,11 @@ const zh: Record<string, string> = {
   'Built on movement. Brought together by people.': '因运动而生，因人而聚。',
   // Movement strip
   'MOVE TOGETHER': '一起动起来',
+  'OUR STAR · BRAND AMBASSADOR': '我们的明星 · 品牌代言人',
+  'Meet Lin Yu': '走进林雨',
+  'KEEP PUSHING.': '无畏向前。',
+  'FIND YOUR GREATNESS.': '激发潜能。',
+  '“Movement is not defined by one court or one arena. It is the mindset to keep pushing forward.”': '“运动从不受限于任何赛场，而是一种永不止步的信念。”',
   'GROW TOGETHER': '一起成长',
   'FIND YOUR PEOPLE': '找到你的伙伴',
   'JUSTIN SPORTS': 'JUSTIN SPORTS',

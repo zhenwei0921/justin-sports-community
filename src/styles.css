@@ -407,3 +407,15 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .post-modal { position:fixed; inset:0; z-index:80; display:grid; place-items:center; padding:1rem; background:hsl(0 0% 0% / .75); overflow-y:auto; }
 .post-modal-body { width:100%; max-width:470px; max-height:90vh; overflow-y:auto; border-radius:var(--radius); }
 .post-modal-close { position:fixed; top:1rem; right:1rem; z-index:81; display:grid; place-items:center; width:2.5rem; height:2.5rem; border-radius:50%; background:var(--secondary); color:var(--secondary-foreground); }
+
+.hero-slider { position: relative; overflow: hidden; }
+.hero-track { display: flex; transition: transform .8s cubic-bezier(.7,0,.2,1); }
+.hero-track > .hero { flex: 0 0 100%; }
+.hero-ambassador .hero-image { object-position: center 30%; }
+.hero-kenburns { animation: hero-kenburns 14s ease-in-out infinite alternate; }
+@keyframes hero-kenburns { from { transform: scale(1) translate(0,0); } to { transform: scale(1.12) translate(-2%, -3%); } }
+@media (prefers-reduced-motion: reduce) { .hero-kenburns { animation: none; } .hero-track { transition: none; } }
+.hero-dots { position: absolute; right: max(20px, 4vw); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 10px; z-index: 2; }
+.hero-dots button { width: 34px; height: 34px; border-radius: 999px; border: 1px solid color-mix(in oklch, var(--photo-foreground) 40%, transparent); color: var(--photo-foreground); font-size: 10px; background: transparent; }
+.hero-dots button.is-active { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+@media (max-width: 640px) { .hero-dots { top: auto; bottom: 56px; transform: none; flex-direction: row; } .hero-ambassador .hero-title { font-size: 52px; } }
