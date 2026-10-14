@@ -1,6 +1,6 @@
 # Website roadmap
-- [ ] Add Cycling throughout sports pages, navigation, community filters and bilingual album categories.
-- [ ] Create two Lin Yu cycling photos and add a two-photo example post to her community profile; verify swipe and full-post viewing.
+- [x] Add Cycling throughout sports pages, navigation, community filters and bilingual album categories.
+- [x] Create two Lin Yu cycling photos and add a two-photo example post to her community profile; verify swipe and full-post viewing.
 - [x] Enable click-to-enlarge photos across pages and keep enlarged album photos stationary until manual navigation.
 - [x] Support mobile left/right swipes in enlarged photos; include all content photos but exclude page covers.
 - [x] Move the new pink Taekwondo guard and white-safety-shorts kick photos to Others; use the same kick photo with pink safety shorts as the replacement, retaining pink outfit, white stockings and high heels.
