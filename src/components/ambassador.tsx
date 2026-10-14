@@ -51,7 +51,7 @@ export const homeSlides: Slide[] = [
   { src: home4, caption: 'Always ready' },
   { src: home7, caption: 'Pink rally' },
 ];
-export const sportSlides: Record<'taekwondo' | 'badminton', Slide[]> = {
+export const sportSlides: Record<'taekwondo' | 'badminton' | 'running' | 'fitness', Slide[]> = {
   taekwondo: [
     { src: tkd1, caption: 'Poomsae stance' },
     { src: tkd2, caption: 'High side kick' },
