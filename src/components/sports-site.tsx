@@ -5,6 +5,9 @@ import { Button } from '@/components/ui/button';
 import { clubs, academyAgeRange, taekwondoTenets, type ClubId } from '@/lib/clubs';
 import logo from '@/assets/justin-logo.jpg.asset.json';
 import { programmePhotos, communityPhotos } from '@/lib/programme-photos';
+import linYuPortrait from '@/assets/lin-yu.jpg.asset.json';
+import linYuSmash from '@/assets/lin-yu-smash.jpg';
+import linYuLunge from '@/assets/lin-yu-lunge.jpg';
 
 export function Brand() {
   return <Link to="/" className="wordmark" aria-label="JustIn Sports home"><img src={logo.url} alt="JustIn Sports" width={168} height={72} className="h-12 w-32 object-contain" /></Link>;
