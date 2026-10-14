@@ -14,6 +14,8 @@ import { Route as BadmintonRouteImport } from './routes/badminton'
 import { Route as FitnessRouteImport } from './routes/fitness'
 import { Route as RunningRouteImport } from './routes/running'
 import { Route as TaekwondoRouteImport } from './routes/taekwondo'
+import { Route as TaekwondoIndexRouteImport } from './routes/taekwondo.index'
+import { Route as TaekwondoTenetsRouteImport } from './routes/taekwondo.tenets'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,20 +42,33 @@ const TaekwondoRoute = TaekwondoRouteImport.update({
   path: '/taekwondo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TaekwondoIndexRoute = TaekwondoIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => TaekwondoRoute,
+} as any)
+const TaekwondoTenetsRoute = TaekwondoTenetsRouteImport.update({
+  id: '/tenets',
+  path: '/tenets',
+  getParentRoute: () => TaekwondoRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/badminton': typeof BadmintonRoute
   '/fitness': typeof FitnessRoute
   '/running': typeof RunningRoute
-  '/taekwondo': typeof TaekwondoRoute
+  '/taekwondo': typeof TaekwondoRouteWithChildren
+  '/taekwondo/tenets': typeof TaekwondoTenetsRoute
+  '/taekwondo/': typeof TaekwondoIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/badminton': typeof BadmintonRoute
   '/fitness': typeof FitnessRoute
   '/running': typeof RunningRoute
-  '/taekwondo': typeof TaekwondoRoute
+  '/taekwondo/tenets': typeof TaekwondoTenetsRoute
+  '/taekwondo': typeof TaekwondoIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -61,14 +76,37 @@ export interface FileRoutesById {
   '/badminton': typeof BadmintonRoute
   '/fitness': typeof FitnessRoute
   '/running': typeof RunningRoute
-  '/taekwondo': typeof TaekwondoRoute
+  '/taekwondo': typeof TaekwondoRouteWithChildren
+  '/taekwondo/tenets': typeof TaekwondoTenetsRoute
+  '/taekwondo/': typeof TaekwondoIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/badminton' | '/fitness' | '/running' | '/taekwondo'
+  fullPaths:
+    | '/'
+    | '/badminton'
+    | '/fitness'
+    | '/running'
+    | '/taekwondo'
+    | '/taekwondo/tenets'
+    | '/taekwondo/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/badminton' | '/fitness' | '/running' | '/taekwondo'
-  id: '__root__' | '/' | '/badminton' | '/fitness' | '/running' | '/taekwondo'
+  to:
+    | '/'
+    | '/badminton'
+    | '/fitness'
+    | '/running'
+    | '/taekwondo/tenets'
+    | '/taekwondo'
+  id:
+    | '__root__'
+    | '/'
+    | '/badminton'
+    | '/fitness'
+    | '/running'
+    | '/taekwondo'
+    | '/taekwondo/tenets'
+    | '/taekwondo/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -76,7 +114,7 @@ export interface RootRouteChildren {
   BadmintonRoute: typeof BadmintonRoute
   FitnessRoute: typeof FitnessRoute
   RunningRoute: typeof RunningRoute
-  TaekwondoRoute: typeof TaekwondoRoute
+  TaekwondoRoute: typeof TaekwondoRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -116,15 +154,43 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TaekwondoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/taekwondo/': {
+      id: '/taekwondo/'
+      path: '/'
+      fullPath: '/taekwondo/'
+      preLoaderRoute: typeof TaekwondoIndexRouteImport
+      parentRoute: typeof TaekwondoRoute
+    }
+    '/taekwondo/tenets': {
+      id: '/taekwondo/tenets'
+      path: '/tenets'
+      fullPath: '/taekwondo/tenets'
+      preLoaderRoute: typeof TaekwondoTenetsRouteImport
+      parentRoute: typeof TaekwondoRoute
+    }
   }
 }
+
+interface TaekwondoRouteChildren {
+  TaekwondoTenetsRoute: typeof TaekwondoTenetsRoute
+  TaekwondoIndexRoute: typeof TaekwondoIndexRoute
+}
+
+const TaekwondoRouteChildren: TaekwondoRouteChildren = {
+  TaekwondoTenetsRoute: TaekwondoTenetsRoute,
+  TaekwondoIndexRoute: TaekwondoIndexRoute,
+}
+
+const TaekwondoRouteWithChildren = TaekwondoRoute._addFileChildren(
+  TaekwondoRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BadmintonRoute: BadmintonRoute,
   FitnessRoute: FitnessRoute,
   RunningRoute: RunningRoute,
-  TaekwondoRoute: TaekwondoRoute,
+  TaekwondoRoute: TaekwondoRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
