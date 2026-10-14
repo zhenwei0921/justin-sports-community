@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
+import { useLang } from '@/lib/i18n';
 import home5 from '@/assets/lin-yu-home-5.jpg';
 import home6 from '@/assets/lin-yu-home-6.jpg';
 import home7 from '@/assets/lin-yu-home-7.jpg';
@@ -121,6 +122,7 @@ export const otherSlides: Slide[] = [
 ];
 
 function Carousel({ slides, label }: { slides: Slide[]; label: string }) {
+  const { t } = useLang();
   const ref = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
   useEffect(() => {
@@ -145,7 +147,7 @@ function Carousel({ slides, label }: { slides: Slide[]; label: string }) {
         {slides.map((s, i) => (
           <figure key={s.src} className="amb-slide" aria-label={`${i + 1} of ${slides.length}`}>
             <img src={s.src} alt={`Lin Yu — ${s.caption}`} width={928} height={1152} loading="lazy" />
-            <figcaption><span>{String(i + 1).padStart(2, '0')}</span>{s.caption}</figcaption>
+            <figcaption><span>{String(i + 1).padStart(2, '0')}</span>{t(s.caption)}</figcaption>
           </figure>
         ))}
       </div>
