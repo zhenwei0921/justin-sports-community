@@ -14,6 +14,9 @@ import fitness from '@/assets/fitness.jpg';
 import fitness2 from '@/assets/fitness-2.jpg';
 import fitness3 from '@/assets/fitness-3.jpg';
 import fitness4 from '@/assets/fitness-4.jpg';
+import cycling from '@/assets/cycling-community.jpg';
+import cycling1 from '@/assets/lin-yu-cycling-1.jpg';
+import cycling2 from '@/assets/lin-yu-cycling-2.jpg';
 
 export const academyAgeRange = { min: 5, max: 18 };
 export const academyPrograms = ['Basic', 'Poomsae', 'Kyorugi', 'Fitness'];
@@ -48,6 +51,12 @@ export const clubs = [
     { name: 'Conditioning', description: 'Bring your energy to movement that challenges and connects the group.' },
     { name: 'Mobility', description: 'Make space for better movement, balance and an active everyday life.' },
     { name: 'Community', description: 'Share the effort, celebrate small wins and keep each other motivated.' },
+  ] },
+  { id: 'cycling', path: '/cycling', name: 'Cycling', fullName: 'JustIn Cycling Club', image: cycling, gallery: [cycling, cycling1, cycling2], tag: 'The ride crew', line: 'New roads. Good company.', title: 'JUSTIN\nCYCLING CLUB.', description: 'Easy spins or longer adventures. Share the road, discover new routes and find your people on two wheels.', eyebrow: 'Two wheels. One crew.', programs: [
+    { name: 'Social rides', description: 'Relaxed rides, shared scenery and good company along the way.' },
+    { name: 'Ride essentials', description: 'Build confidence with bike checks, helmet fit and safe group riding habits.' },
+    { name: 'Explore further', description: 'Discover new routes and build endurance together, one kilometre at a time.' },
+    { name: 'Coffee stops', description: 'Refuel, reconnect and celebrate the ride with your crew.' },
   ] },
 ] as const;
 export type ClubId = typeof clubs[number]['id'];

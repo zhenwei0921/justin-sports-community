@@ -4,6 +4,8 @@ import linYuHome from '@/assets/lin-yu-home-7.jpg';
 import linYuRun from '@/assets/lin-yu-run-1.jpg';
 import linYuFit from '@/assets/lin-yu-fit-2.jpg';
 import linYuBad from '@/assets/lin-yu-bad-idol.jpg';
+import cycling1 from '@/assets/lin-yu-cycling-1.jpg';
+import cycling2 from '@/assets/lin-yu-cycling-2.jpg';
 import type { ClubId } from '@/lib/clubs';
 
 export type Member = { id: string; name: string; handle: string; badge: string; bio: string; clubs: ClubId[]; avatar: string; sessions: number };
@@ -11,7 +13,7 @@ export type Post = { id: string; memberId: string; sport: ClubId; image?: string
 
 const p = programmePhotos as Record<ClubId, [string, string, string, string]>;
 export const members: Member[] = [
-  { id: 'lin-yu', name: 'Lin Yu 林雨', handle: '@linyu', badge: 'Brand Ambassador', bio: 'Keep pushing forward. See you on court, on the track and in the gym.', clubs: ['badminton', 'running', 'fitness', 'taekwondo'], avatar: linYuHome, sessions: 286 },
+  { id: 'lin-yu', name: 'Lin Yu 林雨', handle: '@linyu', badge: 'Brand Ambassador', bio: 'Keep pushing forward. Find your freedom in movement.', clubs: ['badminton', 'running', 'fitness', 'taekwondo', 'cycling'], avatar: linYuHome, sessions: 286 },
   { id: 'mei-chen', name: 'Mei Chen', handle: '@meiruns', badge: 'Club Captain', bio: 'Sunrise 10K every Saturday. Coffee after, always.', clubs: ['running'], avatar: p.running[1], sessions: 142 },
   { id: 'sophie-tan', name: 'Sophie Tan', handle: '@sophielifts', badge: 'Member', bio: 'Strength first. Deadlift PB hunting.', clubs: ['fitness'], avatar: p.fitness[1], sessions: 98 },
   { id: 'jason-lim', name: 'Jason Lim', handle: '@jasonsmash', badge: 'Coach', bio: 'Badminton coach. Footwork is everything.', clubs: ['badminton'], avatar: p.badminton[0], sessions: 210 },
@@ -19,6 +21,7 @@ export const members: Member[] = [
 ];
 
 export const seedPosts: Post[] = [
+  { id: 'lin-yu-cycling-intro', memberId: 'lin-yu', sport: 'cycling', image: cycling1, photos: [cycling1, cycling2], text: 'Two wheels, a little sunshine and a whole new way to move. Pink by the lake, blue on the cycleway — which ride is your favourite? See you with JustIn Cycling Club! 🚲 #JustInCycling #RideTogether', time: 'now', likes: 0 },
   { id: 's1', memberId: 'lin-yu', sport: 'badminton', image: linYuBad, text: 'Evening rally session with the club. Who is joining Friday?', time: '2h', likes: 324 },
   { id: 's2', memberId: 'mei-chen', sport: 'running', image: p.running[0], text: 'Sunrise 10K done. New pace record for the group!', time: '5h', likes: 88 },
   { id: 's3', memberId: 'sophie-tan', sport: 'fitness', image: p.fitness[2], text: 'Leg day complete. Shaking but happy.', time: '8h', likes: 61 },

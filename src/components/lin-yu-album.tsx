@@ -10,6 +10,7 @@ export const albumGroups: { id: string; label: string; slides: Slide[] }[] = [
   { id: 'badminton', label: 'Badminton', slides: [...sportSlides.badminton] },
   { id: 'running', label: 'Running', slides: sportSlides.running },
   { id: 'fitness', label: 'Fitness', slides: sportSlides.fitness },
+  { id: 'cycling', label: 'Cycling', slides: sportSlides.cycling },
   { id: 'others', label: 'Others', slides: otherSlides },
 ];
 const all = Array.from(
