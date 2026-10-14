@@ -23,6 +23,7 @@ import lunge from '@/assets/lin-yu-lunge.jpg';
 import airsmash from '@/assets/lin-yu-bad-air.jpg';
 import idol1 from '@/assets/lin-yu-bad-idol.jpg';
 import idol2 from '@/assets/lin-yu-bad-idol-2.jpg';
+import backhand from '@/assets/lin-yu-bad-backhand.jpg';
 
 export type Slide = { src: string; caption: string };
 
@@ -54,8 +55,14 @@ export const sportSlides: Record<'taekwondo' | 'badminton', Slide[]> = {
     { src: home5, caption: 'Bench break' },
     { src: home6, caption: 'Courtside glance' },
     { src: home8, caption: 'Gallery view' },
+    { src: home7, caption: 'Pink rally' },
   ],
 };
+
+// Photos not shown in page carousels but kept in the album.
+export const badmintonExtras: Slide[] = [
+  { src: backhand, caption: 'Backhand clear' },
+];
 
 function Carousel({ slides, label }: { slides: Slide[]; label: string }) {
   const ref = useRef<HTMLDivElement>(null);

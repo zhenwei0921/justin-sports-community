@@ -16,3 +16,4 @@
 - [x] Add the white-skirt vertical-split photo as the ninth photo in the Taekwondo Lin Yu gallery.
 - [x] Replace the third Badminton Lin Yu photo with a new airborne smash in a yellow crop top and white skirt.
 - [x] Lin Yu album page + 8 home photos + View full album button
+- [x] Copy the "Pink rally" photo to the Badminton Lin Yu carousel and add all previously made Lin Yu photos (including the retired backhand clear) to the album.
