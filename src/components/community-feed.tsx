@@ -54,7 +54,7 @@ export function PostCard({ post, member }: { post: Post; member: Member }) {
       <button type="button" className="ig-save" onClick={() => setSaved(v => !v)} aria-pressed={saved} aria-label="Save"><Bookmark size={22} fill={saved ? 'currentColor' : 'none'} /></button>
     </div>
     <p className="ig-likes">{post.likes + (liked ? 1 : 0)} {t('likes')}</p>
-    <p className="ig-caption"><Link to="/members/$id" params={{ id: member.id }}><strong>{member.handle.replace('@', '')}</strong></Link> {post.text}</p>
+    <p className="ig-caption"><Link to="/members/$id" params={{ id: member.id }}><strong>{member.handle.replace('@', '')}</strong></Link> {t(post.text)}</p>
     <p className="ig-time">{post.time}</p>
     <PhotoViewer photos={photos.map((src) => ({ src, caption: post.text }))} index={open} onChange={setOpen} />
   </article>;
