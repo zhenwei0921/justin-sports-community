@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { ArrowDown, ArrowRight, ArrowUpRight, Asterisk, Heart, Menu, Users, X, Zap, Target } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { clubs, academyAgeRange, type ClubId } from '@/lib/clubs';
+import { clubs, academyAgeRange, taekwondoTenets, type ClubId } from '@/lib/clubs';
 import logo from '@/assets/justin-logo.jpg.asset.json';
 import { programmePhotos, communityPhotos } from '@/lib/programme-photos';
 
@@ -16,12 +16,16 @@ export function Header() {
 export function Footer() {
  return <footer className="footer"><div className="site-container"><div className="footer-top"><Brand /><div className="footer-links">{clubs.map(c => <Link key={c.id} to={c.path}>{c.name}</Link>)}</div><span className="text-xs text-muted-foreground">More than a sport. A community.</span></div><div className="footer-bottom"><span>© {new Date().getFullYear()} JustIn Sports. All rights reserved.</span><span>Built on movement. Brought together by people.</span></div></div></footer>;
 }
-const defaultStripWords = ['MOVE TOGETHER', 'GROW TOGETHER', 'FIND YOUR PEOPLE', 'JUSTIN SPORTS'];
-const taekwondoStripWords = ['COURTESY', 'INTEGRITY', 'TAEKWONDO SPIRIT', 'KHEOW BIN TAEKWONDO'];
+type StripItem = { en: string; ko?: string };
+const defaultStripWords: StripItem[] = [{ en: 'MOVE TOGETHER' }, { en: 'GROW TOGETHER' }, { en: 'FIND YOUR PEOPLE' }, { en: 'JUSTIN SPORTS' }];
+const taekwondoStripWords: StripItem[] = taekwondoTenets;
+function StripTrack({ words, hidden }: { words: StripItem[]; hidden?: boolean }) {
+  return <div className="strip-track" aria-hidden={hidden || undefined}>{[...words, ...words].map((w, i) => <span key={i} className="strip-word">{w.en}{w.ko && <span className="strip-ko">{w.ko}</span>}<Asterisk /></span>)}</div>;
+}
 export function MovementStrip({ variant }: { variant?: 'taekwondo' }) {
   const words = variant === 'taekwondo' ? taekwondoStripWords : defaultStripWords;
-  const track = [...words, ...words].map((w, i) => <span key={i} className="strip-word">{w}<Asterisk /></span>);
-  return <div className="movement-strip" aria-label={variant === 'taekwondo' ? 'Taekwondo spirit: courtesy, integrity' : 'Move together, grow together'}><div className="strip-track">{track}</div><div className="strip-track" aria-hidden="true">{[...words, ...words].map((w, i) => <span key={i} className="strip-word">{w}<Asterisk /></span>)}</div></div>;
+  const label = variant === 'taekwondo' ? 'The five tenets of Taekwondo: courtesy, integrity, perseverance, self-control, indomitable spirit' : 'Move together, grow together';
+  return <div className="movement-strip" aria-label={label}><StripTrack words={words} /><StripTrack words={words} hidden /></div>;
 }
 export function ClubGrid({ exclude }: { exclude?: ClubId }) {
  return <div className="club-grid">{clubs.filter(c => c.id !== exclude).map(c => <Link key={c.id} to={c.path} className="club-tile" aria-label={`Explore ${c.fullName}`}><img src={c.image} alt={`${c.name} community in action`} width={1024} height={1024} loading="lazy" /><span className="tile-number">0{clubs.indexOf(c) + 1}</span><span className="tile-tag">{c.tag}</span><div className="tile-content"><h3>{c.name}</h3><p>{c.line}</p><ArrowUpRight className="tile-arrow" /></div></Link>)}</div>;

@@ -17,6 +17,13 @@ import fitness4 from '@/assets/fitness-4.jpg';
 
 export const academyAgeRange = { min: 5, max: 18 };
 export const academyPrograms = ['Basic', 'Poomsae', 'Kyorugi', 'Fitness'];
+export const taekwondoTenets = [
+  { en: 'COURTESY', ko: 'Ye-Ui' },
+  { en: 'INTEGRITY', ko: 'Yom-Chi' },
+  { en: 'PERSEVERANCE', ko: 'In-Nae' },
+  { en: 'SELF-CONTROL', ko: 'Guk-Gi' },
+  { en: 'INDOMITABLE SPIRIT', ko: 'Baek-Jeol-Bul-Gul' },
+];
 export const clubs = [
   { id: 'taekwondo', path: '/taekwondo', name: 'Taekwondo', fullName: 'Kheow Bin Taekwondo Academy', image: taekwondo, gallery: [taekwondo2, taekwondo3, taekwondo4], tag: 'The academy', line: 'Small steps. Stronger futures.', title: 'CONFIDENCE.\nONE KICK AT A TIME.', description: 'A place for young minds to grow and young athletes to shine. Discover Taekwondo training for children and teenagers aged 5–18.', eyebrow: 'Discipline meets possibility', programs: [
     { name: 'Basic', description: 'Build a strong foundation with stances, kicks, blocks and the values of Taekwondo.' },
