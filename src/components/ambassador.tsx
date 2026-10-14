@@ -28,6 +28,10 @@ import tkdR1 from '@/assets/lin-yu-tkd-r1.jpg';
 import tkdR2 from '@/assets/lin-yu-tkd-r2.jpg';
 import tkdR3 from '@/assets/lin-yu-tkd-r3.jpg';
 import tkdR4 from '@/assets/lin-yu-tkd-r4.jpg';
+import tkdR5a from '@/assets/lin-yu-tkd-r5.png.asset.json';
+import tkdR6a from '@/assets/lin-yu-tkd-r6.png.asset.json';
+import tkdR7a from '@/assets/lin-yu-tkd-r7.png.asset.json';
+import tkdR8a from '@/assets/lin-yu-tkd-r8.jpg.asset.json';
 
 export type Slide = { src: string; caption: string };
 
@@ -70,6 +74,10 @@ export const otherSlides: Slide[] = [
   { src: tkdR2, caption: 'Night field (draft)' },
   { src: tkdR3, caption: 'Courtside dobok (draft)' },
   { src: tkdR4, caption: 'Dojang guard (draft)' },
+  { src: tkdR5a.url, caption: 'Cropped dobok (draft)' },
+  { src: tkdR6a.url, caption: 'Full dobok, night field (draft)' },
+  { src: tkdR7a.url, caption: 'Sunset gym crop (draft)' },
+  { src: tkdR8a.url, caption: 'Dojang smile (draft)' },
 ];
 
 function Carousel({ slides, label }: { slides: Slide[]; label: string }) {
