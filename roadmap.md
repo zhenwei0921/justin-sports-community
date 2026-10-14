@@ -4,8 +4,8 @@
 - [x] Create Taekwondo academy, Running, Badminton and Fitness pages.
 - [x] Verify navigation, academy requirements and mobile layout.
 - [x] Add photo galleries to all four club pages (photos feature female athletes).
-- [ ] Continue adding point-specific photos to each club's community activities and all four Taekwondo programmes.
-- [ ] Include male athletes alongside predominantly Chinese or white female athletes, including challenging movements.
-- [ ] Include children and male/female coaches in Taekwondo programme photos.
+- [x] Continue adding point-specific photos to each club's community activities and all four Taekwondo programmes.
+- [x] Include male athletes alongside predominantly Chinese or white female athletes, including challenging movements.
+- [x] Include children and male/female coaches in Taekwondo programme photos.
 - [ ] Membership / registration paused at the user's request; await a request to resume.
-- [ ] Verify the updated photos on every sports page.
+- [x] Verify the updated photos on every sports page.
