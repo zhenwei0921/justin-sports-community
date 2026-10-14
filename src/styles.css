@@ -395,7 +395,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .ig-likes { padding:0 .85rem; font-weight:700; font-size:.9rem; }
 .ig-caption { padding:.15rem .85rem; font-size:.92rem; }
 .ig-time { padding:.1rem .85rem .85rem; font-size:.72rem; color:var(--muted-foreground); text-transform:uppercase; letter-spacing:.04em; }
-.profile-tabs { display:flex; border-top:1px solid var(--border); margin:1.5rem 0 1rem; }
+.profile-tabs { display:flex; width:100%; justify-self:stretch; align-self:stretch; border-top:1px solid var(--border); margin:1.5rem 0 1rem; }
 .profile-tabs button { flex:1; display:flex; justify-content:center; align-items:center; gap:.4rem; padding:.85rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; font-size:.8rem; color:var(--muted-foreground); border-top:2px solid transparent; margin-top:-1px; }
 .profile-tabs button.is-active { color:var(--foreground); border-top-color:var(--primary); }
 .album-tabs small { opacity:.6; margin-left:.25rem; }
