@@ -9,7 +9,7 @@ import type { ClubId } from '@/lib/clubs';
 export type Member = { id: string; name: string; handle: string; badge: string; bio: string; clubs: ClubId[]; avatar: string; sessions: number };
 export type Post = { id: string; memberId: string; sport: ClubId; image?: string; text: string; time: string; likes: number };
 
-const p = programmePhotos;
+const p = programmePhotos as Record<ClubId, [string, string, string, string]>;
 export const members: Member[] = [
   { id: 'lin-yu', name: 'Lin Yu 林雨', handle: '@linyu', badge: 'Brand Ambassador', bio: 'Keep pushing forward. See you on court, on the track and in the gym.', clubs: ['badminton', 'running', 'fitness', 'taekwondo'], avatar: linYuHome, sessions: 286 },
   { id: 'mei-chen', name: 'Mei Chen', handle: '@meiruns', badge: 'Club Captain', bio: 'Sunrise 10K every Saturday. Coffee after, always.', clubs: ['running'], avatar: p.running[1], sessions: 142 },
