@@ -57,11 +57,11 @@ export function PhotoViewer({ photos, index, onChange }: {
   </Dialog.Root>;
 }
 
-export function EnlargablePhoto({ photos, ...props }: ImgHTMLAttributes<HTMLImageElement> & { photos?: Photo[] }) {
+export function EnlargablePhoto({ photos, ...props }: ImgHTMLAttributes<HTMLImageElement> & { photos?: { src: string | undefined; caption: string }[] }) {
   const [open, setOpen] = useState<number | null>(null);
   const { lang } = useLang();
   if (typeof props.src !== 'string') return <img {...props} />;
-  const list = photos ?? [{ src: props.src, caption: props.alt ?? '' }];
+  const list = photos?.flatMap(photo => photo.src ? [{ src: photo.src, caption: photo.caption }] : []) ?? [{ src: props.src, caption: props.alt ?? '' }];
   return <>
     <Button variant="ghost" className={`block w-full rounded-none p-0 overflow-hidden ${props.className ? 'h-auto' : 'h-full'}`} aria-label={`${lang === 'zh' ? '放大' : 'Open'} ${props.alt ?? ''}`} onClick={() => setOpen(Math.max(0, list.findIndex(p => p.src === props.src)))}><img {...props} /></Button>
     <PhotoViewer photos={list} index={open} onChange={setOpen} />
