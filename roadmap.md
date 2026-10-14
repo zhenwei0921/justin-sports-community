@@ -18,3 +18,6 @@
 - [x] Lin Yu album page + 8 home photos + View full album button
 - [x] Copy the "Pink rally" photo to the Badminton Lin Yu carousel and add all previously made Lin Yu photos (including the retired backhand clear) to the album.
 - [x] Add an "Others" tab to the Lin Yu album for flawed/outtake photos; moved the retired "Backhand clear" there.
+- [x] Running 页林雨专栏（4 张：河畔晨跑 / 跑道起跑 / 公园拉伸 / 短裙跑步；夜景跑放入相册 Others）
+- [x] Fitness 页林雨专栏（4 张：杠铃深蹲 / 哑铃训练 / 战绳 / 训练后休息）
+- [x] 相册新增 Running / Fitness 分类，共 40 张
