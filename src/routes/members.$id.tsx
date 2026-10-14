@@ -47,7 +47,23 @@ function MemberPage() {
       <button type="button" role="tab" aria-selected={view === 'album'} className={view === 'album' ? 'is-active' : ''} onClick={() => setView('album')}><Grid3x3 size={18} />{t('Album')}</button>
     </div>
     {view === 'feed'
-      ? <div className="feed-main">{mine.length ? mine.map(p => <PostCard key={p.id} post={p} member={member} />) : <p className="text-muted-foreground">{t('No posts yet.')}</p>}</div>
+      ? (mine.length
+        ? <div className="profile-grid">{mine.map(p => {
+            const photos = postPhotos(p);
+            const cover = photos[0];
+            if (!cover) return null;
+            return <button key={p.id} type="button" className="profile-grid-item" onClick={() => setOpenPost(p)} aria-label={p.text}>
+              <img src={cover} alt={p.text} loading="lazy" />
+              {photos.length > 1 && <span className="profile-grid-count">{photos.length}</span>}
+            </button>;
+          })}</div>
+        : <p className="text-muted-foreground">{t('No posts yet.')}</p>)
       : <MemberAlbum member={member} posts={mine} />}
+    {openPost && <div className="post-modal" role="dialog" aria-modal="true" onClick={() => setOpenPost(null)}>
+      <button type="button" className="post-modal-close" aria-label={t('Close')} onClick={() => setOpenPost(null)}><X size={22} /></button>
+      <div className="post-modal-body" onClick={e => e.stopPropagation()}>
+        <PostCard post={openPost} member={member} />
+      </div>
+    </div>}
   </section>;
 }
