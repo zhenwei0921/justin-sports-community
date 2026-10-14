@@ -10,7 +10,11 @@ export const submitRegistration = createServerFn({ method: 'POST' })
       delete submission.participant_age;
       delete submission.programme;
     }
-    const { error } = await supabaseAdmin.from('club_registrations').insert(submission);
+    const { error } = await supabaseAdmin.from('club_registrations').insert({
+      ...submission,
+      participant_age: submission.participant_age ?? null,
+      programme: submission.programme ?? null,
+    });
     if (error) return { success: false, message: 'Your registration could not be saved. Please try again.' };
     return { success: true, message: 'Your interest has been registered with JustIn Sports.' };
   });

@@ -16,7 +16,7 @@ export function JoinButton({ sport, className }: { sport?: ClubId; className?: s
   return <Dialog open={open} onOpenChange={setOpen}><DialogTrigger asChild><Button variant="sport" className={className}>Join us now<ArrowUpRight /></Button></DialogTrigger><DialogContent className="join-dialog"><RegistrationForm key={String(open)} initialSport={sport} /></DialogContent></Dialog>;
 }
 
-function RegistrationForm({ initialSport }: { initialSport?: ClubId }) {
+function RegistrationForm({ initialSport }: { initialSport?: ClubId | undefined }) {
   const [sport, setSport] = useState<ClubId>(initialSport ?? 'running');
   const [programme, setProgramme] = useState('Basic');
   const [consent, setConsent] = useState(false);
