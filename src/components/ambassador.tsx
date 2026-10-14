@@ -99,6 +99,7 @@ export const otherSlides: Slide[] = [
   { src: (tkdR6a as { url: string }).url, caption: 'Full dobok, night field (draft)' },
   { src: (tkdR7a as { url: string }).url, caption: 'Sunset gym crop (draft)' },
   { src: (tkdR8a as { url: string }).url, caption: 'Dojang smile (draft)' },
+  { src: run4, caption: 'Night city run (extra)' },
 ];
 
 function Carousel({ slides, label }: { slides: Slide[]; label: string }) {
@@ -157,10 +158,13 @@ export function AmbassadorHome() {
   );
 }
 
-export function AmbassadorSport({ sport }: { sport: 'taekwondo' | 'badminton' }) {
-  const copy = sport === 'taekwondo'
-    ? 'Discipline, power and grace. Lin Yu carries the spirit of the dojang into everything she does.'
-    : 'Explosive smashes, fearless defence and a smile between rallies. This is how Lin Yu plays.';
+export function AmbassadorSport({ sport }: { sport: 'taekwondo' | 'badminton' | 'running' | 'fitness' }) {
+  const copy = {
+    taekwondo: 'Discipline, power and grace. Lin Yu carries the spirit of the dojang into everything she does.',
+    badminton: 'Explosive smashes, fearless defence and a smile between rallies. This is how Lin Yu plays.',
+    running: 'Every stride is a promise to herself. Lin Yu runs with joy, from sunrise riversides to the track at dusk.',
+    fitness: 'Strength built rep by rep. Lin Yu trains hard, recovers well and makes every session count.',
+  }[sport];
   return (
     <section className="section site-container amb-section">
       <div className="amb-copy">
