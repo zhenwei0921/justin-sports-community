@@ -87,8 +87,8 @@ export const sportSlides: Record<'taekwondo' | 'badminton' | 'running' | 'fitnes
     { src: fit2, caption: 'Dumbbell work' },
     { src: fit3, caption: 'Battle ropes' },
     { src: fit4, caption: 'Cool down' },
-    { src: fit5, caption: 'Skirt squat' },
     { src: fit6, caption: 'Overhead press' },
+    { src: fit7, caption: 'Bent-over row' },
   ],
 };
 
