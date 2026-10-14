@@ -52,6 +52,8 @@ import fit10 from '@/assets/lin-yu-fit-10.jpg';
 import fit11 from '@/assets/lin-yu-fit-11.jpg';
 import fit11b from '@/assets/lin-yu-fit-11b.jpg';
 import pinkTaekwondo from '@/assets/lin-yu-pink-taekwondo.jpg';
+import pinkKickWhite from '@/assets/lin-yu-pink-taekwondo-kick.jpg';
+import pinkKick from '@/assets/lin-yu-pink-taekwondo-kick-pink.jpg';
 import pinkBadminton from '@/assets/lin-yu-pink-badminton.jpg';
 import pinkRunning from '@/assets/lin-yu-pink-running.jpg';
 import pinkFitness from '@/assets/lin-yu-pink-fitness.jpg';
@@ -76,7 +78,7 @@ export const sportSlides: Record<'taekwondo' | 'badminton' | 'running' | 'fitnes
     { src: tkd8, caption: 'Night court' },
     { src: tkd7, caption: 'Vertical kick' },
     { src: tkd9, caption: 'White skirt split' },
-    { src: pinkTaekwondo, caption: 'Pink guard' },
+    { src: pinkKick, caption: 'Pink fashion kick' },
   ],
   badminton: [
     { src: smash, caption: 'Jump smash' },
@@ -127,6 +129,8 @@ export const otherSlides: Slide[] = [
   { src: fit9, caption: 'Deadlift (draft)' },
   { src: fit10, caption: 'Deadlift, blue take (draft)' },
   { src: fit11b, caption: 'Deadlift, side glance (draft)' },
+  { src: pinkTaekwondo, caption: 'Pink guard (draft)' },
+  { src: pinkKickWhite, caption: 'Pink kick, white shorts (draft)' },
 ];
 
 function Carousel({ slides, label }: { slides: Slide[]; label: string }) {
