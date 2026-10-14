@@ -49,6 +49,8 @@ function withStore<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => 
     };
   });
 }
+const getRaw = (key: string) => withStore<string | undefined>('readonly', (s) => s.get(key) as IDBRequest<string | undefined>);
+const putRaw = (key: string, value: string) => withStore('readwrite', (s) => s.put(value, key) as IDBRequest<unknown>);
 
 export function saveMe(me: Me) {
   localStorage.setItem(ME_KEY, JSON.stringify(me));
