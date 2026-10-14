@@ -91,7 +91,9 @@ export function CommunityFeed() {
     e.preventDefault();
     if (!me || !text.trim()) return;
     const photos = pending;
-    await addPost({ sport: me.sport, text: text.trim().slice(0, 500), image: photos[0], photos });
+    const post: Omit<Post, 'id' | 'memberId' | 'time' | 'likes'> = { sport: me.sport, text: text.trim().slice(0, 500), photos };
+    if (photos[0] !== undefined) post.image = photos[0];
+    await addPost(post);
     setText('');
     setPending([]);
   }
