@@ -162,14 +162,15 @@ function Carousel({ slides, label }: { slides: Slide[]; label: string }) {
 }
 
 export function AmbassadorHome() {
+  const { t } = useLang();
   return (
     <section className="section site-container amb-section">
       <div className="amb-copy">
-        <p className="section-label mb-4">Our Star</p>
+        <p className="section-label mb-4">{t('Our Star')}</p>
         <h2 className="section-heading">LIN YU. <em>林雨</em></h2>
-        <p className="amb-role">BRAND AMBASSADOR</p>
-        <blockquote className="amb-quote">"Movement is not defined by one court or one arena. It is the mindset to keep pushing forward, to inspire every player to find their greatness."</blockquote>
-        <Link to="/lin-yu" className="amb-album-btn">View full album <ArrowRight size={18} /></Link>
+        <p className="amb-role">{t('BRAND AMBASSADOR')}</p>
+        <blockquote className="amb-quote">{t('"Movement is not defined by one court or one arena. It is the mindset to keep pushing forward, to inspire every player to find their greatness."')}</blockquote>
+        <Link to="/lin-yu" className="amb-album-btn">{t('View full album')} <ArrowRight size={18} /></Link>
       </div>
       <Carousel slides={homeSlides} label="Lin Yu brand ambassador photos" />
     </section>
