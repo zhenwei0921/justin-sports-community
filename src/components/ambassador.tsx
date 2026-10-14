@@ -178,6 +178,7 @@ export function AmbassadorHome() {
 }
 
 export function AmbassadorSport({ sport }: { sport: 'taekwondo' | 'badminton' | 'running' | 'fitness' }) {
+  const { t } = useLang();
   const copy = {
     taekwondo: 'Discipline, power and grace. Lin Yu carries the spirit of the dojang into everything she does.',
     badminton: 'Explosive smashes, fearless defence and a smile between rallies. This is how Lin Yu plays.',
@@ -187,10 +188,10 @@ export function AmbassadorSport({ sport }: { sport: 'taekwondo' | 'badminton' | 
   return (
     <section className="section site-container amb-section">
       <div className="amb-copy">
-        <p className="section-label mb-4">Our Star</p>
+        <p className="section-label mb-4">{t('Our Star')}</p>
         <h2 className="section-heading">LIN YU. <em>林雨</em></h2>
-        <p className="amb-role">BRAND AMBASSADOR</p>
-        <p className="section-intro">{copy}</p>
+        <p className="amb-role">{t('BRAND AMBASSADOR')}</p>
+        <p className="section-intro">{t(copy)}</p>
       </div>
       <Carousel slides={sportSlides[sport]} label={`Lin Yu ${sport} photos`} />
     </section>
