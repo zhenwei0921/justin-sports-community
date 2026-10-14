@@ -25,7 +25,8 @@ export function MemberAlbum({ member, posts }: { member: Member; posts: Post[] }
     ? linYuSlides
     : dedupe([
         ...member.clubs.flatMap((c) => p[c].map((src) => ({ src, caption: clubs.find((x) => x.id === c)!.name }))),
-        ...posts.flatMap((post) => (post.image ? [{ src: post.image, caption: post.text }] : [])),
+        ...posts.flatMap((post) => (post.photos?.length ? post.photos : post.image ? [post.image] : [])
+          .map((src) => ({ src, caption: post.text }))),
       ]);
   if (!photos.length) return null;
   return <section className="profile-album">
