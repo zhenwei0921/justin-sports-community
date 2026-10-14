@@ -65,10 +65,10 @@ export function useCommunity() {
     const load = async () => {
       try {
         let raw: string | null = null;
-        try { raw = (await withStore<'posts' | undefined>('readonly', (s) => s.get(POSTS_KEY) as IDBRequest<string | undefined>)) ?? null; } catch { /* no db yet */ }
+        try { raw = (await getRaw(POSTS_KEY)) ?? null; } catch { /* no db yet */ }
         if (!raw) {
           raw = localStorage.getItem(POSTS_KEY);
-          if (raw) { try { await withStore('readwrite', (s) => s.put(raw!, POSTS_KEY) as unknown as IDBRequest<undefined>); } catch { /* ignore */ } }
+          if (raw) { try { await putRaw(POSTS_KEY, raw); } catch { /* ignore */ } }
         }
         if (raw) localStorage.removeItem(POSTS_KEY);
         if (alive) {
@@ -85,7 +85,7 @@ export function useCommunity() {
   const addPost = async (post: Omit<Post, 'id' | 'memberId' | 'time' | 'likes'>) => {
     const next: Post[] = [{ ...post, id: `m${Date.now()}`, memberId: 'me', time: 'now', likes: 0 }, ...myPosts];
     setMyPosts(next);
-    try { await withStore('readwrite', (s) => s.put(JSON.stringify(next), POSTS_KEY) as unknown as IDBRequest<undefined>); } catch { /* ignore */ }
+    try { await putRaw(POSTS_KEY, JSON.stringify(next)); } catch { /* ignore */ }
   };
   const allMembers = meMember ? [meMember, ...members] : members;
   return { me, meMember, posts: [...myPosts, ...seedPosts], allMembers, addPost, findMember: (id: string) => allMembers.find(m => m.id === id) };
