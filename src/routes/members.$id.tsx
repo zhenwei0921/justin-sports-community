@@ -2,6 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, PostCard } from '@/components/community-feed';
+import { MemberAlbum } from '@/components/member-album';
 import { clubs } from '@/lib/clubs';
 import { useLang } from '@/lib/i18n';
 import { useCommunity } from '@/lib/members';
@@ -39,5 +40,6 @@ function MemberPage() {
       </div>
     </header>
     <div className="feed-main">{mine.length ? mine.map(p => <PostCard key={p.id} post={p} member={member} />) : <p className="text-muted-foreground">{t('No posts yet.')}</p>}</div>
+    <MemberAlbum member={member} posts={mine} />
   </section>;
 }

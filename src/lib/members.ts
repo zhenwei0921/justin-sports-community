@@ -7,7 +7,7 @@ import linYuBad from '@/assets/lin-yu-bad-idol.jpg';
 import type { ClubId } from '@/lib/clubs';
 
 export type Member = { id: string; name: string; handle: string; badge: string; bio: string; clubs: ClubId[]; avatar: string; sessions: number };
-export type Post = { id: string; memberId: string; sport: ClubId; image?: string; text: string; time: string; likes: number };
+export type Post = { id: string; memberId: string; sport: ClubId; image?: string; photos?: string[]; text: string; time: string; likes: number };
 
 const p = programmePhotos as Record<ClubId, [string, string, string, string]>;
 export const members: Member[] = [
@@ -31,6 +31,26 @@ export const seedPosts: Post[] = [
 const ME_KEY = 'justin-member';
 const POSTS_KEY = 'justin-posts';
 export type Me = { name: string; sport: ClubId };
+export const MAX_POST_PHOTOS = 20;
+
+// Posts may carry up to 20 compressed photos, so they live in IndexedDB
+// (localStorage is too small for that much image data).
+const DB_NAME = 'justin-db';
+function withStore<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open(DB_NAME, 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('kv');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const tx = open.result.transaction('kv', mode);
+      const req = run(tx.objectStore('kv'));
+      req.onsuccess = () => { resolve(req.result); open.result.close(); };
+      req.onerror = () => { reject(req.error); open.result.close(); };
+    };
+  });
+}
+const getRaw = (key: string) => withStore<string | undefined>('readonly', (s) => s.get(key) as IDBRequest<string | undefined>);
+const putRaw = (key: string, value: string) => withStore('readwrite', (s) => s.put(value, key) as IDBRequest<unknown>);
 
 export function saveMe(me: Me) {
   localStorage.setItem(ME_KEY, JSON.stringify(me));
@@ -41,18 +61,31 @@ export function useCommunity() {
   const [me, setMe] = useState<Me | null>(null);
   const [myPosts, setMyPosts] = useState<Post[]>([]);
   useEffect(() => {
-    const load = () => {
-      try { setMe(JSON.parse(localStorage.getItem(ME_KEY) ?? 'null')); setMyPosts(JSON.parse(localStorage.getItem(POSTS_KEY) ?? '[]')); } catch { /* ignore */ }
+    let alive = true;
+    const load = async () => {
+      try {
+        let raw: string | null = null;
+        try { raw = (await getRaw(POSTS_KEY)) ?? null; } catch { /* no db yet */ }
+        if (!raw) {
+          raw = localStorage.getItem(POSTS_KEY);
+          if (raw) { try { await putRaw(POSTS_KEY, raw); } catch { /* ignore */ } }
+        }
+        if (raw) localStorage.removeItem(POSTS_KEY);
+        if (alive) {
+          setMe(JSON.parse(localStorage.getItem(ME_KEY) ?? 'null'));
+          setMyPosts(raw ? (JSON.parse(raw) as Post[]) : []);
+        }
+      } catch { /* ignore */ }
     };
     load();
     window.addEventListener('justin-member', load);
-    return () => window.removeEventListener('justin-member', load);
+    return () => { alive = false; window.removeEventListener('justin-member', load); };
   }, []);
   const meMember: Member | null = me ? { id: 'me', name: me.name, handle: '@you', badge: 'New Member', bio: 'Just joined JustIn Sports.', clubs: [me.sport], avatar: '', sessions: myPosts.length } : null;
-  const addPost = (post: Omit<Post, 'id' | 'memberId' | 'time' | 'likes'>) => {
-    const next = [{ ...post, id: `m${Date.now()}`, memberId: 'me', time: 'now', likes: 0 }, ...myPosts];
-    localStorage.setItem(POSTS_KEY, JSON.stringify(next));
+  const addPost = async (post: Omit<Post, 'id' | 'memberId' | 'time' | 'likes'>) => {
+    const next: Post[] = [{ ...post, id: `m${Date.now()}`, memberId: 'me', time: 'now', likes: 0 }, ...myPosts];
     setMyPosts(next);
+    try { await putRaw(POSTS_KEY, JSON.stringify(next)); } catch { /* ignore */ }
   };
   const allMembers = meMember ? [meMember, ...members] : members;
   return { me, meMember, posts: [...myPosts, ...seedPosts], allMembers, addPost, findMember: (id: string) => allMembers.find(m => m.id === id) };
