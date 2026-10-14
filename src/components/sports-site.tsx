@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
-import { ArrowDown, ArrowRight, ArrowUpRight, Asterisk, Heart, Menu, Users, X, Zap, Target } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUpRight, Asterisk, ChevronDown, Heart, Menu, Users, X, Zap, Target } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { clubs, academyAgeRange, taekwondoTenets, type ClubId } from '@/lib/clubs';
 import logo from '@/assets/justin-logo.jpg.asset.json';
