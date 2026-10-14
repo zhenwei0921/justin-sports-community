@@ -32,6 +32,15 @@ import tkdR5a from '@/assets/lin-yu-tkd-r5.png.asset.json';
 import tkdR6a from '@/assets/lin-yu-tkd-r6.png.asset.json';
 import tkdR7a from '@/assets/lin-yu-tkd-r7.png.asset.json';
 import tkdR8a from '@/assets/lin-yu-tkd-r8.jpg.asset.json';
+import run1 from '@/assets/lin-yu-run-1.jpg';
+import run2 from '@/assets/lin-yu-run-2.jpg';
+import run3 from '@/assets/lin-yu-run-3.jpg';
+import run4 from '@/assets/lin-yu-run-4.jpg';
+import run5 from '@/assets/lin-yu-run-5.jpg';
+import fit1 from '@/assets/lin-yu-fit-1.jpg';
+import fit2 from '@/assets/lin-yu-fit-2.jpg';
+import fit3 from '@/assets/lin-yu-fit-3.jpg';
+import fit4 from '@/assets/lin-yu-fit-4.jpg';
 
 export type Slide = { src: string; caption: string };
 
