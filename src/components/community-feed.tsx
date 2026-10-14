@@ -1,6 +1,6 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link } from '@tanstack/react-router';
-import { Heart, ImagePlus, Send, X } from 'lucide-react';
+import { Bookmark, Heart, ImagePlus, MessageCircle, Send, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { PhotoViewer } from '@/components/photo-viewer';
@@ -23,23 +23,39 @@ export function postPhotos(post: Post): string[] {
 export function PostCard({ post, member }: { post: Post; member: Member }) {
   const { t } = useLang();
   const [liked, setLiked] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
+  const [idx, setIdx] = useState(0);
   const club = clubs.find(c => c.id === post.sport);
   const photos = postPhotos(post);
-  return <article className="feed-card">
+  const onScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    setIdx(Math.round(el.scrollLeft / el.clientWidth));
+  };
+  return <article className="feed-card ig-card">
     <header className="feed-card-head">
-      <Link to="/members/$id" params={{ id: member.id }} className="feed-author"><Avatar member={member} /><span><strong>{member.name}</strong><small>{t(member.badge)} · {post.time}</small></span></Link>
-      {club && <span className="feed-tag">{t(club.name)}</span>}
+      <Link to="/members/$id" params={{ id: member.id }} className="feed-author"><Avatar member={member} size={36} /><span><strong>{member.name}</strong><small>{club ? t(club.name) : t(member.badge)}</small></span></Link>
+      {photos.length > 1 && <span className="ig-count">{idx + 1}/{photos.length}</span>}
     </header>
-    {photos.length > 0 && <div className={`feed-photos n-${Math.min(photos.length, 4)}`}>
-      {photos.map((src, i) => (
-        <button key={`${src.slice(0, 32)}-${i}`} type="button" onClick={() => setOpen(i)} aria-label={`${t('Open photo')} ${i + 1}`}>
-          <img src={src} alt={post.text} loading="lazy" />
-        </button>
-      ))}
+    {photos.length > 0 && <div className="ig-media">
+      <div className="ig-track" onScroll={onScroll}>
+        {photos.map((src, i) => (
+          <button key={`${src.slice(0, 32)}-${i}`} type="button" onClick={() => setOpen(i)} onDoubleClick={() => setLiked(true)} aria-label={`${t('Open photo')} ${i + 1}`}>
+            <img src={src} alt={post.text} loading="lazy" />
+          </button>
+        ))}
+      </div>
     </div>}
-    <p className="feed-text">{post.text}</p>
-    <button type="button" className={`feed-like ${liked ? 'is-liked' : ''}`} onClick={() => setLiked(v => !v)} aria-pressed={liked}><Heart size={18} fill={liked ? 'currentColor' : 'none'} />{post.likes + (liked ? 1 : 0)}</button>
+    <div className="ig-actions">
+      <button type="button" className={liked ? 'is-liked' : ''} onClick={() => setLiked(v => !v)} aria-pressed={liked} aria-label="Like"><Heart size={24} fill={liked ? 'currentColor' : 'none'} /></button>
+      <button type="button" aria-label="Comment"><MessageCircle size={24} /></button>
+      <button type="button" aria-label="Share" onClick={() => navigator.share?.({ title: member.name, text: post.text, url: location.href }).catch(() => {})}><Send size={22} /></button>
+      {photos.length > 1 && <span className="ig-dots">{photos.map((_, i) => <i key={i} className={i === idx ? 'on' : ''} />)}</span>}
+      <button type="button" className="ig-save" onClick={() => setSaved(v => !v)} aria-pressed={saved} aria-label="Save"><Bookmark size={22} fill={saved ? 'currentColor' : 'none'} /></button>
+    </div>
+    <p className="ig-likes">{post.likes + (liked ? 1 : 0)} {t('likes')}</p>
+    <p className="ig-caption"><Link to="/members/$id" params={{ id: member.id }}><strong>{member.handle.replace('@', '')}</strong></Link> {post.text}</p>
+    <p className="ig-time">{post.time}</p>
     <PhotoViewer photos={photos.map((src) => ({ src, caption: post.text }))} index={open} onChange={setOpen} />
   </article>;
 }
