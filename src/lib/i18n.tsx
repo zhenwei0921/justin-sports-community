@@ -3,6 +3,8 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 export type Lang = 'en' | 'zh';
 
 const zh: Record<string, string> = {
+  'Music': '音乐', 'Featured songs': '主打歌', 'Listen on Mureka': '在 Mureka 收听',
+  'Audio unavailable. Listen on Mureka instead.': '暂时无法播放，请前往 Mureka 收听。',
   'Member feed': '会员动态', 'WHAT THE CREW': '伙伴们', 'IS UP TO.': '在练什么。',
   'Check-ins, wins and training moments from members. Tap a name to see their profile.': '会员的打卡、成就与训练瞬间。点名字查看TA的主页。',
   'Share today’s training…': '分享今天的训练…', 'Post': '发布', 'Join the community to post your own check-ins.': '加入社群即可发布你的打卡。',

@@ -398,6 +398,22 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .profile-tabs { display:flex; width:100%; max-width:40rem; justify-self:stretch; align-self:stretch; border-top:1px solid var(--border); margin:0; }
 .profile-tabs button { flex:1; display:flex; justify-content:center; align-items:center; gap:.4rem; padding:.85rem; font-weight:700; text-transform:uppercase; letter-spacing:.08em; font-size:.8rem; color:var(--muted-foreground); border-top:2px solid transparent; margin-top:-1px; }
 .profile-tabs button.is-active { color:var(--foreground); border-top-color:var(--primary); }
+.profile-tabs button { height:auto; border-radius:0; }
+.profile-music { width:100%; max-width:40rem; }
+.music-heading { display:flex; align-items:center; gap:.65rem; margin-bottom:1.25rem; }
+.music-heading svg { color:var(--primary); }
+.music-heading h2 { font-family:var(--font-display); font-size:1.8rem; font-weight:700; }
+.music-song { display:grid; grid-template-columns:80px minmax(0, 1fr); gap:1rem; padding:1.25rem 0; border-top:1px solid var(--border); }
+.music-cover { width:80px; height:80px; object-fit:cover; object-position:top; border-radius:4px; }
+.music-song-info { min-width:0; }
+.music-song-title { display:flex; align-items:center; gap:.6rem; }
+.music-song-title h3 { font-size:1.1rem; font-weight:700; overflow-wrap:anywhere; }
+.music-song-number { color:var(--primary); font-family:var(--font-display); font-size:.85rem; }
+.music-artist { color:var(--muted-foreground); font-size:.85rem; margin:.3rem 0 .8rem; }
+.music-song audio { display:block; width:100%; height:40px; margin-bottom:.5rem; }
+.music-source { font-size:.8rem; padding:0; height:32px; }
+.music-error { color:var(--muted-foreground); font-size:.8rem; margin-bottom:.5rem; }
+@media (max-width:480px) { .music-song { grid-template-columns:56px minmax(0,1fr); gap:.75rem; } .music-cover { width:56px; height:56px; } }
 .album-tabs small { opacity:.6; margin-left:.25rem; }
 .profile-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:4px; width:100%; max-width:40rem; }
 .profile-grid-item { position:relative; aspect-ratio:1/1; overflow:hidden; background:var(--muted); }
