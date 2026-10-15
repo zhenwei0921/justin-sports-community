@@ -1,4 +1,5 @@
 # Website roadmap
+- [ ] Add Music beside Album on Lin Yu's community profile with her two featured songs, both credited to 林雨; verify playback access and mobile layout.
 - [x] Add Cycling throughout sports pages, navigation, community filters and bilingual album categories.
 - [x] Create two Lin Yu cycling photos and add a two-photo example post to her community profile; verify swipe and full-post viewing.
 - [x] Enable click-to-enlarge photos across pages and keep enlarged album photos stationary until manual navigation.
