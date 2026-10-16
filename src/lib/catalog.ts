@@ -6,7 +6,7 @@ import { programmePhotos } from '@/lib/programme-photos';
 export type Region = 'Kuala Lumpur' | 'Selangor' | 'Penang' | 'Johor';
 export const regions: Region[] = ['Kuala Lumpur', 'Selangor', 'Penang', 'Johor'];
 
-export type Sport = { id: string; name: string; zh: string; image?: string; featured?: ClubId };
+export type Sport = { id: string; name: string; zh: string; image?: string | undefined; featured?: ClubId | undefined };
 
 const extra: [string, string, string][] = [
   ['swimming', 'Swimming', '游泳'], ['football', 'Football', '足球'], ['basketball', 'Basketball', '篮球'],
@@ -33,7 +33,7 @@ export const sportIntro: Record<string, string> = {
 };
 export const genericIntro = 'A growing JustIn sport. Clubs, academies and events for this sport are coming soon — follow along and be the first to join.';
 
-export type Merchant = { id: string; name: string; kind: 'club' | 'academy'; sport: string; region: Region; image?: string; official?: boolean; followers: number; bio: string; address: string; hours: string };
+export type Merchant = { id: string; name: string; kind: 'club' | 'academy'; sport: string; region: Region; image?: string | undefined; official?: boolean; followers: number; bio: string; address: string; hours: string };
 const img = (id: ClubId, i: number) => (programmePhotos as Record<ClubId, string[]>)[id][i];
 export const merchants: Merchant[] = [
   { id: 'kheow-bin-taekwondo-academy', name: 'Kheow Bin Taekwondo Academy', kind: 'academy', sport: 'taekwondo', region: 'Kuala Lumpur', image: clubs[0].image, official: true, followers: 1280, bio: 'Taekwondo training for children and teenagers aged 5–18. Basic, Poomsae, Kyorugi and Fitness.', address: 'Cheras, Kuala Lumpur', hours: 'Mon–Sat · 3pm–9pm' },
@@ -57,7 +57,7 @@ export const merchantsFor = (sport: string, kind: Merchant['kind']) =>
   rankByInterest(merchants.filter(m => m.sport === sport && m.kind === kind)).sort((a, b) => Number(!!b.official) - Number(!!a.official) || b.followers - a.followers);
 
 export type EventKind = 'activity' | 'tournament' | 'class' | 'programme';
-export type ArenaEvent = { id: string; title: string; kind: EventKind; sport: string; region: Region; merchantId?: string; host?: string; date: string; place: string; price: number; spots: number; image?: string; description: string };
+export type ArenaEvent = { id: string; title: string; kind: EventKind; sport: string; region: Region; merchantId?: string; host?: string; date: string; place: string; price: number; spots: number; image?: string | undefined; description: string };
 export const arenaEvents: ArenaEvent[] = [
   { id: 'e1', title: 'Saturday Sunrise 10K', kind: 'activity', sport: 'running', region: 'Kuala Lumpur', merchantId: 'justin-running-club', date: 'Sat · 6:30am', place: 'Titiwangsa Lake', price: 0, spots: 60, image: img('running', 0), description: 'Social 10K at conversational pace. Coffee after.' },
   { id: 'e2', title: 'Doubles Night Open', kind: 'tournament', sport: 'badminton', region: 'Selangor', merchantId: 'justin-badminton-club', date: 'Fri · 8pm', place: 'PJ Badminton Hall', price: 30, spots: 32, image: img('badminton', 3), description: 'Friendly doubles tournament, all levels welcome.' },
