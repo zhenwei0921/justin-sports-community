@@ -1,5 +1,5 @@
 # Website roadmap
-- [ ] Continue Phase 1: finish homepage actions, sport carousel, About Us, Lin Yu framing, bilingual sport pages and verify navigation.
+- [x] Phase 1: homepage actions, sport carousel, About Us, Lin Yu framing and bilingual sport pages; navigation and mobile layout verified.
 - [ ] Phase 2: merchant offers and demo checkout; Arena filters and member-hosted activities.
 - [ ] Phase 3: updated community, member tabs, About albums and Store.
 - [ ] Phase 4: member login/uploads, recommendations, messages/notifications, admin profile and LinYu assistant (conversation choices still needed).
