@@ -201,7 +201,7 @@ export function AmbassadorHome() {
         <h2 className="section-heading">LIN YU. <em>林雨</em></h2>
         <p className="amb-role">{t('BRAND AMBASSADOR')}</p>
         <blockquote className="amb-quote">{t('"Movement is not defined by one court or one arena. It is the mindset to keep pushing forward, to inspire every player to find their greatness."')}</blockquote>
-        <Link to="/lin-yu" className="amb-album-btn">{t('View full album')} <ArrowRight size={18} /></Link>
+        <Button variant="sport" asChild className="mt-6"><Link to="/members/$id" params={{ id: 'lin-yu' }}>{t('Explore Lin Yu')} <ArrowRight size={18} /></Link></Button>
       </div>
       <Carousel slides={homeSlides} label="Lin Yu brand ambassador photos" />
     </section>
