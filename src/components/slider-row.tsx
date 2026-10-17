@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 /** Horizontal row: 4 visible on desktop, arrows, auto-slides every 3s (pauses on hover/touch). */
 export function SliderRow({ children, label }: { children: ReactNode[]; label: string }) {
@@ -14,13 +15,13 @@ export function SliderRow({ children, label }: { children: ReactNode[]; label: s
     else el.scrollBy({ left: dir * w, behavior: 'smooth' });
   };
   useEffect(() => {
-    if (paused || children.length <= 4) return;
+    if (paused || children.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const id = setInterval(() => step(1), 3000);
     return () => clearInterval(id);
   }, [paused, children.length]);
   return <div className="slider-row" aria-label={label} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onTouchStart={() => setPaused(true)}>
-    <button type="button" className="slider-arrow is-prev" aria-label="Previous" onClick={() => step(-1)}><ChevronLeft /></button>
+    <Button variant="ghost" size="icon" className="slider-arrow is-prev" aria-label={`Previous ${label}`} onClick={() => step(-1)}><ChevronLeft /></Button>
     <div className="slider-track" ref={ref}>{children}</div>
-    <button type="button" className="slider-arrow is-next" aria-label="Next" onClick={() => step(1)}><ChevronRight /></button>
+    <Button variant="ghost" size="icon" className="slider-arrow is-next" aria-label={`Next ${label}`} onClick={() => step(1)}><ChevronRight /></Button>
   </div>;
 }

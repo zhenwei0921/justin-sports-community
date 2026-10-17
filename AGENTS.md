@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 ## Application structure
+- Keep expanded sports and merchant discovery in the browser-safe shared catalogue and resolve sports through the dynamic sports leaf route; this keeps new sports available without duplicating page bodies.
 - Keep profile music in a browser-safe song catalogue and a dedicated music panel, scoped to its member ID; this keeps artist credits and playback separate from photo albums.
 - Share one manual-only photo viewer between page photos and the album; this keeps enlarged browsing stationary and keyboard-accessible.
 - Keep sports content in a browser-safe shared club catalogue and render each sport through its own leaf route; this keeps navigation and programme data consistent.
