@@ -6,7 +6,7 @@ import { useLang } from '@/lib/i18n';
 const tabs = ['club', 'academy', 'activity', 'tournament', 'class', 'programme'] as const;
 type Tab = typeof tabs[number];
 export const Route = createFileRoute('/arena')({
-  validateSearch: (s: Record<string, unknown>): { tab?: Tab } => (tabs as readonly string[]).includes(String(s.tab)) ? { tab: s.tab as Tab } : {},
+  validateSearch: (s: Record<string, unknown>): { tab?: Tab } => (tabs as readonly string[]).includes(String(s['tab'])) ? { tab: s['tab'] as Tab } : {},
   head: () => ({ meta: [
     { title: 'Arena | JustIn Sports' },
     { name: 'description', content: 'Discover clubs, academies, activities, tournaments and classes near you.' },
