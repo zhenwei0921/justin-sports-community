@@ -1,8 +1,13 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { MapPin } from 'lucide-react';
+import { MapPin, Search, ArrowUpRight } from 'lucide-react';
+import { useState } from 'react';
 import { MerchantCard } from '@/components/sports-site';
-import { merchants, arenaEvents, sportName } from '@/lib/catalog';
-import { useLang } from '@/lib/i18n';
+import { merchants, sports, regions, sportName, findMerchant } from '@/lib/catalog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { QuickCheckout } from '@/components/quick-checkout';
+import { HostEvent } from '@/components/host-event';
+import { filterArena, eventOffer, useArenaEvents, usePhaseTwoText, type Offer } from '@/lib/phase-two';
 const tabs = ['club', 'academy', 'activity', 'tournament', 'class', 'programme'] as const;
 type Tab = typeof tabs[number];
 export const Route = createFileRoute('/arena')({
@@ -17,14 +22,23 @@ export const Route = createFileRoute('/arena')({
   component: Arena,
 });
 function Arena() {
-  const { t } = useLang();
+  const t = usePhaseTwoText();
+  const { events, addDraft } = useArenaEvents();
+  const [sport, setSport] = useState('');
+  const [region, setRegion] = useState('');
+  const [query, setQuery] = useState('');
+  const [offer, setOffer] = useState<Offer | null>(null);
   const tab = Route.useSearch().tab ?? 'club';
-  const list = tab === 'club' || tab === 'academy' ? null : arenaEvents.filter(e => e.kind === tab);
+  const list = tab === 'club' || tab === 'academy' ? null : filterArena(events.filter(e => e.kind === tab), sport, region, query);
+  const merchantList = filterArena(merchants.filter(m => m.kind === tab), sport, region, query);
   return <section className="section site-container">
-    <h1 className="section-heading">{t('THE')} <em>{t('ARENA.')}</em></h1>
+    <div className="section-head"><h1 className="section-heading">{t('THE')} <em>{t('ARENA.')}</em></h1><HostEvent onSave={addDraft} /></div>
     <div className="arena-map"><MapPin /> {t('Map of nearby clubs and events — coming soon')}</div>
-    <div className="profile-tabs arena-tabs">{tabs.map(x => <Link key={x} to="/arena" search={{ tab: x }} className={x === tab ? 'is-active' : ''}>{t(x.charAt(0).toUpperCase() + x.slice(1))}</Link>)}</div>
-    {list ? <div className="program-grid">{list.map(e => <article key={e.id} className="program-item">{e.image && <img className="program-photo" src={e.image} alt={e.title} loading="lazy" />}<span className="section-label">{sportName(e.sport)} · {e.region}</span><h3>{e.title}</h3><p>{e.date} · {e.place}</p><p>{e.price ? `RM ${e.price}` : t('Free')}</p>{e.merchantId && <Link to="/merchants/$id" params={{ id: e.merchantId }}>{t('View host')}</Link>}</article>)}</div>
-      : <div className="club-grid">{merchants.filter(m => m.kind === tab).map(m => <MerchantCard key={m.id} m={m} />)}</div>}
+    <div className="arena-filters"><label><Search size={16} /><Input aria-label={t('Search Arena')} placeholder={t('Search Arena')} value={query} onChange={e => setQuery(e.target.value)} /></label><label><span>{t('Sport')}</span><select value={sport} onChange={e => setSport(e.target.value)} aria-label={t('Sport')}><option value="">{t('All sports')}</option>{sports.map(s => <option key={s.id} value={s.id}>{t(s.name)}</option>)}</select></label><label><span>{t('Region')}</span><select value={region} onChange={e => setRegion(e.target.value)} aria-label={t('Region')}><option value="">{t('All regions')}</option>{regions.map(r => <option key={r} value={r}>{t(r)}</option>)}</select></label></div>
+    <nav className="profile-tabs arena-tabs">{tabs.map(x => <Link key={x} to="/arena" search={{ tab: x }} className={x === tab ? 'is-active' : ''}>{t(x.charAt(0).toUpperCase() + x.slice(1))}</Link>)}</nav>
+    {list ? <div className="program-grid">{list.map(e => <article key={e.id} className="program-item offer-item">{e.image && <img className="program-photo" src={e.image} alt={e.title} loading="lazy" />}<span className="section-label">{t(sportName(e.sport))} · {t(e.region)}</span>{e.id.startsWith('draft-') && <p className="text-primary">{t('Local preview')}</p>}<h3>{t(e.title)}</h3><p>{e.date} · {e.place}</p><p>{e.spots} {t('places')}</p>{e.merchantId ? <Link to="/merchants/$id" params={{ id: e.merchantId }} className="text-primary">{findMerchant(e.merchantId)?.name ?? t('View host')}</Link> : <p>{e.host}</p>}<div className="offer-bottom"><strong>{e.price ? `RM ${e.price}` : t('Free')}</strong><Button variant="outline" onClick={() => setOffer(eventOffer(e))}>{t('View details')}<ArrowUpRight /></Button></div></article>)}</div>
+      : <div className="club-grid">{merchantList.map(m => <MerchantCard key={m.id} m={m} />)}</div>}
+    {(list ? list.length === 0 : merchantList.length === 0) && <div className="arena-empty"><h2>{t('No results')}</h2><Button variant="outline" onClick={() => { setSport(''); setRegion(''); setQuery(''); }}>{t('Clear filters')}</Button></div>}
+    <QuickCheckout offer={offer} onClose={() => setOffer(null)} />
   </section>;
 }
