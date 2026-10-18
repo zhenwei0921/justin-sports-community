@@ -41,9 +41,9 @@ function HostForm({ onSave, onClose }: { onSave: ReturnType<typeof useArenaEvent
   return <form className="phase-form" onSubmit={submit}>
     <label>{t('Event title')}<Input name="title" required maxLength={100} /></label>
     <label>{t('Host name')}<Input name="host" required maxLength={80} defaultValue={me?.name ?? ''} /></label>
-    <div className="phase-form-row"><label>{t('Activity')}<select name="kind"><option value="activity">{t('Activity')}</option><option value="tournament">{t('Tournament')}</option></select></label><label>{t('Sport')}<select name="sport">{sports.map(s => <option key={s.id} value={s.id}>{t(s.name)}</option>)}</select></label></div>
+    <div className="phase-form-row"><label>{t('Activity')}<select name="kind" aria-label={t('Activity')}><option value="activity">{t('Activity')}</option><option value="tournament">{t('Tournament')}</option></select></label><label>{t('Sport')}<select name="sport" aria-label={t('Sport')}>{sports.map(s => <option key={s.id} value={s.id}>{t(s.name)}</option>)}</select></label></div>
     <label>{t('Date and time')}<Input name="date" type="datetime-local" required /></label>
-    <div className="phase-form-row"><label>{t('Region')}<select name="region">{regions.map(r => <option key={r} value={r}>{t(r)}</option>)}</select></label><label>{t('Location')}<Input name="place" required maxLength={160} /></label></div>
+    <div className="phase-form-row"><label>{t('Region')}<select name="region" aria-label={t('Region')}>{regions.map(r => <option key={r} value={r}>{t(r)}</option>)}</select></label><label>{t('Location')}<Input name="place" required maxLength={160} /></label></div>
     <div className="phase-form-row"><label>{t('Capacity')}<Input name="spots" type="number" min={1} step={1} required defaultValue={20} /></label><label>{t('Price (RM)')}<Input name="price" type="number" min={0} step="0.01" required defaultValue={0} /></label></div>
     <label>{t('Description')}<Textarea name="description" required maxLength={1500} /></label>
     <label>{t('Cover photo')}<Input type="file" accept="image/*" onChange={e => { void onPhoto(e.target.files?.[0]); }} /></label>

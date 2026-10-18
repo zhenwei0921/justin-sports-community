@@ -22,6 +22,14 @@ export const merchantOffers: Offer[] = merchants.flatMap(m => {
   ];
 });
 
+const programmeEvents: ArenaEvent[] = merchantOffers.filter(o => o.kind === 'programme' || o.kind === 'membership').flatMap(o => {
+  const merchant = merchants.find(m => m.id === o.merchantId);
+  if (!merchant) return [];
+  return [{ id: o.id, title: o.title, description: o.description, sport: merchant.sport, region: merchant.region,
+    merchantId: merchant.id, kind: merchant.kind === 'academy' && o.kind === 'programme' ? 'class' as const : 'programme' as const,
+    price: o.price, image: o.image, date: merchant.hours, place: merchant.address, spots: 20 }];
+});
+
 export const hostedEventSchema = z.object({
   title: z.string().trim().min(1).max(100),
   host: z.string().trim().min(1).max(80),
@@ -49,11 +57,12 @@ export function useArenaEvents() {
     localStorage.setItem(EVENT_KEY, JSON.stringify(next));
     setDrafts(next);
   }
-  return { events: [...drafts, ...arenaEvents], addDraft };
+  return { events: [...drafts, ...arenaEvents, ...programmeEvents], addDraft };
 }
 export { regions };
 
 const words: Record<string, string> = {
+  'Programme': '项目', 'Minus': '减少', 'Plus': '增加',
   'Follow': '关注', 'Following': '已关注', 'Followers': '粉丝', 'Group chat': '社群聊天室',
   'Group chat opens in Phase 4.': '社群聊天室将在第四阶段开放。', 'Events': '活动', 'Products': '商品', 'Programmes': '项目', 'About': '关于',
   'View details': '查看详情', 'Buy now': '立即购买', 'Annual membership': '年度会员', 'Club training shirt': '俱乐部训练上衣',
