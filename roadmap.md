@@ -1,6 +1,6 @@
 # Website roadmap
 - [x] Phase 1: homepage actions, sport carousel, About Us, Lin Yu framing and bilingual sport pages; navigation and mobile layout verified.
-- [ ] Phase 2: merchant offers and demo checkout; Arena filters and member-hosted activities.
+- [ ] Phase 2: follow attached markdown for merchant offers/membership, demo checkout, group-chat placeholder and Arena cross-filters/activity hosting (device-only preview until Phase 4 login).
 - [ ] Phase 3: updated community, member tabs, About albums and Store.
 - [ ] Phase 4: member login/uploads, recommendations, messages/notifications, admin profile and LinYu assistant (conversation choices still needed).
 - [x] Add Music beside Album on Lin Yu's community profile with her two featured songs, original covers and 林雨 credits; verify bilingual tabs and mobile layout, linking to Mureka for listening.
