@@ -39,6 +39,7 @@ export function Header() {
         </div>
         <Link to="/community">{t('Community')}</Link>
         <Link to="/arena">{t('Arena')}</Link>
+        <Link to="/store">{t('Store')}</Link>
       </nav>
       <LangToggle />
       <Button variant="sport" asChild className="header-join"><Link to="/arena">{t('Find your community')} <ArrowUpRight /></Link></Button>
@@ -50,6 +51,7 @@ export function Header() {
       {sportsOpen && <div className="mobile-nav-sub"><Link to="/sports" onClick={() => setOpen(false)}>{t('All sports')}</Link>{clubs.map(c => <Link key={c.id} to={c.path} onClick={() => setOpen(false)}>{t(c.name)}</Link>)}</div>}
       <Link to="/community" onClick={() => setOpen(false)}>{t('Community')}</Link>
       <Link to="/arena" onClick={() => setOpen(false)}>{t('Arena')}</Link>
+      <Link to="/store" onClick={() => setOpen(false)}>{t('Store')}</Link>
     </nav>}
   </header>;
 }
