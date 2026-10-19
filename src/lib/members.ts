@@ -8,16 +8,16 @@ import cycling1 from '@/assets/lin-yu-cycling-1.jpg';
 import cycling2 from '@/assets/lin-yu-cycling-2.jpg';
 import type { ClubId } from '@/lib/clubs';
 
-export type Member = { id: string; name: string; handle: string; badge: string; bio: string; clubs: ClubId[]; avatar: string; sessions: number };
+export type Member = { id: string; name: string; handle: string; badge: string; bio: string; clubs: ClubId[]; avatar: string; sessions: number; followers: number; following: number };
 export type Post = { id: string; memberId: string; sport: ClubId; image?: string; photos?: string[]; text: string; time: string; likes: number };
 
 const p = programmePhotos as Record<ClubId, [string, string, string, string]>;
 export const members: Member[] = [
-  { id: 'lin-yu', name: 'Lin Yu 林雨', handle: '@linyu', badge: 'Brand Ambassador', bio: 'Keep pushing forward. Find your freedom in movement.', clubs: ['badminton', 'running', 'fitness', 'taekwondo', 'cycling'], avatar: linYuHome, sessions: 286 },
-  { id: 'mei-chen', name: 'Mei Chen', handle: '@meiruns', badge: 'Club Captain', bio: 'Sunrise 10K every Saturday. Coffee after, always.', clubs: ['running'], avatar: p.running[1], sessions: 142 },
-  { id: 'sophie-tan', name: 'Sophie Tan', handle: '@sophielifts', badge: 'Member', bio: 'Strength first. Deadlift PB hunting.', clubs: ['fitness'], avatar: p.fitness[1], sessions: 98 },
-  { id: 'jason-lim', name: 'Jason Lim', handle: '@jasonsmash', badge: 'Coach', bio: 'Badminton coach. Footwork is everything.', clubs: ['badminton'], avatar: p.badminton[0], sessions: 210 },
-  { id: 'emma-wong', name: 'Emma Wong', handle: '@emmakicks', badge: 'Black Belt', bio: 'Poomsae, discipline and a lot of stretching.', clubs: ['taekwondo', 'fitness'], avatar: p.taekwondo[1], sessions: 175 },
+  { id: 'lin-yu', name: 'Lin Yu 林雨', handle: '@linyu', badge: 'Brand Ambassador', bio: 'Keep pushing forward. Find your freedom in movement.', clubs: ['badminton', 'running', 'fitness', 'taekwondo', 'cycling'], avatar: linYuHome, sessions: 286, followers: 12800, following: 32 },
+  { id: 'mei-chen', name: 'Mei Chen', handle: '@meiruns', badge: 'Club Captain', bio: 'Sunrise 10K every Saturday. Coffee after, always.', clubs: ['running'], avatar: p.running[1], sessions: 142, followers: 486, following: 210 },
+  { id: 'sophie-tan', name: 'Sophie Tan', handle: '@sophielifts', badge: 'Member', bio: 'Strength first. Deadlift PB hunting.', clubs: ['fitness'], avatar: p.fitness[1], sessions: 98, followers: 231, following: 154 },
+  { id: 'jason-lim', name: 'Jason Lim', handle: '@jasonsmash', badge: 'Coach', bio: 'Badminton coach. Footwork is everything.', clubs: ['badminton'], avatar: p.badminton[0], sessions: 210, followers: 1020, following: 88 },
+  { id: 'emma-wong', name: 'Emma Wong', handle: '@emmakicks', badge: 'Black Belt', bio: 'Poomsae, discipline and a lot of stretching.', clubs: ['taekwondo', 'fitness'], avatar: p.taekwondo[1], sessions: 175, followers: 654, following: 120 },
 ];
 
 export const seedPosts: Post[] = [
@@ -84,7 +84,7 @@ export function useCommunity() {
     window.addEventListener('justin-member', load);
     return () => { alive = false; window.removeEventListener('justin-member', load); };
   }, []);
-  const meMember: Member | null = me ? { id: 'me', name: me.name, handle: '@you', badge: 'New Member', bio: 'Just joined JustIn Sports.', clubs: [me.sport], avatar: '', sessions: myPosts.length } : null;
+  const meMember: Member | null = me ? { id: 'me', name: me.name, handle: '@you', badge: 'New Member', bio: 'Just joined JustIn Sports.', clubs: [me.sport], avatar: '', sessions: myPosts.length, followers: 0, following: 0 } : null;
   const addPost = async (post: Omit<Post, 'id' | 'memberId' | 'time' | 'likes'>) => {
     const next: Post[] = [{ ...post, id: `m${Date.now()}`, memberId: 'me', time: 'now', likes: 0 }, ...myPosts];
     setMyPosts(next);
