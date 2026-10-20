@@ -1,0 +1,92 @@
+import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { ImagePlus, Film, Music2, X, Plus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { communityCategories, communityPostSchema, useCommunityText, type CommunityCategory, type PostTag } from '@/lib/community';
+import { compressCommunityPhoto, readMedia, textPostCover, videoCover } from '@/lib/community-media';
+import { clubs, type ClubId } from '@/lib/clubs';
+import { arenaEvents, merchants, regions, type Region } from '@/lib/catalog';
+import { merchantOffers } from '@/lib/phase-two';
+import { MAX_POST_PHOTOS, saveMe, useCommunity } from '@/lib/members';
+
+export function CommunityComposer() {
+  const t = useCommunityText();
+  const { me, addPost } = useCommunity();
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [text, setText] = useState('');
+  const [sport, setSport] = useState<ClubId>('running');
+  const [category, setCategory] = useState<CommunityCategory>('Lifestyle');
+  const [city, setCity] = useState<Region>('Kuala Lumpur');
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [video, setVideo] = useState<string>();
+  const [cover, setCover] = useState<string>();
+  const [audio, setAudio] = useState<string>();
+  const [audioName, setAudioName] = useState('');
+  const [tags, setTags] = useState<PostTag[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const choices = [
+    ...merchants.map(m => ({ key: `merchant:${m.id}`, label: m.name })),
+    ...arenaEvents.map(e => ({ key: `event:${e.id}`, label: e.title })),
+    ...merchantOffers.filter(o => o.kind === 'product').map(o => ({ key: `product:${o.id}`, label: `${merchants.find(m => m.id === o.merchantId)?.name} · ${o.title}` })),
+  ];
+  async function upload(e: ChangeEvent<HTMLInputElement>, kind: 'photos' | 'video' | 'audio') {
+    const files = Array.from(e.target.files ?? []); e.target.value = '';
+    if (!files.length) return;
+    setBusy(true); setError('');
+    try {
+      if (kind === 'photos') {
+        const images = files.filter(f => f.type.startsWith('image/')).slice(0, MAX_POST_PHOTOS - photos.length);
+        setPhotos(previous => [...previous, ...[]]);
+        const processed = await Promise.all(images.map(compressCommunityPhoto));
+        setPhotos(previous => [...previous, ...processed]);
+      } else {
+        const file = files[0]; if (!file || !file.type.startsWith(kind === 'audio' ? 'audio/' : 'video/')) throw new Error('Choose valid media.');
+        const source = await readMedia(file);
+        if (kind === 'video') { setVideo(source); setCover(await videoCover(file)); }
+        else { setAudio(source); setAudioName(file.name); }
+      }
+    } catch { setError(t('Could not read this media.')); }
+    finally { setBusy(false); }
+  }
+  async function submit(e: FormEvent) {
+    e.preventDefault(); setError('');
+    if (!communityPostSchema.safeParse({ text, photos, video }).success) { setError(t('Add text, photos or a video.')); return; }
+    setBusy(true);
+    try {
+      if (!me) saveMe({ name: name.trim(), sport });
+      const image = photos[0] ?? cover ?? (!video ? await textPostCover(text.trim(), category) : undefined);
+      await addPost({ text: text.trim(), sport, category, region: city, photos: photos.length ? photos : image ? [image] : [], ...(image ? { image } : {}), ...(video ? { video } : {}), ...(audio ? { audio, audioName } : {}), tags });
+      setOpen(false); setText(''); setPhotos([]); setVideo(undefined); setCover(undefined); setAudio(undefined); setAudioName(''); setTags([]);
+    } catch { setError(t('Could not save. Your device storage may be full.')); }
+    finally { setBusy(false); }
+  }
+  return <>
+    <Button variant="sport" onClick={() => { setOpen(true); setError(''); }}><Plus size={18} />{t('Create post')}</Button>
+    <Dialog open={open} onOpenChange={setOpen}><DialogContent className="phase-dialog community-composer">
+      <DialogTitle>{t('Create a local preview')}</DialogTitle>
+      <DialogDescription>{t('Saved on this device only. Shared publishing starts with member login in Phase 4.')}</DialogDescription>
+      <form className="phase-form" onSubmit={submit}>
+        {!me && <label>{t('Display name')}<Input required maxLength={80} value={name} onChange={e => setName(e.target.value)} /></label>}
+        <label>{t('Caption')}<Textarea value={text} onChange={e => setText(e.target.value)} maxLength={1500} rows={4} placeholder={t('Share a moment…')} /></label>
+        <div className="phase-form-row"><label>{t('Sport')}<select value={sport} onChange={e => setSport(e.target.value as ClubId)}>{clubs.map(c => <option key={c.id} value={c.id}>{t(c.name)}</option>)}</select></label><label>{t('Category')}<select value={category} onChange={e => setCategory(e.target.value as CommunityCategory)}>{communityCategories.filter(c => c !== 'All').map(c => <option key={c}>{t(c)}</option>)}</select></label></div>
+        <label>{t('City')}<select value={city} onChange={e => setCity(e.target.value as Region)}>{regions.map(r => <option key={r} value={r}>{t(r)}</option>)}</select></label>
+        <div className="community-upload-tools">
+          <label title={t('Photos')}><ImagePlus size={20} /><span>{photos.length}/{MAX_POST_PHOTOS}</span><input type="file" multiple accept="image/*" aria-label={t('Add photos')} disabled={busy || photos.length >= MAX_POST_PHOTOS} onChange={e => upload(e, 'photos')} /></label>
+          <label title={t('Video')}><Film size={20} /><span>{t('Video')}</span><input type="file" accept="video/*" aria-label={t('Video')} disabled={busy} onChange={e => upload(e, 'video')} /></label>
+          <label title={t('Background music')}><Music2 size={20} /><span>{t('Music')}</span><input type="file" accept="audio/*" aria-label={t('Background music')} disabled={busy} onChange={e => upload(e, 'audio')} /></label>
+        </div>
+        {!!photos.length && <div className="composer-photos">{photos.map((src, i) => <figure key={i}><img src={src} alt="" /><Button variant="ghost" size="icon" aria-label={`${t('Remove photo')} ${i + 1}`} onClick={() => setPhotos(previous => previous.filter((_, j) => i !== j))}><X size={14} /></Button></figure>)}</div>}
+        {video && <div className="composer-media"><video src={video} controls preload="metadata" /><Button type="button" variant="outline" onClick={() => { setVideo(undefined); setCover(undefined); }}>{t('Remove')} {t('Video')}</Button></div>}
+        {audio && <div className="composer-media"><audio src={audio} controls preload="metadata" /><Button type="button" variant="outline" onClick={() => { setAudio(undefined); setAudioName(''); }}>{t('Remove')} {t('Music')}</Button></div>}
+        <label>{t('Quick tags')}<select value="" onChange={e => { const [kind, id] = e.target.value.split(':'); if (id && (kind === 'merchant' || kind === 'event' || kind === 'product') && !tags.some(tag => tag.id === id)) setTags(previous => [...previous, { kind, id }]); }}><option value="">{t('Choose a tag')}</option>{choices.map(c => <option key={c.key} value={c.key}>{t(c.label)}</option>)}</select></label>
+        <div className="post-tags">{tags.map(tag => <Button type="button" variant="outline" key={tag.id} onClick={() => setTags(previous => previous.filter(x => x.id !== tag.id))}>{choices.find(c => c.key === `${tag.kind}:${tag.id}`)?.label}<X size={14} /></Button>)}</div>
+        {error && <p role="alert" className="text-destructive">{error}</p>}
+        <Button variant="sport" type="submit" disabled={busy}>{t(busy ? 'Processing…' : 'Save preview')}</Button>
+      </form>
+    </DialogContent></Dialog>
+  </>;
+}

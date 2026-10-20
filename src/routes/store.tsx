@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { OfferCard, QuickCheckout } from '@/components/quick-checkout';
-import { merchantOffers, usePhaseTwoText, type Offer } from '@/lib/phase-two';
+import { merchantOffers, type Offer } from '@/lib/phase-two';
 import { findMerchant } from '@/lib/catalog';
+import { useCommunityText } from '@/lib/community';
 
 export const Route = createFileRoute('/store')({
   head: () => ({ meta: [
@@ -18,7 +19,7 @@ export const Route = createFileRoute('/store')({
 });
 
 function StorePage() {
-  const t = usePhaseTwoText();
+  const t = useCommunityText();
   const [offer, setOffer] = useState<Offer | null>(null);
   const products = merchantOffers.filter(o => o.kind === 'product' || o.kind === 'membership');
   return <section className="section site-container">

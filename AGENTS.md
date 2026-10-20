@@ -21,3 +21,7 @@
 - Express the sports visual system with semantic tokens and reusable classes in the global stylesheet; this keeps the brand consistent across screen sizes.
 - Keep activity photos in a browser-safe shared photo catalogue mapped in programme order; this keeps each image tied to the correct activity.
 - Use one shared registration dialog and validated server submission handler with server-only table access; this stores joins consistently without exposing personal details publicly.
+
+- Keep Community preferences, filtering and media previews browser-safe with explicit device-only state until Phase 4; no simulated AI or public publishing is allowed.
+- Share social post cards and device follow state across Community and member profiles; merchant authors must resolve to merchant profiles and commerce tags to the existing checkout details.
+- Use un-nested member About and Community video routes so the existing content parents cannot hide albums or video viewing.

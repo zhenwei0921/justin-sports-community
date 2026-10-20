@@ -7,9 +7,11 @@ import linYuBad from '@/assets/lin-yu-bad-idol.jpg';
 import cycling1 from '@/assets/lin-yu-cycling-1.jpg';
 import cycling2 from '@/assets/lin-yu-cycling-2.jpg';
 import type { ClubId } from '@/lib/clubs';
+import type { CommunityCategory, PostTag } from '@/lib/community';
+import type { Region } from '@/lib/catalog';
 
 export type Member = { id: string; name: string; handle: string; badge: string; bio: string; clubs: ClubId[]; avatar: string; sessions: number; followers: number; following: number };
-export type Post = { id: string; memberId: string; sport: ClubId; image?: string; photos?: string[]; text: string; time: string; likes: number };
+export type Post = { id: string; memberId: string; sport: ClubId; image?: string; photos?: string[]; text: string; time: string; likes: number; category?: CommunityCategory; region?: Region; video?: string; audio?: string; audioName?: string; tags?: PostTag[]; createdAt?: number; local?: boolean };
 
 const p = programmePhotos as Record<ClubId, [string, string, string, string]>;
 export const members: Member[] = [
@@ -29,7 +31,14 @@ export const seedPosts: Post[] = [
   { id: 's5', memberId: 'jason-lim', sport: 'badminton', image: p.badminton[2], text: 'Footwork drill of the week: six-corner shadow, 3 sets.', time: '1d', likes: 74 },
   { id: 's6', memberId: 'lin-yu', sport: 'running', image: linYuRun, text: 'Riverside run before the sun sets. Find your pace.', time: '2d', likes: 451 },
   { id: 's7', memberId: 'lin-yu', sport: 'fitness', image: linYuFit, text: 'Strong is the new pretty.', time: '3d', likes: 502 },
-];
+].map((post, i) => ({ ...post, sport: post.sport as ClubId, category: 'Training' as const, region: i % 3 === 0 ? 'Selangor' as const : 'Kuala Lumpur' as const, createdAt: 100 - i }));
+seedPosts[0] = { ...seedPosts[0], id: 'lin-yu-cycling-intro', memberId: 'lin-yu', sport: 'cycling', text: seedPosts[0]?.text ?? '', time: 'now', likes: 0, category: 'Lifestyle', tags: [{ kind: 'merchant', id: 'justin-cycling-club' }] };
+seedPosts.push(
+  { id: 'nutrition-note', memberId: 'sophie-tan', sport: 'fitness', category: 'Nutrition', region: 'Kuala Lumpur', text: 'What is in your post-training bowl? Share your favourite recovery meal with the crew.', time: '4h', likes: 46, createdAt: 90 },
+  { id: 'gear-note', memberId: 'jason-lim', sport: 'badminton', category: 'Gear Review', region: 'Selangor', image: p.badminton[3], text: 'Court kit check: comfort, grip and freedom to move. What do you look for in a training shirt?', time: '6h', likes: 57, createdAt: 89, tags: [{ kind: 'product', id: 'justin-badminton-club-shirt' }] },
+  { id: 'recovery-note', memberId: 'mei-chen', sport: 'running', category: 'Recovery', region: 'Kuala Lumpur', image: p.running[3], text: 'Slow down after the finish line. A little mobility and a relaxed cooldown with the crew.', time: '7h', likes: 83, createdAt: 88, tags: [{ kind: 'event', id: 'e1' }] },
+  { id: 'academy-note', memberId: 'kheow-bin-taekwondo-academy', sport: 'taekwondo', category: 'Training', region: 'Kuala Lumpur', image: p.taekwondo[1], text: 'Small steps. Growing confidence. Basic, Poomsae, Kyorugi and Fitness for ages 5–18.', time: '1d', likes: 96, createdAt: 87, tags: [{ kind: 'merchant', id: 'kheow-bin-taekwondo-academy' }] },
+);
 
 const ME_KEY = 'justin-member';
 const POSTS_KEY = 'justin-posts';
@@ -47,7 +56,8 @@ function withStore<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => 
     open.onsuccess = () => {
       const tx = open.result.transaction('kv', mode);
       const req = run(tx.objectStore('kv'));
-      req.onsuccess = () => { resolve(req.result); open.result.close(); };
+      tx.oncomplete = () => { resolve(req.result); open.result.close(); };
+      tx.onabort = () => { reject(tx.error); open.result.close(); };
       req.onerror = () => { reject(req.error); open.result.close(); };
     };
   });
@@ -86,9 +96,10 @@ export function useCommunity() {
   }, []);
   const meMember: Member | null = me ? { id: 'me', name: me.name, handle: '@you', badge: 'New Member', bio: 'Just joined JustIn Sports.', clubs: [me.sport], avatar: '', sessions: myPosts.length, followers: 0, following: 0 } : null;
   const addPost = async (post: Omit<Post, 'id' | 'memberId' | 'time' | 'likes'>) => {
-    const next: Post[] = [{ ...post, id: `m${Date.now()}`, memberId: 'me', time: 'now', likes: 0 }, ...myPosts];
+    const next: Post[] = [{ ...post, id: `m${crypto.randomUUID()}`, memberId: 'me', time: 'now', likes: 0, createdAt: Date.now(), local: true }, ...myPosts];
+    await putRaw(POSTS_KEY, JSON.stringify(next));
     setMyPosts(next);
-    try { await putRaw(POSTS_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+    window.dispatchEvent(new Event('justin-member'));
   };
   const allMembers = meMember ? [meMember, ...members] : members;
   return { me, meMember, posts: [...myPosts, ...seedPosts], allMembers, addPost, findMember: (id: string) => allMembers.find(m => m.id === id) };

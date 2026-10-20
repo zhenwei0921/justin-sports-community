@@ -1,0 +1,68 @@
+import { useEffect, useState } from 'react';
+import { z } from 'zod';
+import { useLang } from '@/lib/i18n';
+import type { Post } from '@/lib/members';
+import type { Region } from '@/lib/catalog';
+
+export const communityCategories = ['All', 'Training', 'Nutrition', 'Gear Review', 'Recovery', 'Lifestyle', 'AI Ambassador'] as const;
+export type CommunityCategory = typeof communityCategories[number];
+export type CommunityTab = 'Following' | 'Explore' | 'Nearby';
+export const DEFAULT_COMMUNITY_TAB: CommunityTab = 'Explore';
+export type PostTag = { kind: 'product' | 'event' | 'merchant'; id: string };
+export type CommunityPreferences = { interests: string[]; city: Region; category: string; sport: string; sort: 'interests' | 'popular' | 'latest' };
+export function selectCommunityPosts(posts: Post[], tab: CommunityTab, followed: string[], preferences: CommunityPreferences) {
+  const filtered = posts.filter(p => (tab !== 'Following' || followed.includes(p.memberId)) &&
+    (tab !== 'Nearby' || p.region === preferences.city) &&
+    (preferences.category === 'All' || p.category === preferences.category) &&
+    (!preferences.sport || p.sport === preferences.sport));
+  const score = (p: Post) => (preferences.interests.includes(p.sport) ? 3 : 0) + (preferences.interests.includes(p.category ?? '') ? 3 : 0);
+  if (preferences.sort === 'latest') return [...filtered].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
+  return [...filtered].sort((a, b) => preferences.sort === 'popular' ? b.likes - a.likes : score(b) - score(a) || b.likes - a.likes);
+}
+export const communityPostSchema = z.object({
+  text: z.string().trim().max(1500),
+  photos: z.array(z.string()).max(20),
+  video: z.string().optional(),
+}).refine(p => Boolean(p.text || p.photos.length || p.video), 'Add text, photos or a video.');
+
+export type PostInteraction = { liked?: boolean; saved?: boolean; comments?: { name: string; text: string }[] };
+export function useDeviceState<T>(key: string, initial: T) {
+  const [value, setValue] = useState<T>(initial);
+  useEffect(() => {
+    const load = () => { try { const stored = localStorage.getItem(key); setValue(stored ? JSON.parse(stored) as T : initial); } catch { setValue(initial); } };
+    load();
+    window.addEventListener('justin-social', load);
+    return () => window.removeEventListener('justin-social', load);
+  }, [key]);
+  function update(next: T) {
+    localStorage.setItem(key, JSON.stringify(next));
+    setValue(next);
+    window.dispatchEvent(new Event('justin-social'));
+  }
+  return [value, update] as const;
+}
+const words: Record<string, string> = {
+  'Community': '广场', 'Following': '关注', 'Explore': '探索', 'Nearby': '同城', 'For you': '为你推荐',
+  'Training': '训练', 'Nutrition': '营养饮食', 'Gear Review': '装备评测', 'Recovery': '身体恢复', 'Lifestyle': '运动生活', 'AI Ambassador': 'AI 代言人',
+  'Your interests': '你的兴趣', 'Interest-based': '兴趣推荐', 'Popular': '热门', 'Latest': '最新', 'Sort posts': '排序',
+  'Create post': '发布动态', 'Create a local preview': '创建本地预览', 'Preview saved': '预览已保存',
+  'Saved on this device only. Shared publishing starts with member login in Phase 4.': '仅保存在此设备。第四阶段会员登录开放后才能公开发布。',
+  'Display name': '显示名称', 'Caption': '文字内容', 'Share a moment…': '分享运动生活…', 'Category': '分类', 'City': '城市',
+  'Video': '视频', 'Background music': '背景音乐', 'Quick tags': '快捷标签', 'Save preview': '保存预览',
+  'Add text, photos or a video.': '请添加文字、照片或视频。', 'Could not save. Your device storage may be full.': '无法保存，设备存储可能已满。',
+  'Processing…': '处理中…', 'Comments': '评论', 'Write a comment…': '写下评论…', 'Add comment': '发送评论',
+  'No comments yet.': '还没有评论。', 'No posts here yet.': '这里暂时没有动态。', 'Find people': '发现伙伴',
+  'Like': '点赞', 'Save': '收藏', 'Share': '分享', 'Link copied': '链接已复制', 'Copy this link': '复制此链接',
+  'Local preview': '本地预览', 'Example post': '示范动态', 'Edit interests': '编辑兴趣', 'Apply': '应用',
+  'Interest sorting preview · AI in Phase 4': '兴趣排序预览 · AI 推荐将在第四阶段开放',
+  'Music unavailable': '音乐暂时无法播放', 'Playback unavailable': '视频暂时无法播放', 'Remove': '移除',
+  'No videos yet.': '暂时没有视频。', 'Back to community': '返回广场', 'Videos': '视频',
+  'Message': '私信', 'Messaging opens in Phase 4.': '私信将在第四阶段开放。', 'Entertainment': '娱乐',
+  'Following count': '关注人数', 'Choose a tag': '选择标签', 'Photos': '照片',
+  'JustIn Store': 'JustIn 商城', 'GEAR UP.': '装备就绪。', 'JOIN IN.': '一起加入。',
+  'Training shirts, memberships and more from our clubs and academies. Sample prices — no real payments yet.': '探索俱乐部和学院的训练上衣、会员及更多商品。示范价格，暂不收取真实款项。',
+};
+export function useCommunityText() {
+  const { lang, t } = useLang();
+  return (text: string) => lang === 'zh' ? words[text] ?? t(text) : text;
+}
