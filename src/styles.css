@@ -623,3 +623,4 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .profile-page .profile-tab-content > .profile-grid { margin-inline:auto; }
 .plaza-caption, .profile-bio, .post-comments p { overflow-wrap:anywhere; }
 @media(prefers-reduced-motion:reduce) { .plaza-media img, .profile-grid-item img { transition:none; } }
+.member-album-photo { display:block; height:auto; padding:0; border-radius:4px; white-space:normal; text-align:left; }
