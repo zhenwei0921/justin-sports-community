@@ -36,7 +36,7 @@ export async function textPostCover(text: string, category: string): Promise<str
   context.fillStyle = primary; context.fillRect(60, 72, 60, 8);
   context.font = '600 28px "DM Sans", sans-serif'; context.fillText(category.toUpperCase(), 60, 132);
   let size = 64;
-  function wrap() {
+  const wrap = () => {
     context.font = `600 ${size}px "DM Sans", sans-serif`;
     const lines: string[] = []; let line = '';
     for (const character of text) {
@@ -45,7 +45,7 @@ export async function textPostCover(text: string, category: string): Promise<str
     }
     if (line) lines.push(line);
     return lines;
-  }
+  };
   let lines = wrap();
   while (lines.length * size * 1.4 > 710 && size > 22) { size -= 2; lines = wrap(); }
   context.fillStyle = foreground;
@@ -59,10 +59,11 @@ export function videoCover(file: File): Promise<string | undefined> {
   return new Promise(resolve => {
     const video = document.createElement('video');
     let done = false;
-    const finish = (result?: string) => { if (done) return; done = true; URL.revokeObjectURL(url); video.removeAttribute('src'); video.load(); resolve(result); };
+    const finish = (result?: string) => { if (done) return; done = true; clearTimeout(timeout); URL.revokeObjectURL(url); video.removeAttribute('src'); video.load(); resolve(result); };
+    const timeout = setTimeout(() => finish(), 10000);
     video.muted = true; video.preload = 'metadata';
     video.onerror = () => finish();
-    video.onloadedmetadata = () => { video.currentTime = Math.min(.1, video.duration / 2); };
+    video.onloadedmetadata = () => { if (!Number.isFinite(video.duration) || !video.videoWidth) { finish(); return; } video.currentTime = Math.min(.1, video.duration / 2); };
     video.onseeked = () => {
       try {
         const canvas = document.createElement('canvas'); canvas.width = 720; canvas.height = Math.round(720 * video.videoHeight / video.videoWidth);

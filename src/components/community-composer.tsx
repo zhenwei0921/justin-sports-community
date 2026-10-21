@@ -40,7 +40,6 @@ export function CommunityComposer() {
     try {
       if (kind === 'photos') {
         const images = files.filter(f => f.type.startsWith('image/')).slice(0, MAX_POST_PHOTOS - photos.length);
-        setPhotos(previous => [...previous, ...[]]);
         const processed = await Promise.all(images.map(compressCommunityPhoto));
         setPhotos(previous => [...previous, ...processed]);
       } else {
@@ -79,7 +78,7 @@ export function CommunityComposer() {
           <label title={t('Video')}><Film size={20} /><span>{t('Video')}</span><input type="file" accept="video/*" aria-label={t('Video')} disabled={busy} onChange={e => upload(e, 'video')} /></label>
           <label title={t('Background music')}><Music2 size={20} /><span>{t('Music')}</span><input type="file" accept="audio/*" aria-label={t('Background music')} disabled={busy} onChange={e => upload(e, 'audio')} /></label>
         </div>
-        {!!photos.length && <div className="composer-photos">{photos.map((src, i) => <figure key={i}><img src={src} alt="" /><Button variant="ghost" size="icon" aria-label={`${t('Remove photo')} ${i + 1}`} onClick={() => setPhotos(previous => previous.filter((_, j) => i !== j))}><X size={14} /></Button></figure>)}</div>}
+        {!!photos.length && <div className="composer-photos">{photos.map((src, i) => <figure key={i}><img src={src} alt="" /><Button type="button" variant="ghost" size="icon" aria-label={`${t('Remove photo')} ${i + 1}`} onClick={() => setPhotos(previous => previous.filter((_, j) => i !== j))}><X size={14} /></Button></figure>)}</div>}
         {video && <div className="composer-media"><video src={video} controls preload="metadata" /><Button type="button" variant="outline" onClick={() => { setVideo(undefined); setCover(undefined); }}>{t('Remove')} {t('Video')}</Button></div>}
         {audio && <div className="composer-media"><audio src={audio} controls preload="metadata" /><Button type="button" variant="outline" onClick={() => { setAudio(undefined); setAudioName(''); }}>{t('Remove')} {t('Music')}</Button></div>}
         <label>{t('Quick tags')}<select value="" onChange={e => { const [kind, id] = e.target.value.split(':'); if (id && (kind === 'merchant' || kind === 'event' || kind === 'product') && !tags.some(tag => tag.id === id)) setTags(previous => [...previous, { kind, id }]); }}><option value="">{t('Choose a tag')}</option>{choices.map(c => <option key={c.key} value={c.key}>{t(c.label)}</option>)}</select></label>
