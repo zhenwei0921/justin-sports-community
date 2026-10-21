@@ -612,3 +612,15 @@ button, a { -webkit-tap-highlight-color: transparent; }
  .post-music audio { min-width:0; }
  .profile-head .section-heading { font-size:36px; }
 }
+
+/* Member discovery uses the existing profile grid and social cards. */
+.profile-grid-item { padding:0; height:auto; border-radius:0; white-space:normal; }
+.profile-grid-count { background:var(--photo-shade); color:var(--photo-foreground); }
+.profile-text-tile { display:-webkit-box; -webkit-line-clamp:5; -webkit-box-orient:vertical; overflow:hidden; padding:12px; font-size:13px; line-height:1.5; overflow-wrap:anywhere; color:var(--foreground); }
+.profile-post-dialog { max-width:520px; }
+.profile-post-dialog .plaza-card { border:0; }
+.profile-page .profile-tabs a { display:flex; align-items:center; padding:16px; flex-shrink:0; color:var(--muted-foreground); font-size:13px; }
+.profile-page .profile-tab-content > .profile-grid { margin-inline:auto; }
+.plaza-caption, .profile-bio, .post-comments p { overflow-wrap:anywhere; }
+@media(prefers-reduced-motion:reduce) { .plaza-media img, .profile-grid-item img { transition:none; } }
+.member-album-photo { display:block; height:auto; padding:0; border-radius:4px; white-space:normal; text-align:left; }

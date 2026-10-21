@@ -1,7 +1,7 @@
 # Website roadmap
 - [x] Phase 1: homepage actions, sport carousel, About Us, Lin Yu framing and bilingual sport pages; navigation and mobile layout verified.
 - [x] Phase 2: follow attached markdown for merchant offers/membership, demo checkout, group-chat placeholder and Arena cross-filters/activity hosting (device-only preview until Phase 4 login).
-- [ ] Phase 3: revised two-column Community with Explore/Following/Nearby, interest filters, multimedia device previews, interactions and commerce tags; member tabs, About albums and bilingual Store; verify end to end.
+- [x] Phase 3: revised two-column Community with Explore/Following/Nearby, interest filters, multimedia device previews, interactions and commerce tags; member tabs, About albums and bilingual Store. Verified 20-photo/text/video/music previews, playback, persistent follow/likes/saves/comments, commerce details, test checkout and desktop/mobile EN/中文; 46 tests passed.
 - [ ] Phase 4: member login/uploads, recommendations, messages/notifications, admin profile and LinYu assistant (conversation choices still needed).
 - [x] Add Music beside Album on Lin Yu's community profile with her two featured songs, original covers and 林雨 credits; verify bilingual tabs and mobile layout, linking to Mureka for listening.
 - [ ] Direct in-site playback of Lin Yu's songs awaits uploaded MP3/audio files; Mureka share pages do not expose stable public audio or an official embed.
@@ -46,4 +46,4 @@
 - [x] 贴文支持最多 20 张照片：发帖可附照片（自动压缩），贴文多图网格展示，个人主页相册收录贴文全部照片
 - [x] 导航分类改为 Sports + Community：Sports 下拉子分类列出四个运动项目页
 
-- [x] Community 页面（/community）：hero + JustIn 精神 + 四社团卡片 + 8 张照片墙（可放大）+ 报名按钮；导航已加入口，中英双语
+- [x] Community 页面（/community）：直接显示双列动态矩阵；旧海报、精神区块和照片墙已按新版要求移除，中英双语。

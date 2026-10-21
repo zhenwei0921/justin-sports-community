@@ -60,6 +60,11 @@ const words: Record<string, string> = {
   'Message': '私信', 'Messaging opens in Phase 4.': '私信将在第四阶段开放。', 'Entertainment': '娱乐',
   'Following count': '关注人数', 'Choose a tag': '选择标签', 'Photos': '照片',
   'JustIn Store': 'JustIn 商城', 'GEAR UP.': '装备就绪。', 'JOIN IN.': '一起加入。',
+  'Event': '活动', 'Events': '活动', 'Feed': '动态', 'About': '关于', 'Album': '相册', 'Music': '音乐',
+  'Followers': '粉丝', 'Follow': '关注', 'Unfollow': '取消关注', 'Clubs': '俱乐部', 'No events yet.': '暂时没有活动。',
+  'Kuala Lumpur': '吉隆坡', 'Selangor': '雪兰莪', 'Penang': '槟城', 'Johor': '柔佛',
+  'No posts yet.': '暂时没有动态。', 'No entertainment yet.': '暂时没有娱乐内容。', 'No clubs yet.': '暂时没有加入的俱乐部。',
+  'Could not read this media.': '无法读取此媒体，请选择其他文件。', 'Add photos': '添加照片', 'Remove photo': '移除照片',
   'Training shirts, memberships and more from our clubs and academies. Sample prices — no real payments yet.': '探索俱乐部和学院的训练上衣、会员及更多商品。示范价格，暂不收取真实款项。',
 };
 export function useCommunityText() {
