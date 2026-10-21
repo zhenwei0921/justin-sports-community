@@ -11,4 +11,4 @@ export const Route = createFileRoute('/community')({
   ] }),
   component: CommunityPage,
 });
-function CommunityPage() { const { post } = Route.useSearch(); return <CommunityFeed selectedPost={post} />; }
+function CommunityPage() { const { post } = Route.useSearch(); return <CommunityFeed {...(post ? { selectedPost: post } : {})} />; }

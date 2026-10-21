@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { ArrowRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { PhotoViewer } from '@/components/photo-viewer';
 import { type Slide } from '@/components/ambassador';
 import { albumGroups } from '@/components/lin-yu-album';
@@ -18,7 +19,7 @@ function dedupe(photos: Slide[]): Slide[] {
 }
 
 function memberGroups(member: Member, posts: Post[]): Group[] {
-  if (member.id === 'lin-yu') return albumGroups.filter((g) => g.id !== 'others' && g.slides.length);
+  if (member.id === 'lin-yu') return albumGroups.filter((g) => g.slides.length);
   return clubs
     .map((c) => ({
       id: c.id,
@@ -42,17 +43,17 @@ export function MemberAlbum({ member, posts }: { member: Member; posts: Post[] }
   return <section className="profile-album">
     <div className="album-tabs" role="tablist">
       {[{ id: 'all', label: 'All', slides: all }, ...groups].map((g) => (
-        <button key={g.id} type="button" role="tab" aria-selected={tab === g.id} className={tab === g.id ? 'is-active' : ''} onClick={() => { setTab(g.id); setOpen(null); }}>
+        <Button variant="ghost" key={g.id} type="button" role="tab" aria-selected={tab === g.id} className={tab === g.id ? 'is-active' : ''} onClick={() => { setTab(g.id); setOpen(null); }}>
           {t(g.label)} <small>{g.slides.length}</small>
-        </button>
+        </Button>
       ))}
     </div>
     <div className="album-grid">
       {photos.map((s, i) => (
-        <button key={s.src} type="button" onClick={() => setOpen(i)} aria-label={`Open ${s.caption}`}>
+        <Button variant="ghost" className="member-album-photo" key={s.src} type="button" onClick={() => setOpen(i)} aria-label={`Open ${s.caption}`}>
           <img src={s.src} alt={`${member.name} — ${s.caption}`} loading="lazy" />
           <span>{t(s.caption)}</span>
-        </button>
+        </Button>
       ))}
     </div>
     {member.id === 'lin-yu' && <Link to="/lin-yu" className="amb-album-btn">{t('View full album')} <ArrowRight size={18} /></Link>}

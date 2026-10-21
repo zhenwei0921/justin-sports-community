@@ -12,7 +12,7 @@ describe("App routing", () => {
     expect(sports).toHaveLength(25);
     expect(new Set(sports.map(s => s.id)).size).toBe(25);
   });
-  it.each(['/sports', '/sports/swimming', '/arena', '/about', '/members/lin-yu'])('matches the page for %s', path => {
+  it.each(['/sports', '/sports/swimming', '/arena', '/about', '/members/lin-yu', '/community', '/community/videos', '/members/lin-yu/about', '/store'])('matches the page for %s', path => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
     expect(router.matchRoutes(path).at(-1)?.routeId).not.toBe(rootRouteId);
   });
