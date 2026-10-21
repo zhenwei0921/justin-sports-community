@@ -1,72 +1,74 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useState } from 'react';
-import { ArrowLeft, Grid3x3, Rows3, Music2, X } from 'lucide-react';
+import { ArrowLeft, Rows3, Music2, CalendarDays, Users, Film, MessageCircle, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Avatar, PostCard, postPhotos } from '@/components/community-feed';
-import { MemberAlbum } from '@/components/member-album';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Avatar, PostCard, postPhotos } from '@/components/community-post';
 import { MemberMusic } from '@/components/member-music';
+import { QuickCheckout } from '@/components/quick-checkout';
 import { LIN_YU_MUSIC_MEMBER_ID } from '@/lib/music';
 import { clubs } from '@/lib/clubs';
-import { useLang } from '@/lib/i18n';
+import { arenaEvents, merchants } from '@/lib/catalog';
+import { eventOffer, usePhaseTwoText, type Offer } from '@/lib/phase-two';
+import { useCommunityText, useDeviceState } from '@/lib/community';
 import { useCommunity, type Post } from '@/lib/members';
 
 export const Route = createFileRoute('/members/$id')({
-  head: () => ({ meta: [
-    { title: 'Member profile | JustIn Sports' },
-    { name: 'description', content: 'See a JustIn Sports member’s clubs, training sessions and posts.' },
-    { property: 'og:title', content: 'Member profile | JustIn Sports' },
-    { property: 'og:description', content: 'Clubs, sessions and posts from a JustIn Sports member.' },
-    { property: 'og:type', content: 'profile' }, { name: 'twitter:card', content: 'summary' },
-  ] }),
-  component: MemberPage,
+  head: ({ params }) => ({ meta: [
+    { title: `${params.id === 'lin-yu' ? 'Lin Yu 林雨' : 'Member'} — Community profile | JustIn Sports` },
+    { name: 'description', content: 'Discover member photos, clubs, community events and entertainment at JustIn Sports.' },
+    { property: 'og:title', content: `${params.id === 'lin-yu' ? 'Lin Yu 林雨' : 'Member'} — Community profile | JustIn Sports` },
+    { property: 'og:description', content: 'Photos, clubs and community moments from JustIn Sports.' },
+    { property: 'og:type', content: 'profile' }, { name: 'twitter:card', content: 'summary_large_image' },
+  ] }), component: MemberPage,
 });
 
 function MemberPage() {
   const { id } = Route.useParams();
-  const { t } = useLang();
+  return <MemberProfile key={id} id={id} />;
+}
+function MemberProfile({ id }: { id: string }) {
+  const t = useCommunityText(); const pt = usePhaseTwoText();
   const { findMember, posts } = useCommunity();
-  const [view, setView] = useState<'feed' | 'album' | 'music'>('feed');
+  const [view, setView] = useState<'feed' | 'event' | 'clubs' | 'entertainment' | 'music'>('feed');
   const [openPost, setOpenPost] = useState<Post | null>(null);
+  const [followed, setFollowed] = useDeviceState<string[]>('justin-followed-members', []);
+  const [message, setMessage] = useState(false);
+  const [error, setError] = useState('');
+  const [offer, setOffer] = useState<Offer | null>(null);
   const member = findMember(id);
-  const back = <Button variant="sportOutline" asChild><Link to="/community" hash="feed"><ArrowLeft />{t('Back to community')}</Link></Button>;
+  const back = <Button variant="sportOutline" asChild><Link to="/community"><ArrowLeft />{t('Back to community')}</Link></Button>;
   if (!member) return <section className="section site-container profile-page"><h1 className="section-heading">{t('MEMBER NOT FOUND.')}</h1>{back}</section>;
   const mine = posts.filter(p => p.memberId === member.id);
+  const following = followed.includes(id);
+  const myClubs = merchants.filter(m => m.kind === 'club' && m.official && member.clubs.includes(m.sport as typeof member.clubs[number]));
+  const taggedEvents = mine.flatMap(p => p.tags?.filter(tag => tag.kind === 'event').map(tag => tag.id) ?? []);
+  const events = arenaEvents.filter(e => taggedEvents.includes(e.id) || e.host === member.name);
+  const entertainment = mine.filter(p => p.video || p.audio || p.category === 'AI Ambassador');
+  const tabs = [{ id: 'feed', label: 'Feed', Icon: Rows3 }, { id: 'event', label: 'Event', Icon: CalendarDays }, { id: 'clubs', label: 'Clubs', Icon: Users }, { id: 'entertainment', label: 'Entertainment', Icon: Film }] as const;
   return <section className="section site-container profile-page">
     {back}
-    <header className="profile-head">
-      <Avatar member={member} size={112} />
-      <div>
-        <p className="section-label">{t(member.badge)}</p>
-        <h1 className="section-heading">{member.name}</h1>
-        <p className="text-muted-foreground">{member.handle}</p>
-        <p className="profile-bio">{t(member.bio)}</p>
-        <div className="profile-stats"><span><strong>{mine.length}</strong>{t('Posts')}</span><span><strong>{member.sessions}</strong>{t('Sessions')}</span><span><strong>{member.clubs.length}</strong>{t('Clubs')}</span></div>
-        <div className="profile-clubs">{member.clubs.map(c => <span key={c} className="feed-tag">{t(clubs.find(x => x.id === c)?.name ?? c)}</span>)}</div>
-      </div>
-    </header>
-    <div className="profile-tabs" role="tablist">
-      <Button variant="ghost" role="tab" aria-selected={view === 'feed'} className={view === 'feed' ? 'is-active' : ''} onClick={() => setView('feed')}><Rows3 size={18} />{t('Feed')}</Button>
-      <Button variant="ghost" role="tab" aria-selected={view === 'album'} className={view === 'album' ? 'is-active' : ''} onClick={() => setView('album')}><Grid3x3 size={18} />{t('Album')}</Button>
-      {member.id === LIN_YU_MUSIC_MEMBER_ID && <Button variant="ghost" role="tab" aria-selected={view === 'music'} className={view === 'music' ? 'is-active' : ''} onClick={() => setView('music')}><Music2 size={18} />{t('Music')}</Button>}
+    <header className="profile-head"><Avatar member={member} size={112} /><div>
+      <p className="section-label">{t(member.badge)}</p><h1 className="section-heading">{member.name}</h1>
+      <p className="text-muted-foreground">{member.handle}</p><p className="profile-bio">{t(member.bio)}</p>
+      <div className="profile-stats"><span><strong>{mine.length}</strong>{t('Posts')}</span><span><strong>{member.sessions}</strong>{t('Sessions')}</span><span><strong>{member.clubs.length}</strong>{t('Clubs')}</span></div>
+      <div className="profile-social"><p><strong>{member.following + (id === 'me' ? followed.length : 0)}</strong> {t('Following')}</p><p><strong>{member.followers + Number(following)}</strong> {t('Followers')}</p></div>
+      {id !== 'me' && <div className="phase-actions mt-4"><Button variant={following ? 'outline' : 'sport'} aria-pressed={following} onClick={() => { try { setFollowed(following ? followed.filter(x => x !== id) : [...followed, id]); setError(''); } catch { setError(t('Could not save. Your device storage may be full.')); } }}><UserPlus size={17} />{t(following ? 'Unfollow' : 'Follow')}</Button><Button variant="outline" onClick={() => setMessage(true)}><MessageCircle size={17} />{t('Message')}</Button></div>}
+      {error && <p role="alert">{error}</p>}
+    </div></header>
+    <div className="profile-tabs" role="tablist" aria-label={member.name}>{tabs.map(({ id: tab, label, Icon }) => <Button key={tab} variant="ghost" role="tab" aria-selected={view === tab} className={view === tab ? 'is-active' : ''} onClick={() => setView(tab)}><Icon size={18} />{t(label)}</Button>)}
+      <Button variant="ghost" asChild><Link to="/members/$id/about" params={{ id }}>{t('About')} · {t('Album')}</Link></Button>
+      {id === LIN_YU_MUSIC_MEMBER_ID && <Button variant="ghost" role="tab" aria-selected={view === 'music'} className={view === 'music' ? 'is-active' : ''} onClick={() => setView('music')}><Music2 size={18} />{t('Music')}</Button>}
     </div>
-    {view === 'feed'
-      ? (mine.length
-        ? <div className="profile-grid">{mine.map(p => {
-            const photos = postPhotos(p);
-            const cover = photos[0];
-            if (!cover) return null;
-            return <button key={p.id} type="button" className="profile-grid-item" onClick={() => setOpenPost(p)} aria-label={p.text}>
-              <img src={cover} alt={p.text} loading="lazy" />
-              {photos.length > 1 && <span className="profile-grid-count">{photos.length}</span>}
-            </button>;
-          })}</div>
-        : <p className="text-muted-foreground">{t('No posts yet.')}</p>)
-      : view === 'music' && member.id === LIN_YU_MUSIC_MEMBER_ID ? <MemberMusic /> : <MemberAlbum member={member} posts={mine} />}
-    {openPost && <div className="post-modal" role="dialog" aria-modal="true" onClick={() => setOpenPost(null)}>
-      <button type="button" className="post-modal-close" aria-label={t('Close')} onClick={() => setOpenPost(null)}><X size={22} /></button>
-      <div className="post-modal-body" onClick={e => e.stopPropagation()}>
-        <PostCard post={openPost} member={member} />
-      </div>
-    </div>}
+    <div className="profile-tab-content">
+      {view === 'feed' && (mine.length ? <div className="profile-grid">{mine.map(p => { const photos = postPhotos(p); return <Button key={p.id} variant="ghost" className="profile-grid-item" onClick={() => setOpenPost(p)} aria-label={p.text}>{photos[0] ? <img src={photos[0]} alt={p.text} loading="lazy" /> : <span className="profile-text-tile">{p.text}</span>}{photos.length > 1 && <span className="profile-grid-count">{photos.length}</span>}{p.video && <Film className="profile-grid-count" size={22} />}</Button>; })}</div> : <p className="text-muted-foreground">{t('No posts yet.')}</p>)}
+      {view === 'event' && (events.length ? <div className="program-grid">{events.map(e => <article className="program-item" key={e.id}>{e.image && <img className="program-photo" src={e.image} alt={pt(e.title)} />}<h3>{pt(e.title)}</h3><p>{e.date} · {e.place}</p><Button variant="outline" onClick={() => setOffer(eventOffer(e))}>{pt('View details')}</Button></article>)}</div> : <p className="text-muted-foreground">{t('No events yet.')}</p>)}
+      {view === 'clubs' && (myClubs.length ? <div className="program-grid">{myClubs.map(c => <article className="program-item" key={c.id}>{c.image && <img className="program-photo" src={c.image} alt={c.name} />}<h3>{c.name}</h3><p>{t(clubs.find(s => s.id === c.sport)?.name ?? c.sport)} · {t(c.region)}</p><Button variant="outline" asChild><Link to="/merchants/$id" params={{ id: c.id }}>{pt('View details')}</Link></Button></article>)}</div> : <p>{t('No clubs yet.')}</p>)}
+      {view === 'entertainment' && (entertainment.length ? <div className="plaza-matrix">{entertainment.map(p => <PostCard key={p.id} post={p} member={member} compact />)}</div> : <p className="text-muted-foreground">{t('No entertainment yet.')}</p>)}
+      {view === 'music' && id === LIN_YU_MUSIC_MEMBER_ID && <MemberMusic />}
+    </div>
+    <Dialog open={!!openPost} onOpenChange={open => { if (!open) setOpenPost(null); }}><DialogContent className="phase-dialog profile-post-dialog"><DialogTitle>{member.name}</DialogTitle><DialogDescription>{t('Feed')}</DialogDescription>{openPost && <PostCard post={openPost} member={member} />}</DialogContent></Dialog>
+    <Dialog open={message} onOpenChange={setMessage}><DialogContent className="phase-dialog"><DialogTitle>{t('Message')}</DialogTitle><DialogDescription>{t('Messaging opens in Phase 4.')}</DialogDescription></DialogContent></Dialog>
+    <QuickCheckout offer={offer} onClose={() => setOffer(null)} />
   </section>;
 }
