@@ -2,7 +2,17 @@
 - [x] Phase 1: homepage actions, sport carousel, About Us, Lin Yu framing and bilingual sport pages; navigation and mobile layout verified.
 - [x] Phase 2: follow attached markdown for merchant offers/membership, demo checkout, group-chat placeholder and Arena cross-filters/activity hosting (device-only preview until Phase 4 login).
 - [x] Phase 3: revised two-column Community with Explore/Following/Nearby, interest filters, multimedia device previews, interactions and commerce tags; member tabs, About albums and bilingual Store. Verified 20-photo/text/video/music previews, playback, persistent follow/likes/saves/comments, commerce details, test checkout and desktop/mobile EN/中文; 46 tests passed.
-- [ ] Phase 4: member login/uploads, recommendations, messages/notifications, admin profile and LinYu assistant (conversation choices still needed).
+- [ ] Phase 4 — latest uploaded brief: preserve design and Lin Yu content; implement and verify the following real account features.
+  - [ ] Google/email accounts, confirmation/reset, action sign-in prompts and session-aware navigation.
+  - [ ] Cloud profiles/onboarding, secure avatars, interests/skills/location and consistent identity display.
+  - [ ] Cloud posts/media, follows/likes/comments/shares/saves and Saved/Album/Details/Entertainment updates.
+  - [ ] Cloud Arena/Store/merchant content, create club/academy and owner editing.
+  - [ ] Verified administrator assignment; three identities; sample ownership and management controls.
+  - [ ] Direct/group messages, read counts, notifications and entity-filtered Inbox.
+  - [ ] Club communities, joining/approval, forum/member privacy and delegated administration.
+  - [ ] One private continuous Lin Yu AI conversation per user, popup/Inbox synchronization, site links and management enquiries.
+  - [ ] AI activity/group recommendations and sorting across discovery pages.
+  - [ ] Authenticated end-to-end checks, privacy/permission tests and desktop/mobile verification.
 - [x] Add Music beside Album on Lin Yu's community profile with her two featured songs, original covers and 林雨 credits; verify bilingual tabs and mobile layout, linking to Mureka for listening.
 - [ ] Direct in-site playback of Lin Yu's songs awaits uploaded MP3/audio files; Mureka share pages do not expose stable public audio or an official embed.
 - [x] Add Cycling throughout sports pages, navigation, community filters and bilingual album categories.
@@ -19,7 +29,7 @@
 - [x] Continue adding point-specific photos to each club's community activities and all four Taekwondo programmes.
 - [x] Include male athletes alongside predominantly Chinese or white female athletes, including challenging movements.
 - [x] Include children and male/female coaches in Taekwondo programme photos.
-- [ ] Membership / registration paused at the user's request; await a request to resume.
+- [ ] Replace device-only membership with authenticated Phase 4 accounts as requested.
 - [x] Replace the academy name in the Taekwondo scrolling banner with the five tenets.
 - [x] Add a Taekwondo five tenets page with each tenet's meaning.
 - [x] Verify the updated photos on every sports page.
