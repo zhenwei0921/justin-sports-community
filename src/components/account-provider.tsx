@@ -8,7 +8,7 @@ import { getAccount, authorizeIdentity } from '@/lib/account.functions';
 import { safeReturnPath } from '@/lib/account';
 
 type AccountData = Awaited<ReturnType<typeof getAccount>>;
-type AccountContext = { user: User | null; loading: boolean; account?: AccountData; error: string; identity: string; switchIdentity: (id: string) => Promise<void>; refresh: () => Promise<void>; requireAccount: () => boolean; signOut: () => Promise<void> };
+type AccountContext = { user: User | null; loading: boolean; account: AccountData | undefined; error: string; identity: string; switchIdentity: (id: string) => Promise<void>; refresh: () => Promise<void>; requireAccount: () => boolean; signOut: () => Promise<void> };
 const Context = createContext<AccountContext | null>(null);
 export function AccountProvider({ children }: { children: ReactNode }) {
   const [user,setUser] = useState<User | null>(null);
