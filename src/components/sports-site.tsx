@@ -13,6 +13,8 @@ import { programmePhotos, communityPhotos } from '@/lib/programme-photos';
 import { AmbassadorSport } from '@/components/ambassador';
 import { EnlargablePhoto } from '@/components/photo-viewer';
 import { useLang, LangToggle } from '@/lib/i18n';
+import { useAccount } from '@/components/account-provider';
+import { LogOut, UserRound } from 'lucide-react';
 
 export function Brand() {
   const path = useRouterState({ select: s => s.location.pathname });
@@ -24,7 +26,8 @@ export function Brand() {
 export function Header() {
   const [open, setOpen] = useState(false);
   const [sportsOpen, setSportsOpen] = useState(false);
-  const { t } = useLang();
+  const { t, lang } = useLang();
+  const { user, account, identity, switchIdentity, signOut } = useAccount();
   return <header className="site-header">
     <div className="site-container header-inner">
       <Brand />
@@ -42,7 +45,7 @@ export function Header() {
         <Link to="/store">{t('Store')}</Link>
       </nav>
       <LangToggle />
-      <Button variant="sport" asChild className="header-join"><Link to="/arena">{t('Find your community')} <ArrowUpRight /></Link></Button>
+      {user ? <div className="header-join flex items-center gap-2"><Button variant="sportOutline" asChild><Link to="/my-profile"><UserRound />{lang === 'zh' ? '我的主页' : 'My Profile'}</Link></Button><Button variant="ghost" size="icon" aria-label={lang === 'zh' ? '登出' : 'Sign Out'} onClick={() => void signOut()}><LogOut /></Button></div> : <><Button variant="ghost" asChild className="header-join"><Link to="/auth" search={{mode:'signin',redirect:'/my-profile'}}>{lang === 'zh' ? '登录' : 'Sign In'}</Link></Button><Button variant="sport" asChild className="header-join"><Link to="/auth" search={{mode:'signup',redirect:'/my-profile'}}>{t('Find your community')} <ArrowUpRight /></Link></Button></>}
       <Button variant="ghost" size="icon" className="menu-toggle" aria-label={open ? t('Close menu') : t('Open menu')} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</Button>
     </div>
     {open && <nav className="mobile-nav" aria-label="Mobile navigation">
@@ -52,7 +55,9 @@ export function Header() {
       <Link to="/community" onClick={() => setOpen(false)}>{t('Community')}</Link>
       <Link to="/arena" onClick={() => setOpen(false)}>{t('Arena')}</Link>
       <Link to="/store" onClick={() => setOpen(false)}>{t('Store')}</Link>
+      {user ? <><Link to="/my-profile" onClick={() => setOpen(false)}>{lang === 'zh' ? '我的主页' : 'My Profile'}</Link><Button variant="ghost" onClick={() => {setOpen(false);void signOut();}}><LogOut />{lang === 'zh' ? '登出' : 'Sign Out'}</Button></> : <><Link to="/auth" search={{mode:'signin',redirect:'/my-profile'}} onClick={() => setOpen(false)}>{lang === 'zh' ? '登录' : 'Sign In'}</Link><Link to="/auth" search={{mode:'signup',redirect:'/my-profile'}} onClick={() => setOpen(false)}>{t('Join us now')}</Link></>}
     </nav>}
+    {!!account?.identities.length && <div className="site-container flex items-center gap-3 pb-2 text-sm"><label htmlFor="active-identity">{lang === 'zh' ? '当前身份' : 'Active identity'}</label><select id="active-identity" className="bg-background text-foreground border border-border rounded px-2 py-1" value={identity || user?.id} onChange={e => void switchIdentity(e.target.value)}><option value={user?.id}>{account.profile.name}</option>{account.identities.map(i=><option key={i.id} value={i.id}>{i.name}</option>)}</select></div>}
   </header>;
 }
 export function Footer() {

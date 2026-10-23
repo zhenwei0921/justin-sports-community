@@ -10,16 +10,20 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as ArenaRouteImport } from './routes/arena'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BadmintonRouteImport } from './routes/badminton'
 import { Route as CommunityRouteImport } from './routes/community'
 import { Route as CyclingRouteImport } from './routes/cycling'
 import { Route as FitnessRouteImport } from './routes/fitness'
 import { Route as LinYuRouteImport } from './routes/lin-yu'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RunningRouteImport } from './routes/running'
 import { Route as StoreRouteImport } from './routes/store'
 import { Route as TaekwondoRouteImport } from './routes/taekwondo'
+import { Route as AuthenticatedMyProfileRouteImport } from './routes/_authenticated/my-profile'
 import { Route as CommunityVideosRouteImport } from './routes/community_.videos'
 import { Route as MembersIdRouteImport } from './routes/members.$id'
 import { Route as MerchantsIdRouteImport } from './routes/merchants.$id'
@@ -34,6 +38,10 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
   path: '/about',
@@ -42,6 +50,11 @@ const AboutRoute = AboutRouteImport.update({
 const ArenaRoute = ArenaRouteImport.update({
   id: '/arena',
   path: '/arena',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BadmintonRoute = BadmintonRouteImport.update({
@@ -69,6 +82,11 @@ const LinYuRoute = LinYuRouteImport.update({
   path: '/lin-yu',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RunningRoute = RunningRouteImport.update({
   id: '/running',
   path: '/running',
@@ -83,6 +101,11 @@ const TaekwondoRoute = TaekwondoRouteImport.update({
   id: '/taekwondo',
   path: '/taekwondo',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedMyProfileRoute = AuthenticatedMyProfileRouteImport.update({
+  id: '/my-profile',
+  path: '/my-profile',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const CommunityVideosRoute = CommunityVideosRouteImport.update({
   id: '/community_/videos',
@@ -129,14 +152,17 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/arena': typeof ArenaRoute
+  '/auth': typeof AuthRoute
   '/badminton': typeof BadmintonRoute
   '/community': typeof CommunityRoute
   '/cycling': typeof CyclingRoute
   '/fitness': typeof FitnessRoute
   '/lin-yu': typeof LinYuRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/running': typeof RunningRoute
   '/store': typeof StoreRoute
   '/taekwondo': typeof TaekwondoRouteWithChildren
+  '/my-profile': typeof AuthenticatedMyProfileRoute
   '/community/videos': typeof CommunityVideosRoute
   '/members/$id': typeof MembersIdRoute
   '/merchants/$id': typeof MerchantsIdRoute
@@ -150,13 +176,16 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/arena': typeof ArenaRoute
+  '/auth': typeof AuthRoute
   '/badminton': typeof BadmintonRoute
   '/community': typeof CommunityRoute
   '/cycling': typeof CyclingRoute
   '/fitness': typeof FitnessRoute
   '/lin-yu': typeof LinYuRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/running': typeof RunningRoute
   '/store': typeof StoreRoute
+  '/my-profile': typeof AuthenticatedMyProfileRoute
   '/community/videos': typeof CommunityVideosRoute
   '/members/$id': typeof MembersIdRoute
   '/merchants/$id': typeof MerchantsIdRoute
@@ -169,16 +198,20 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/about': typeof AboutRoute
   '/arena': typeof ArenaRoute
+  '/auth': typeof AuthRoute
   '/badminton': typeof BadmintonRoute
   '/community': typeof CommunityRoute
   '/cycling': typeof CyclingRoute
   '/fitness': typeof FitnessRoute
   '/lin-yu': typeof LinYuRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/running': typeof RunningRoute
   '/store': typeof StoreRoute
   '/taekwondo': typeof TaekwondoRouteWithChildren
+  '/_authenticated/my-profile': typeof AuthenticatedMyProfileRoute
   '/community_/videos': typeof CommunityVideosRoute
   '/members/$id': typeof MembersIdRoute
   '/merchants/$id': typeof MerchantsIdRoute
@@ -194,14 +227,17 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/arena'
+    | '/auth'
     | '/badminton'
     | '/community'
     | '/cycling'
     | '/fitness'
     | '/lin-yu'
+    | '/reset-password'
     | '/running'
     | '/store'
     | '/taekwondo'
+    | '/my-profile'
     | '/community/videos'
     | '/members/$id'
     | '/merchants/$id'
@@ -215,13 +251,16 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/arena'
+    | '/auth'
     | '/badminton'
     | '/community'
     | '/cycling'
     | '/fitness'
     | '/lin-yu'
+    | '/reset-password'
     | '/running'
     | '/store'
+    | '/my-profile'
     | '/community/videos'
     | '/members/$id'
     | '/merchants/$id'
@@ -233,16 +272,20 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/_authenticated'
     | '/about'
     | '/arena'
+    | '/auth'
     | '/badminton'
     | '/community'
     | '/cycling'
     | '/fitness'
     | '/lin-yu'
+    | '/reset-password'
     | '/running'
     | '/store'
     | '/taekwondo'
+    | '/_authenticated/my-profile'
     | '/community_/videos'
     | '/members/$id'
     | '/merchants/$id'
@@ -255,13 +298,16 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AboutRoute: typeof AboutRoute
   ArenaRoute: typeof ArenaRoute
+  AuthRoute: typeof AuthRoute
   BadmintonRoute: typeof BadmintonRoute
   CommunityRoute: typeof CommunityRoute
   CyclingRoute: typeof CyclingRoute
   FitnessRoute: typeof FitnessRoute
   LinYuRoute: typeof LinYuRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   RunningRoute: typeof RunningRoute
   StoreRoute: typeof StoreRoute
   TaekwondoRoute: typeof TaekwondoRouteWithChildren
@@ -282,6 +328,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/about': {
       id: '/about'
       path: '/about'
@@ -294,6 +347,13 @@ declare module '@tanstack/react-router' {
       path: '/arena'
       fullPath: '/arena'
       preLoaderRoute: typeof ArenaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/badminton': {
@@ -331,6 +391,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LinYuRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/running': {
       id: '/running'
       path: '/running'
@@ -351,6 +418,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/taekwondo'
       preLoaderRoute: typeof TaekwondoRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/my-profile': {
+      id: '/_authenticated/my-profile'
+      path: '/my-profile'
+      fullPath: '/my-profile'
+      preLoaderRoute: typeof AuthenticatedMyProfileRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/community_/videos': {
       id: '/community_/videos'
@@ -411,6 +485,17 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedMyProfileRoute: typeof AuthenticatedMyProfileRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedMyProfileRoute: AuthenticatedMyProfileRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 interface TaekwondoRouteChildren {
   TaekwondoTenetsRoute: typeof TaekwondoTenetsRoute
   TaekwondoIndexRoute: typeof TaekwondoIndexRoute
@@ -427,13 +512,16 @@ const TaekwondoRouteWithChildren = TaekwondoRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AboutRoute: AboutRoute,
   ArenaRoute: ArenaRoute,
+  AuthRoute: AuthRoute,
   BadmintonRoute: BadmintonRoute,
   CommunityRoute: CommunityRoute,
   CyclingRoute: CyclingRoute,
   FitnessRoute: FitnessRoute,
   LinYuRoute: LinYuRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   RunningRoute: RunningRoute,
   StoreRoute: StoreRoute,
   TaekwondoRoute: TaekwondoRouteWithChildren,
