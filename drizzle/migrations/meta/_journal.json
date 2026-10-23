@@ -8,6 +8,13 @@
       "when": 1791873099006,
       "tag": "0000_create_club_registrations",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1792738023491,
+      "tag": "0001_phase_four_accounts_profiles",
+      "breakpoints": true
     }
   ]
 }
