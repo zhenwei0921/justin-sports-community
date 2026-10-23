@@ -12,6 +12,7 @@ import running from '@/assets/running.jpg';
 import linYu from '@/assets/lin-yu-home-1.jpg';
 import heroVideo from '@/assets/lin-yu-hero-video.mp4.asset.json';
 import { useEffect, useState } from 'react';
+import { useAccount } from '@/components/account-provider';
 
 export const Route = createFileRoute('/')({
  head: () => ({ meta: [
@@ -24,6 +25,7 @@ export const Route = createFileRoute('/')({
 });
 function Index() {
  const { t } = useLang();
+ const { user } = useAccount();
  const [slide, setSlide] = useState(0);
  const [paused, setPaused] = useState(false);
  const [touchX, setTouchX] = useState<number | null>(null);

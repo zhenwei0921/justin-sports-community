@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Header, Footer } from '@/components/sports-site';
 import { LangProvider } from '@/lib/i18n';
+import { AccountProvider } from '@/components/account-provider';
 
 function NotFoundComponent() {
   return (
@@ -122,9 +123,11 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <LangProvider>
+        <AccountProvider>
         <Header />
         <main><Outlet /></main>
         <Footer />
+        </AccountProvider>
       </LangProvider>
     </QueryClientProvider>
   );

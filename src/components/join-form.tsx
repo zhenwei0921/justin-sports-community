@@ -13,11 +13,14 @@ import { submitRegistration } from '@/lib/registration.functions';
 import { useLang } from '@/lib/i18n';
 import { Link } from '@tanstack/react-router';
 import { saveMe } from '@/lib/members';
+import { useAccount } from '@/components/account-provider';
 
 export function JoinButton({ sport, className }: { sport?: ClubId; className?: string }) {
   const [open, setOpen] = useState(false);
   const { t } = useLang();
-  return <Dialog open={open} onOpenChange={setOpen}><DialogTrigger asChild><Button variant="sport" className={className}>{t('Join us now')}<ArrowUpRight /></Button></DialogTrigger><DialogContent className="join-dialog"><RegistrationForm key={String(open)} initialSport={sport} /></DialogContent></Dialog>;
+  const { user } = useAccount();
+  if (user) return null;
+  return <Button variant="sport" asChild className={className}><Link to="/auth" search={{mode:'signup',redirect:'/my-profile'}}>{t('Join us now')}<ArrowUpRight /></Link></Button>;
 }
 
 function RegistrationForm({ initialSport }: { initialSport?: ClubId | undefined }) {

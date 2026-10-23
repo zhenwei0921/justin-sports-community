@@ -1,0 +1,13 @@
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { useEffect, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { supabase } from '@/integrations/supabase/client';
+import { useLang } from '@/lib/i18n';
+export const Route = createFileRoute('/reset-password')({head:()=>({meta:[{title:'Reset Password | JustIn Sports'},{name:'description',content:'Securely reset your JustIn Sports account password.'},{property:'og:title',content:'Reset Password | JustIn Sports'},{property:'og:description',content:'Set a new password for your sports community account.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary_large_image'}]}),component:ResetPassword});
+function ResetPassword() {
+  const [ready,setReady]=useState(false);const [error,setError]=useState('');const [done,setDone]=useState(false);const [busy,setBusy]=useState(false);const {lang}=useLang();
+  const txt=(en:string,zh:string)=>lang==='zh'?zh:en;
+  useEffect(()=>{ const hash=new URLSearchParams(window.location.hash.slice(1)); if(hash.get('type')==='recovery') { void supabase.auth.getUser().then(result=>setReady(!!result.data.user)); } },[]);
+  return <section className="site-container section"><div className="max-w-md mx-auto"><h1 className="section-heading mb-8">{txt('RESET PASSWORD.','重设密码。')}</h1>{done ? <><p role="status">{txt('Your password has been updated.','密码已更新。')}</p><Button asChild className="mt-4"><Link to="/my-profile">{txt('My Profile','我的主页')}</Link></Button></> : !ready ? <><p>{txt('Open the recovery link from your email to set a new password.','请打开邮件中的重设链接，设置新密码。')}</p><Button asChild variant="link"><Link to="/auth">{txt('Request a new link','重新申请链接')}</Link></Button></> : <form className="phase-form" onSubmit={async e=>{e.preventDefault();if(busy)return;const form=new FormData(e.currentTarget);const password=String(form.get('password'));if(password!==form.get('confirm')){setError(txt('Passwords must match.','两次密码须相同。'));return;}setBusy(true);setError('');const result=await supabase.auth.updateUser({password});if(result.error)setError(result.error.message);else setDone(true);setBusy(false);}}><label>{txt('New password','新密码')}<Input type="password" name="password" autoComplete="new-password" minLength={8} required /></label><label>{txt('Confirm password','确认密码')}<Input type="password" name="confirm" autoComplete="new-password" minLength={8} required /></label>{error&&<p role="alert" className="text-destructive">{error}</p>}<Button disabled={busy} type="submit">{txt('Update password','更新密码')}</Button></form>}</div></section>;
+}

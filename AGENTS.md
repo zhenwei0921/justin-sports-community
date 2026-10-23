@@ -10,6 +10,8 @@
 <!-- LOVABLE:END -->
 
 ## Application structure
+- Keep account validation browser-safe, account persistence in authenticated server functions, and a single root session provider; private preferences stay separate from public profile fields and managed identities are server-authorized.
+- Member media uses a private bucket and public avatar references permit only displayed avatars to receive signed read URLs; never make all member uploads public to bypass workspace privacy settings.
 - Keep Phase 2 offers, checkout and Arena draft validation in a browser-safe shared module; test orders and device-only event previews must not grant bookings, VIP benefits or authenticated publishing before Phase 4.
 - Keep expanded sports and merchant discovery in the browser-safe shared catalogue and resolve sports through the dynamic sports leaf route; this keeps new sports available without duplicating page bodies.
 - Keep profile music in a browser-safe song catalogue and a dedicated music panel, scoped to its member ID; this keeps artist credits and playback separate from photo albums.
