@@ -20,10 +20,10 @@ export const getAccount = createServerFn({ method: 'POST' }).middleware([require
 export const updateProfile = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => profileSchema.parse(input)).handler(async ({ data, context }) => {
   if (data.avatar_path && !data.avatar_path.startsWith(`${context.userId}/`)) throw new Error('This photo does not belong to you.');
   const { sports, content_interests, skills, availability, ...profile } = data;
-  const saved = await context.supabase.from('profiles').update({ ...profile, onboarding_complete: true, updated_at: new Date().toISOString() }).eq('id', context.userId).select('id').single();
-  if (saved.error) throw new Error('Your profile could not be saved.');
   const prefs = await context.supabase.from('member_preferences').upsert({ user_id: context.userId, sports, content_interests, skills, availability, updated_at: new Date().toISOString() });
   if (prefs.error) throw new Error('Your interests could not be saved. Please try again.');
+   const saved = await context.supabase.from('profiles').update({ ...profile, onboarding_complete: true, updated_at: new Date().toISOString() }).eq('id', context.userId).select('id').single();
+   if (saved.error) throw new Error('Your profile could not be saved.');
   return { success: true };
 });
 export const authorizeIdentity = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => z.object({ id: z.enum(managedIdentityIds) }).parse(input)).handler(async ({ data, context }) => {
