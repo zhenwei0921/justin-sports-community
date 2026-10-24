@@ -11,8 +11,11 @@ import { arenaEvents, merchants, regions, type Region } from '@/lib/catalog';
 import { merchantOffers } from '@/lib/phase-two';
 import { MAX_POST_PHOTOS, saveMe, useCommunity } from '@/lib/members';
 
+import { useAccount } from '@/components/account-provider';
+
 export function CommunityComposer() {
   const t = useCommunityText();
+  const { requireAccount } = useAccount();
   const { me, addPost } = useCommunity();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
@@ -52,7 +55,7 @@ export function CommunityComposer() {
     finally { setBusy(false); }
   }
   async function submit(e: FormEvent) {
-    e.preventDefault(); setError('');
+    e.preventDefault(); if (!requireAccount()) return; setError('');
     if (!communityPostSchema.safeParse({ text, photos, video }).success) { setError(t('Add text, photos or a video.')); return; }
     setBusy(true);
     try {
@@ -64,7 +67,7 @@ export function CommunityComposer() {
     finally { setBusy(false); }
   }
   return <>
-    <Button variant="sport" onClick={() => { setOpen(true); setError(''); }}><Plus size={18} />{t('Create post')}</Button>
+    <Button variant="sport" onClick={() => { if (requireAccount()) { setOpen(true); setError(''); } }}><Plus size={18} />{t('Create post')}</Button>
     <Dialog open={open} onOpenChange={setOpen}><DialogContent className="phase-dialog community-composer">
       <DialogTitle>{t('Create a local preview')}</DialogTitle>
       <DialogDescription>{t('Saved on this device only. Shared publishing starts with member login in Phase 4.')}</DialogDescription>

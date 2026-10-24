@@ -1,0 +1,1 @@
+ALTER POLICY "Read displayed profile avatar" ON storage.objects USING (bucket_id='member-media' AND EXISTS(SELECT 1 FROM public.profiles p WHERE p.avatar_path=storage.objects.name AND p.id::text=(storage.foldername(storage.objects.name))[1]));
