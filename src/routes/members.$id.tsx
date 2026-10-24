@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useState } from 'react';
-import { ArrowLeft, Rows3, Music2, CalendarDays, Users, Film, MessageCircle, UserPlus } from 'lucide-react';
+import { getPublicProfile } from '@/lib/public-profile.functions';
+import { useAccount } from '@/components/account-provider';
+import { ArrowLeft, Rows3, CalendarDays, Users, Film, MessageCircle, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Avatar, PostCard, postPhotos } from '@/components/community-post';
@@ -14,6 +16,7 @@ import { useCommunityText, useDeviceState } from '@/lib/community';
 import { useCommunity, type Post } from '@/lib/members';
 
 export const Route = createFileRoute('/members/$id')({
+  loader: ({ params }) => getPublicProfile({ data: { id: params.id } }),
   head: ({ params }) => ({ meta: [
     { title: `${params.id === 'lin-yu' ? 'Lin Yu 林雨' : 'Member'} — Community profile | JustIn Sports` },
     { name: 'description', content: 'Discover member photos, clubs, community events and entertainment at JustIn Sports.' },
@@ -36,7 +39,10 @@ function MemberProfile({ id }: { id: string }) {
   const [message, setMessage] = useState(false);
   const [error, setError] = useState('');
   const [offer, setOffer] = useState<Offer | null>(null);
-  const member = findMember(id);
+  const publicMember = Route.useLoaderData();
+  const { user, requireAccount } = useAccount();
+  const member = publicMember ?? findMember(id);
+  const ownProfile = id === user?.id;
   const back = <Button variant="sportOutline" asChild><Link to="/community"><ArrowLeft />{t('Back to community')}</Link></Button>;
   if (!member) return <section className="section site-container profile-page"><h1 className="section-heading">{t('MEMBER NOT FOUND.')}</h1>{back}</section>;
   const mine = posts.filter(p => p.memberId === member.id);
@@ -53,17 +59,20 @@ function MemberProfile({ id }: { id: string }) {
       <p className="text-muted-foreground">{member.handle}</p><p className="profile-bio">{t(member.bio)}</p>
       <div className="profile-stats"><span><strong>{mine.length}</strong>{t('Posts')}</span><span><strong>{member.sessions}</strong>{t('Sessions')}</span><span><strong>{member.clubs.length}</strong>{t('Clubs')}</span></div>
       <div className="profile-social"><p><strong>{member.following + (id === 'me' ? followed.length : 0)}</strong> {t('Following')}</p><p><strong>{member.followers + Number(following)}</strong> {t('Followers')}</p></div>
-      {id !== 'me' && <div className="phase-actions mt-4"><Button variant={following ? 'outline' : 'sport'} aria-pressed={following} onClick={() => { try { setFollowed(following ? followed.filter(x => x !== id) : [...followed, id]); setError(''); } catch { setError(t('Could not save. Your device storage may be full.')); } }}><UserPlus size={17} />{t(following ? 'Unfollow' : 'Follow')}</Button><Button variant="outline" onClick={() => setMessage(true)}><MessageCircle size={17} />{t('Message')}</Button></div>}
+      {!ownProfile && id !== 'me' && <div className="phase-actions mt-4"><Button variant={following ? 'outline' : 'sport'} aria-pressed={following} onClick={() => { if (!requireAccount()) return; try { setFollowed(following ? followed.filter(x => x !== id) : [...followed, id]); setError(''); } catch { setError(t('Could not save. Your device storage may be full.')); } }}><UserPlus size={17} />{t(following ? 'Unfollow' : 'Follow')}</Button><Button variant="outline" onClick={() => { if (requireAccount()) setMessage(true); }}><MessageCircle size={17} />{t('Message')}</Button></div>}
+      {ownProfile && <Button asChild variant="sport" className="mt-4"><Link to="/my-profile">{t('Edit Profile')}</Link></Button>}
+      {publicMember?.location && <p className="text-muted-foreground">{publicMember.location}</p>}
       {error && <p role="alert">{error}</p>}
     </div></header>
     <div className="profile-tabs" role="tablist" aria-label={member.name}>{tabs.map(({ id: tab, label, Icon }) => <Button key={tab} variant="ghost" role="tab" aria-selected={view === tab} className={view === tab ? 'is-active' : ''} onClick={() => setView(tab)}><Icon size={18} />{t(label)}</Button>)}
-      <Button variant="ghost" asChild><Link to="/members/$id/about" params={{ id }}>{t('About')} · {t('Album')}</Link></Button>
-      {id === LIN_YU_MUSIC_MEMBER_ID && <Button variant="ghost" role="tab" aria-selected={view === 'music'} className={view === 'music' ? 'is-active' : ''} onClick={() => setView('music')}><Music2 size={18} />{t('Music')}</Button>}
+      <Button variant="ghost" asChild><Link to="/members/$id/about" params={{ id }}>{t('Details')} · {t('Album')}</Link></Button>
+
     </div>
     <div className="profile-tab-content">
       {view === 'feed' && (mine.length ? <div className="profile-grid">{mine.map(p => { const photos = postPhotos(p); return <Button key={p.id} variant="ghost" className="profile-grid-item" onClick={() => setOpenPost(p)} aria-label={p.text}>{photos[0] ? <img src={photos[0]} alt={p.text} loading="lazy" /> : <span className="profile-text-tile">{p.text}</span>}{photos.length > 1 && <span className="profile-grid-count">{photos.length}</span>}{p.video && <Film className="profile-grid-count" size={22} />}</Button>; })}</div> : <p className="text-muted-foreground">{t('No posts yet.')}</p>)}
       {view === 'event' && (events.length ? <div className="program-grid">{events.map(e => <article className="program-item" key={e.id}>{e.image && <img className="program-photo" src={e.image} alt={pt(e.title)} />}<h3>{pt(e.title)}</h3><p>{e.date} · {e.place}</p><Button variant="outline" onClick={() => setOffer(eventOffer(e))}>{pt('View details')}</Button></article>)}</div> : <p className="text-muted-foreground">{t('No events yet.')}</p>)}
       {view === 'clubs' && (myClubs.length ? <div className="program-grid">{myClubs.map(c => <article className="program-item" key={c.id}>{c.image && <img className="program-photo" src={c.image} alt={c.name} />}<h3>{c.name}</h3><p>{t(clubs.find(s => s.id === c.sport)?.name ?? c.sport)} · {t(c.region)}</p><Button variant="outline" asChild><Link to="/merchants/$id" params={{ id: c.id }}>{pt('View details')}</Link></Button></article>)}</div> : <p>{t('No clubs yet.')}</p>)}
+      {view === 'entertainment' && id === LIN_YU_MUSIC_MEMBER_ID && <MemberMusic />}
       {view === 'entertainment' && (entertainment.length ? <div className="plaza-matrix">{entertainment.map(p => <PostCard key={p.id} post={p} member={member} compact />)}</div> : <p className="text-muted-foreground">{t('No entertainment yet.')}</p>)}
       {view === 'music' && id === LIN_YU_MUSIC_MEMBER_ID && <MemberMusic />}
     </div>

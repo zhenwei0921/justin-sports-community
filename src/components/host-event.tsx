@@ -8,10 +8,13 @@ import { sports, regions } from '@/lib/catalog';
 import { hostedEventSchema, usePhaseTwoText, type useArenaEvents } from '@/lib/phase-two';
 import { useCommunity } from '@/lib/members';
 
+import { useAccount } from '@/components/account-provider';
+
 export function HostEvent({ onSave }: { onSave: ReturnType<typeof useArenaEvents>['addDraft'] }) {
+  const { requireAccount } = useAccount();
   const [open, setOpen] = useState(false);
   const t = usePhaseTwoText();
-  return <><Button variant="sport" onClick={() => setOpen(true)}><CalendarPlus />{t('Host an event')}</Button><Dialog open={open} onOpenChange={setOpen}><DialogContent className="phase-dialog"><DialogTitle>{t('Host an event')}</DialogTitle><DialogDescription>{t('Saved on this device only. Shared publishing starts with member login in Phase 4.')}</DialogDescription>{open && <HostForm onSave={onSave} onClose={() => setOpen(false)} />}</DialogContent></Dialog></>;
+  return <><Button variant="sport" onClick={() => { if (requireAccount()) setOpen(true); }}><CalendarPlus />{t('Host an event')}</Button><Dialog open={open} onOpenChange={setOpen}><DialogContent className="phase-dialog"><DialogTitle>{t('Host an event')}</DialogTitle><DialogDescription>{t('Saved on this device only. Shared publishing starts with member login in Phase 4.')}</DialogDescription>{open && <HostForm onSave={onSave} onClose={() => setOpen(false)} />}</DialogContent></Dialog></>;
 }
 function HostForm({ onSave, onClose }: { onSave: ReturnType<typeof useArenaEvents>['addDraft']; onClose: () => void }) {
   const t = usePhaseTwoText();
