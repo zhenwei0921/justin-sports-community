@@ -15,6 +15,13 @@
       "when": 1792738023491,
       "tag": "0001_phase_four_accounts_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792822818707,
+      "tag": "0002_verify_admin_identity_access",
+      "breakpoints": true
     }
   ]
 }
