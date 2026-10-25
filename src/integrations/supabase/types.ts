@@ -74,6 +74,44 @@ export type Database = {
         }
         Relationships: []
       }
+      managed_identity_profiles: {
+        Row: {
+          avatar_path: string
+          bio: string
+          identity_id: string
+          label: string
+          location: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          avatar_path?: string
+          bio?: string
+          identity_id: string
+          label?: string
+          location?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          avatar_path?: string
+          bio?: string
+          identity_id?: string
+          label?: string
+          location?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "managed_identity_profiles_identity_id_fkey"
+            columns: ["identity_id"]
+            isOneToOne: true
+            referencedRelation: "managed_identities"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       member_preferences: {
         Row: {
           availability: string
@@ -162,6 +200,10 @@ export type Database = {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
+        Returns: boolean
+      }
+      is_displayed_managed_avatar: {
+        Args: { object_name: string }
         Returns: boolean
       }
     }
