@@ -5,7 +5,8 @@ import { z } from 'zod';
 export const getPublicProfile = createServerFn({ method: 'GET' })
   .inputValidator((input: { id: string }) => z.object({ id: z.string().max(100) }).parse(input))
   .handler(async ({ data }) => {
-    if (!z.string().uuid().safeParse(data.id).success) return null;
+    const managed = data.id === 'justin-sports' || data.id === 'lin-yu';
+    if (!managed && !z.string().uuid().safeParse(data.id).success) return null;
     const url = process.env['SUPABASE_URL'];
     const key = process.env['SUPABASE_PUBLISHABLE_KEY'];
     if (!url || !key) throw new Error('Member profiles are temporarily unavailable.');
@@ -18,7 +19,9 @@ export const getPublicProfile = createServerFn({ method: 'GET' })
         return fetch(input, { ...init, headers });
       } },
     });
-    const result = await client.from('profiles').select('id,name,label,bio,location,avatar_path').eq('id', data.id).maybeSingle();
+    const result = managed
+      ? await client.from('managed_identity_profiles').select('identity_id,name,label,bio,location,avatar_path').eq('identity_id',data.id).maybeSingle()
+      : await client.from('profiles').select('id,name,label,bio,location,avatar_path').eq('id', data.id).maybeSingle();
     if (result.error) throw new Error('This member profile could not be loaded.');
     if (!result.data) return null;
     let avatar = '';
@@ -26,5 +29,5 @@ export const getPublicProfile = createServerFn({ method: 'GET' })
       const signed = await client.storage.from('member-media').createSignedUrl(result.data.avatar_path, 3600);
       if (!signed.error) avatar = signed.data.signedUrl;
     }
-    return { id: String(result.data.id), name: String(result.data.name), badge: String(result.data.label), bio: String(result.data.bio), location: String(result.data.location), avatar, handle: '', clubs: [], sessions: 0, followers: 0, following: 0 };
+    return { id: data.id, name: String(result.data.name), badge: String(result.data.label), bio: String(result.data.bio), location: String(result.data.location), avatar, handle: '', clubs: [], sessions: 0, followers: 0, following: 0 };
   });

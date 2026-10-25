@@ -1,6 +1,6 @@
 import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { profileSchema, managedIdentityIds } from '@/lib/account';
+import { profileSchema, managedIdentityIds, managedProfileSchema, validateManagedAvatarPath, editableIdentityIds } from '@/lib/account';
 import { z } from 'zod';
 
 export const getAccount = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
@@ -30,4 +30,24 @@ export const authorizeIdentity = createServerFn({ method: 'POST' }).middleware([
   const identity = await context.supabase.from('managed_identities').select('*').eq('owner_id',context.userId).eq('id',data.id).single();
   if (identity.error || !identity.data) throw new Error('You cannot use this identity.');
   return identity.data;
+});
+export const getManagedProfile = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => z.object({ id: z.enum(editableIdentityIds) }).parse(input)).handler(async ({ data, context }) => {
+  const identity = await context.supabase.from('managed_identities').select('id,name').eq('owner_id',context.userId).eq('id',data.id).single();
+  if (identity.error || !identity.data) throw new Error('You cannot edit this identity.');
+  const result = await context.supabase.from('managed_identity_profiles').select('*').eq('identity_id',data.id).maybeSingle();
+  if (result.error) throw new Error('This profile could not be loaded.');
+  let avatar = '';
+  if (result.data?.avatar_path) {
+    const signed = await context.supabase.storage.from('member-media').createSignedUrl(result.data.avatar_path,3600);
+    if (!signed.error) avatar = signed.data.signedUrl;
+  }
+  return { profile:result.data, avatar };
+});
+export const updateManagedProfile = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => managedProfileSchema.parse(input)).handler(async ({ data, context }) => {
+  const identity = await context.supabase.from('managed_identities').select('id').eq('owner_id',context.userId).eq('id',data.identity_id).single();
+  if (identity.error || !identity.data) throw new Error('You cannot edit this identity.');
+  if (!validateManagedAvatarPath(data.avatar_path,context.userId,data.identity_id)) throw new Error('This photo does not belong to this identity.');
+  const result = await context.supabase.from('managed_identity_profiles').upsert({...data,updated_at:new Date().toISOString()}).select('identity_id').single();
+  if (result.error) throw new Error('This profile could not be saved.');
+  return { success:true };
 });
