@@ -11,6 +11,7 @@
 
 ## Application structure
 - Keep account validation browser-safe, account persistence in authenticated server functions, and a single root session provider; private preferences stay separate from public profile fields and managed identities are server-authorized.
+- Keep editable managed display profiles separate from personal accounts; authenticated owner/admin RLS protects edits and identity-scoped avatar paths, while public reads never expose ownership or private preferences.
 - Member media uses a private bucket and public avatar references permit only displayed avatars to receive signed read URLs; never make all member uploads public to bypass workspace privacy settings.
 - Public member profile leaves load only display fields through a public server function; keep private preferences and onboarding data out of public page responses, and retain illustrative profiles separately.
 - Keep Phase 2 offers, checkout and Arena draft validation in a browser-safe shared module; test orders and device-only event previews must not grant bookings, VIP benefits or authenticated publishing before Phase 4.

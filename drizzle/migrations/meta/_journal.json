@@ -29,6 +29,13 @@
       "when": 1792822926390,
       "tag": "0003_correct_displayed_avatar_policy",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1792908924304,
+      "tag": "0004_managed_identity_profiles",
+      "breakpoints": true
     }
   ]
 }

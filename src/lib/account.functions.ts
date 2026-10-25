@@ -1,13 +1,14 @@
 import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { profileSchema, managedIdentityIds } from '@/lib/account';
+import { profileSchema, managedIdentityIds, managedProfileSchema, validateManagedAvatarPath, editableIdentityIds } from '@/lib/account';
 import { z } from 'zod';
 
 export const getAccount = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
-  const [profile, preferences, identities] = await Promise.all([
+  const [profile, preferences, identities, managedProfiles] = await Promise.all([
     context.supabase.from('profiles').select('*').eq('id',context.userId).single(),
     context.supabase.from('member_preferences').select('*').eq('user_id',context.userId).single(),
     context.supabase.from('managed_identities').select('*').eq('owner_id',context.userId),
+    context.supabase.from('managed_identity_profiles').select('identity_id,name'),
   ]);
   if (profile.error || preferences.error || identities.error) throw new Error('Your account could not be loaded. Please try again.');
   let avatar = '';
@@ -15,7 +16,7 @@ export const getAccount = createServerFn({ method: 'POST' }).middleware([require
     const result = await context.supabase.storage.from('member-media').createSignedUrl(profile.data.avatar_path,3600);
     if (!result.error) avatar = result.data.signedUrl;
   }
-  return { profile: profile.data, preferences: preferences.data, identities: identities.data, avatar };
+  return { profile: profile.data, preferences: preferences.data, identities: identities.data.map(i=>({...i,name:managedProfiles.data?.find(p=>p.identity_id===i.id)?.name??i.name})), avatar };
 });
 export const updateProfile = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => profileSchema.parse(input)).handler(async ({ data, context }) => {
   if (data.avatar_path && !data.avatar_path.startsWith(`${context.userId}/`)) throw new Error('This photo does not belong to you.');
@@ -30,4 +31,24 @@ export const authorizeIdentity = createServerFn({ method: 'POST' }).middleware([
   const identity = await context.supabase.from('managed_identities').select('*').eq('owner_id',context.userId).eq('id',data.id).single();
   if (identity.error || !identity.data) throw new Error('You cannot use this identity.');
   return identity.data;
+});
+export const getManagedProfile = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => z.object({ id: z.enum(editableIdentityIds) }).parse(input)).handler(async ({ data, context }) => {
+  const identity = await context.supabase.from('managed_identities').select('id,name').eq('owner_id',context.userId).eq('id',data.id).single();
+  if (identity.error || !identity.data) throw new Error('You cannot edit this identity.');
+  const result = await context.supabase.from('managed_identity_profiles').select('*').eq('identity_id',data.id).maybeSingle();
+  if (result.error) throw new Error('This profile could not be loaded.');
+  let avatar = '';
+  if (result.data?.avatar_path) {
+    const signed = await context.supabase.storage.from('member-media').createSignedUrl(result.data.avatar_path,3600);
+    if (!signed.error) avatar = signed.data.signedUrl;
+  }
+  return { profile:result.data, avatar };
+});
+export const updateManagedProfile = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => managedProfileSchema.parse(input)).handler(async ({ data, context }) => {
+  const identity = await context.supabase.from('managed_identities').select('id').eq('owner_id',context.userId).eq('id',data.identity_id).single();
+  if (identity.error || !identity.data) throw new Error('You cannot edit this identity.');
+  if (!validateManagedAvatarPath(data.avatar_path,context.userId,data.identity_id)) throw new Error('This photo does not belong to this identity.');
+  const result = await context.supabase.from('managed_identity_profiles').upsert({...data,updated_at:new Date().toISOString()}).select('identity_id').single();
+  if (result.error) throw new Error('This profile could not be saved.');
+  return { success:true };
 });

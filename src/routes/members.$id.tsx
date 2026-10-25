@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from '@tanstack/react-router';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { getPublicProfile } from '@/lib/public-profile.functions';
 import { useAccount } from '@/components/account-provider';
@@ -31,6 +31,7 @@ function MemberPage() {
   return <MemberProfile key={id} id={id} />;
 }
 function MemberProfile({ id }: { id: string }) {
+  const navigate=useNavigate();
   const t = useCommunityText(); const pt = usePhaseTwoText();
   const { findMember, posts } = useCommunity();
   const [view, setView] = useState<'feed' | 'event' | 'clubs' | 'entertainment' | 'music'>('feed');
@@ -40,9 +41,10 @@ function MemberProfile({ id }: { id: string }) {
   const [error, setError] = useState('');
   const [offer, setOffer] = useState<Offer | null>(null);
   const publicMember = Route.useLoaderData();
-  const { user, requireAccount } = useAccount();
-  const member = publicMember ?? findMember(id);
-  const ownProfile = id === user?.id;
+  const { user, account, switchIdentity, requireAccount } = useAccount();
+  const example = findMember(id);
+  const member = publicMember ? { ...publicMember, ...(example ? { clubs:example.clubs, handle:example.handle, sessions:example.sessions, followers:example.followers, following:example.following, avatar:publicMember.avatar || example.avatar } : {}) } : example;
+  const ownProfile = id === user?.id || !!account?.identities.some(i=>i.id===id);
   const back = <Button variant="sportOutline" asChild><Link to="/community"><ArrowLeft />{t('Back to community')}</Link></Button>;
   if (!member) return <section className="section site-container profile-page"><h1 className="section-heading">{t('MEMBER NOT FOUND.')}</h1>{back}</section>;
   const mine = posts.filter(p => p.memberId === member.id);
@@ -60,7 +62,7 @@ function MemberProfile({ id }: { id: string }) {
       <div className="profile-stats"><span><strong>{mine.length}</strong>{t('Posts')}</span><span><strong>{member.sessions}</strong>{t('Sessions')}</span><span><strong>{member.clubs.length}</strong>{t('Clubs')}</span></div>
       <div className="profile-social"><p><strong>{member.following + (id === 'me' ? followed.length : 0)}</strong> {t('Following')}</p><p><strong>{member.followers + Number(following)}</strong> {t('Followers')}</p></div>
       {!ownProfile && id !== 'me' && <div className="phase-actions mt-4"><Button variant={following ? 'outline' : 'sport'} aria-pressed={following} onClick={() => { if (!requireAccount()) return; try { setFollowed(following ? followed.filter(x => x !== id) : [...followed, id]); setError(''); } catch { setError(t('Could not save. Your device storage may be full.')); } }}><UserPlus size={17} />{t(following ? 'Unfollow' : 'Follow')}</Button><Button variant="outline" onClick={() => { if (requireAccount()) setMessage(true); }}><MessageCircle size={17} />{t('Message')}</Button></div>}
-      {ownProfile && <Button asChild variant="sport" className="mt-4"><Link to="/my-profile">{t('Edit Profile')}</Link></Button>}
+      {ownProfile && <Button variant="sport" className="mt-4" onClick={async()=>{await switchIdentity(id);await navigate({to:'/my-profile'});}}>{t('Edit Profile')}</Button>}
       {publicMember?.location && <p className="text-muted-foreground">{publicMember.location}</p>}
       {error && <p role="alert">{error}</p>}
     </div></header>

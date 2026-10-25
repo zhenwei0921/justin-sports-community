@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useServerFn } from '@tanstack/react-start';
+import { getPublicProfile } from '@/lib/public-profile.functions';
 import { programmePhotos } from '@/lib/programme-photos';
 import linYuHome from '@/assets/lin-yu-home-7.jpg';
 import linYuRun from '@/assets/lin-yu-run-1.jpg';
@@ -6,6 +9,7 @@ import linYuFit from '@/assets/lin-yu-fit-2.jpg';
 import linYuBad from '@/assets/lin-yu-bad-idol.jpg';
 import cycling1 from '@/assets/lin-yu-cycling-1.jpg';
 import cycling2 from '@/assets/lin-yu-cycling-2.jpg';
+import brandLogo from '@/assets/justin-logo.jpg.asset.json';
 import type { ClubId } from '@/lib/clubs';
 import type { CommunityCategory, PostTag } from '@/lib/community';
 import type { Region } from '@/lib/catalog';
@@ -15,6 +19,7 @@ export type Post = { id: string; memberId: string; sport: ClubId; image?: string
 
 const p = programmePhotos as Record<ClubId, [string, string, string, string]>;
 export const members: Member[] = [
+  { id:'justin-sports',name:'JustIn Sports',handle:'@justinsports',badge:'club',bio:'',clubs:[],avatar:brandLogo.url,sessions:0,followers:0,following:0 },
   { id: 'lin-yu', name: 'Lin Yu 林雨', handle: '@linyu', badge: 'Brand Ambassador', bio: 'Keep pushing forward. Find your freedom in movement.', clubs: ['badminton', 'running', 'fitness', 'taekwondo', 'cycling'], avatar: linYuHome, sessions: 286, followers: 12800, following: 32 },
   { id: 'mei-chen', name: 'Mei Chen', handle: '@meiruns', badge: 'Club Captain', bio: 'Sunrise 10K every Saturday. Coffee after, always.', clubs: ['running'], avatar: p.running[1], sessions: 142, followers: 486, following: 210 },
   { id: 'sophie-tan', name: 'Sophie Tan', handle: '@sophielifts', badge: 'Member', bio: 'Strength first. Deadlift PB hunting.', clubs: ['fitness'], avatar: p.fitness[1], sessions: 98, followers: 231, following: 154 },
@@ -71,6 +76,8 @@ export function saveMe(me: Me) {
 }
 
 export function useCommunity() {
+  const publicProfile=useServerFn(getPublicProfile);
+  const managed=useQuery({queryKey:['public-managed-profiles'],queryFn:()=>Promise.all(['justin-sports','lin-yu'].map(id=>publicProfile({data:{id}}))),staleTime:60000});
   const [me, setMe] = useState<Me | null>(null);
   const [myPosts, setMyPosts] = useState<Post[]>([]);
   useEffect(() => {
@@ -101,6 +108,9 @@ export function useCommunity() {
     setMyPosts(next);
     window.dispatchEvent(new Event('justin-member'));
   };
-  const allMembers = meMember ? [meMember, ...members] : members;
+  const displayMembers = members.map(member=>{const cloud=managed.data?.find(p=>p?.id===member.id);return cloud?{...member,name:cloud.name,badge:cloud.badge,bio:cloud.bio,avatar:cloud.avatar||member.avatar}:member;});
+  const brand=managed.data?.find(p=>p?.id==='justin-sports');
+  if(brand && !displayMembers.some(m=>m.id===brand.id))displayMembers.push(brand);
+  const allMembers = meMember ? [meMember, ...displayMembers] : displayMembers;
   return { me, meMember, posts: [...myPosts, ...seedPosts], allMembers, addPost, findMember: (id: string) => allMembers.find(m => m.id === id) };
 }

@@ -4,7 +4,7 @@
 - [x] Phase 3: revised two-column Community with Explore/Following/Nearby, interest filters, multimedia device previews, interactions and commerce tags; member tabs, About albums and bilingual Store. Verified 20-photo/text/video/music previews, playback, persistent follow/likes/saves/comments, commerce details, test checkout and desktop/mobile EN/中文; 46 tests passed.
 - [ ] Phase 4 — latest uploaded brief: preserve design and Lin Yu content; implement and verify the following real account features.
   - [ ] Google/email accounts, confirmation/reset, action sign-in prompts and session-aware navigation. Preview restored; visitor publishing prompts and authenticated profile flow verified. Email confirmation, recovery and social-login journeys remain to verify.
-  - [ ] Cloud profiles/onboarding, secure avatars, interests/skills/location and consistent identity display. Profile saving, public display/avatar and own-profile edit verified; managed-identity profile editing remains.
+  - [ ] Cloud profiles/onboarding, secure avatars, interests/skills/location and consistent identity display. Personal and managed identity profile saving/public display/refresh verified; managed identity avatar upload paths implemented with owner/admin protection, upload verification remains.
   - [ ] Cloud posts/media, follows/likes/comments/shares/saves and Saved/Album/Details/Entertainment updates.
   - [ ] Cloud Arena/Store/merchant content, create club/academy and owner editing.
   - [ ] Verified administrator assignment; three identities; sample ownership and management controls.
