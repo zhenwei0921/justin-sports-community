@@ -4,10 +4,11 @@ import { profileSchema, managedIdentityIds, managedProfileSchema, validateManage
 import { z } from 'zod';
 
 export const getAccount = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
-  const [profile, preferences, identities] = await Promise.all([
+  const [profile, preferences, identities, managedProfiles] = await Promise.all([
     context.supabase.from('profiles').select('*').eq('id',context.userId).single(),
     context.supabase.from('member_preferences').select('*').eq('user_id',context.userId).single(),
     context.supabase.from('managed_identities').select('*').eq('owner_id',context.userId),
+    context.supabase.from('managed_identity_profiles').select('identity_id,name'),
   ]);
   if (profile.error || preferences.error || identities.error) throw new Error('Your account could not be loaded. Please try again.');
   let avatar = '';
@@ -15,7 +16,7 @@ export const getAccount = createServerFn({ method: 'POST' }).middleware([require
     const result = await context.supabase.storage.from('member-media').createSignedUrl(profile.data.avatar_path,3600);
     if (!result.error) avatar = result.data.signedUrl;
   }
-  return { profile: profile.data, preferences: preferences.data, identities: identities.data, avatar };
+  return { profile: profile.data, preferences: preferences.data, identities: identities.data.map(i=>({...i,name:managedProfiles.data?.find(p=>p.identity_id===i.id)?.name??i.name})), avatar };
 });
 export const updateProfile = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => profileSchema.parse(input)).handler(async ({ data, context }) => {
   if (data.avatar_path && !data.avatar_path.startsWith(`${context.userId}/`)) throw new Error('This photo does not belong to you.');

@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useServerFn } from '@tanstack/react-start';
+import { getPublicProfile } from '@/lib/public-profile.functions';
 import { programmePhotos } from '@/lib/programme-photos';
 import linYuHome from '@/assets/lin-yu-home-7.jpg';
 import linYuRun from '@/assets/lin-yu-run-1.jpg';
@@ -71,6 +74,8 @@ export function saveMe(me: Me) {
 }
 
 export function useCommunity() {
+  const publicProfile=useServerFn(getPublicProfile);
+  const managed=useQuery({queryKey:['public-managed-profiles'],queryFn:()=>Promise.all(['justin-sports','lin-yu'].map(id=>publicProfile({data:{id}}))),staleTime:60000});
   const [me, setMe] = useState<Me | null>(null);
   const [myPosts, setMyPosts] = useState<Post[]>([]);
   useEffect(() => {
@@ -101,6 +106,9 @@ export function useCommunity() {
     setMyPosts(next);
     window.dispatchEvent(new Event('justin-member'));
   };
-  const allMembers = meMember ? [meMember, ...members] : members;
+  const displayMembers = members.map(member=>{const cloud=managed.data?.find(p=>p?.id===member.id);return cloud?{...member,name:cloud.name,badge:cloud.badge,bio:cloud.bio,avatar:cloud.avatar||member.avatar}:member;});
+  const brand=managed.data?.find(p=>p?.id==='justin-sports');
+  if(brand)displayMembers.push(brand);
+  const allMembers = meMember ? [meMember, ...displayMembers] : displayMembers;
   return { me, meMember, posts: [...myPosts, ...seedPosts], allMembers, addPost, findMember: (id: string) => allMembers.find(m => m.id === id) };
 }
