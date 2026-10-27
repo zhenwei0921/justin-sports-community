@@ -53,7 +53,7 @@ export const listCloudPosts = createServerFn({ method: 'GET' }).handler(async ()
     const author = managed.data?.find(a => a.identity_id === p.author_key) ?? authorById.get(p.author_id);
     return {
       id: p.id, memberId: p.author_key || p.author_id, sport: p.sport, category: p.category, region: p.region,
-      text: p.content, video: urlByPath.get(p.video_path), audio: urlByPath.get(p.audio_path), audioName: p.audio_name, photos: p.photos.map(path => urlByPath.get(path) ?? '').filter(Boolean),
+      text: p.content, video: urlByPath.get(p.video_path) ?? '', audio: urlByPath.get(p.audio_path) ?? '', audioName: p.audio_name, photos: p.photos.map(path => urlByPath.get(path) ?? '').filter(Boolean),
       tags: (p.tags as PostTag[] | null) ?? [], createdAt: new Date(p.created_at).getTime(),
       likes: (likes.data ?? []).filter(l => l.post_id === p.id).length,
       commentCount: (comments.data ?? []).filter(c => c.post_id === p.id).length,
