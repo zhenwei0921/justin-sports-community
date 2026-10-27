@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
+import { useAccount } from '@/components/account-provider';
+import { listCloudPosts, createPost } from '@/lib/posts.functions';
+import { supabase } from '@/integrations/supabase/client';
 import { getPublicProfile } from '@/lib/public-profile.functions';
 import { programmePhotos } from '@/lib/programme-photos';
 import linYuHome from '@/assets/lin-yu-home-7.jpg';
@@ -15,7 +17,7 @@ import type { CommunityCategory, PostTag } from '@/lib/community';
 import type { Region } from '@/lib/catalog';
 
 export type Member = { id: string; name: string; handle: string; badge: string; bio: string; clubs: ClubId[]; avatar: string; sessions: number; followers: number; following: number };
-export type Post = { id: string; memberId: string; sport: ClubId; image?: string; photos?: string[]; text: string; time: string; likes: number; category?: CommunityCategory; region?: Region; video?: string; audio?: string; audioName?: string; tags?: PostTag[]; createdAt?: number; local?: boolean };
+export type Post = { id: string; memberId: string; sport: ClubId; image?: string; photos?: string[]; text: string; time: string; likes: number; category?: CommunityCategory; region?: Region; video?: string; audio?: string; audioName?: string; tags?: PostTag[]; createdAt?: number; local?: boolean; cloud?: boolean; commentCount?: number };
 
 const p = programmePhotos as Record<ClubId, [string, string, string, string]>;
 export const members: Member[] = [
@@ -46,71 +48,49 @@ seedPosts.push(
 );
 
 const ME_KEY = 'justin-member';
-const POSTS_KEY = 'justin-posts';
 export type Me = { name: string; sport: ClubId };
 export const MAX_POST_PHOTOS = 20;
-
-// Posts may carry up to 20 compressed photos, so they live in IndexedDB
-// (localStorage is too small for that much image data).
-const DB_NAME = 'justin-db';
-function withStore<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const open = indexedDB.open(DB_NAME, 1);
-    open.onupgradeneeded = () => open.result.createObjectStore('kv');
-    open.onerror = () => reject(open.error);
-    open.onsuccess = () => {
-      const tx = open.result.transaction('kv', mode);
-      const req = run(tx.objectStore('kv'));
-      tx.oncomplete = () => { resolve(req.result); open.result.close(); };
-      tx.onabort = () => { reject(tx.error); open.result.close(); };
-      req.onerror = () => { reject(req.error); open.result.close(); };
-    };
-  });
-}
-const getRaw = (key: string) => withStore<string | undefined>('readonly', (s) => s.get(key) as IDBRequest<string | undefined>);
-const putRaw = (key: string, value: string) => withStore('readwrite', (s) => s.put(value, key) as IDBRequest<unknown>);
-
-export function saveMe(me: Me) {
-  localStorage.setItem(ME_KEY, JSON.stringify(me));
-  window.dispatchEvent(new Event('justin-member'));
-}
+export function saveMe(me: Me) { localStorage.setItem(ME_KEY, JSON.stringify(me)); }
 
 export function useCommunity() {
   const publicProfile=useServerFn(getPublicProfile);
   const managed=useQuery({queryKey:['public-managed-profiles'],queryFn:()=>Promise.all(['justin-sports','lin-yu'].map(id=>publicProfile({data:{id}}))),staleTime:60000});
-  const [me, setMe] = useState<Me | null>(null);
-  const [myPosts, setMyPosts] = useState<Post[]>([]);
-  useEffect(() => {
-    let alive = true;
-    const load = async () => {
-      try {
-        let raw: string | null = null;
-        try { raw = (await getRaw(POSTS_KEY)) ?? null; } catch { /* no db yet */ }
-        if (!raw) {
-          raw = localStorage.getItem(POSTS_KEY);
-          if (raw) { try { await putRaw(POSTS_KEY, raw); } catch { /* ignore */ } }
-        }
-        if (raw) localStorage.removeItem(POSTS_KEY);
-        if (alive) {
-          setMe(JSON.parse(localStorage.getItem(ME_KEY) ?? 'null'));
-          setMyPosts(raw ? (JSON.parse(raw) as Post[]) : []);
-        }
-      } catch { /* ignore */ }
-    };
-    load();
-    window.addEventListener('justin-member', load);
-    return () => { alive = false; window.removeEventListener('justin-member', load); };
-  }, []);
-  const meMember: Member | null = me ? { id: 'me', name: me.name, handle: '@you', badge: 'New Member', bio: 'Just joined JustIn Sports.', clubs: [me.sport], avatar: '', sessions: myPosts.length, followers: 0, following: 0 } : null;
+  const { user, account, identity } = useAccount();
+  const client = useQueryClient();
+  const loadPosts = useServerFn(listCloudPosts);
+  const publish = useServerFn(createPost);
+  const cloud = useQuery({ queryKey: ['cloud-posts'], queryFn: () => loadPosts(), refetchInterval: 60000 });
+  const me: Me | null = account ? { name: account.profile.name, sport: (account.preferences.sports[0] ?? 'running') as ClubId } : null;
+  const meMember: Member | null = account && user ? { id: user.id, name: account.profile.name, handle: '@member', badge: account.profile.label, bio: account.profile.bio, clubs: account.preferences.sports as ClubId[], avatar: account.avatar, sessions: 0, followers: 0, following: 0 } : null;
   const addPost = async (post: Omit<Post, 'id' | 'memberId' | 'time' | 'likes'>) => {
-    const next: Post[] = [{ ...post, id: `m${crypto.randomUUID()}`, memberId: 'me', time: 'now', likes: 0, createdAt: Date.now(), local: true }, ...myPosts];
-    await putRaw(POSTS_KEY, JSON.stringify(next));
-    setMyPosts(next);
-    window.dispatchEvent(new Event('justin-member'));
+    if (!user) throw new Error('Sign in to publish.');
+    const uploaded: string[] = [];
+    let published = false;
+    async function upload(source: string, kind: 'photo' | 'video' | 'audio') {
+      const blob = await (await fetch(source)).blob();
+      const extensions: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/ogg': 'ogg', 'audio/webm': 'webm' };
+      const extension = extensions[blob.type];
+      if (!extension || !blob.type.startsWith(kind === 'photo' ? 'image/' : `${kind}/`)) throw new Error('Unsupported media format.');
+      const path = `${user?.id}/posts/${crypto.randomUUID()}.${extension}`;
+      const result = await supabase.storage.from('member-media').upload(path, blob, { contentType: blob.type, upsert: false });
+      if (result.error) throw new Error('Media upload failed. Please try a smaller file.');
+      uploaded.push(path); return path;
+    }
+    try {
+      const photos = await Promise.all((post.photos ?? []).map(source => upload(source, 'photo')));
+      const video = post.video ? await upload(post.video, 'video') : '';
+      const audio = post.audio ? await upload(post.audio, 'audio') : '';
+      const result = await publish({ data: { text: post.text, sport: post.sport, category: post.category === 'All' ? 'Lifestyle' : post.category ?? 'Lifestyle', region: post.region ?? '', photos, video, audio, audioName: post.audioName ?? '', tags: post.tags ?? [], ...(identity === 'justin-sports' || identity === 'lin-yu' ? { identity } : {}) } });
+      published = true;
+      await client.invalidateQueries({ queryKey: ['cloud-posts'] });
+      return result;
+    } finally { if (!published && uploaded.length) await supabase.storage.from('member-media').remove(uploaded); }
   };
+  const cloudPosts: Post[] = (cloud.data ?? []).map(post => ({ ...post, sport: post.sport as ClubId, category: post.category as CommunityCategory, region: post.region as Region, time: 'now' }));
+  const cloudMembers: Member[] = (cloud.data ?? []).map(post => ({ id: post.memberId, name: post.author.name, badge: post.author.badge, avatar: post.author.avatar, handle: '@member', bio: '', clubs: [], sessions: 0, followers: 0, following: 0 }));
   const displayMembers = members.map(member=>{const cloud=managed.data?.find(p=>p?.id===member.id);return cloud?{...member,name:cloud.name,badge:cloud.badge,bio:cloud.bio,avatar:cloud.avatar||member.avatar}:member;});
   const brand=managed.data?.find(p=>p?.id==='justin-sports');
   if(brand && !displayMembers.some(m=>m.id===brand.id))displayMembers.push(brand);
-  const allMembers = meMember ? [meMember, ...displayMembers] : displayMembers;
-  return { me, meMember, posts: [...myPosts, ...seedPosts], allMembers, addPost, findMember: (id: string) => allMembers.find(m => m.id === id) };
+  const allMembers = [...(meMember ? [meMember] : []), ...displayMembers, ...cloudMembers];
+  return { me, meMember, posts: [...cloudPosts, ...seedPosts], error: cloud.error?.message, allMembers, addPost, findMember: (id: string) => allMembers.find(m => m.id === id) };
 }
