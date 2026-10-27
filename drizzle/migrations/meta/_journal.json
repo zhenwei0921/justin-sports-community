@@ -43,6 +43,13 @@
       "when": 1792995718969,
       "tag": "0005_cloud_posts_social",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1793084798553,
+      "tag": "0006_shared_post_media_identity_privacy",
+      "breakpoints": true
     }
   ]
 }

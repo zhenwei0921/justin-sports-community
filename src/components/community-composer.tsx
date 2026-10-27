@@ -1,7 +1,6 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { ImagePlus, Film, Music2, X, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { communityCategories, communityPostSchema, useCommunityText, type CommunityCategory, type PostTag } from '@/lib/community';
@@ -9,16 +8,15 @@ import { compressCommunityPhoto, readMedia, textPostCover, videoCover } from '@/
 import { clubs, type ClubId } from '@/lib/clubs';
 import { arenaEvents, merchants, regions, type Region } from '@/lib/catalog';
 import { merchantOffers } from '@/lib/phase-two';
-import { MAX_POST_PHOTOS, saveMe, useCommunity } from '@/lib/members';
+import { MAX_POST_PHOTOS, useCommunity } from '@/lib/members';
 
 import { useAccount } from '@/components/account-provider';
 
 export function CommunityComposer() {
   const t = useCommunityText();
-  const { requireAccount } = useAccount();
-  const { me, addPost } = useCommunity();
+  const { requireAccount, account, identity } = useAccount();
+  const { addPost } = useCommunity();
   const [open, setOpen] = useState(false);
-  const [name, setName] = useState('');
   const [text, setText] = useState('');
   const [sport, setSport] = useState<ClubId>('running');
   const [category, setCategory] = useState<CommunityCategory>('Lifestyle');
@@ -59,20 +57,18 @@ export function CommunityComposer() {
     if (!communityPostSchema.safeParse({ text, photos, video }).success) { setError(t('Add text, photos or a video.')); return; }
     setBusy(true);
     try {
-      if (!me) saveMe({ name: name.trim(), sport });
       const image = photos[0] ?? cover ?? (!video ? await textPostCover(text.trim(), category) : undefined);
       await addPost({ text: text.trim(), sport, category, region: city, photos: photos.length ? photos : image ? [image] : [], ...(image ? { image } : {}), ...(video ? { video } : {}), ...(audio ? { audio, audioName } : {}), tags });
       setOpen(false); setText(''); setPhotos([]); setVideo(undefined); setCover(undefined); setAudio(undefined); setAudioName(''); setTags([]);
-    } catch { setError(t('Could not save. Your device storage may be full.')); }
+    } catch (e) { setError(e instanceof Error ? e.message : t('Could not publish. Please try again.')); }
     finally { setBusy(false); }
   }
   return <>
     <Button variant="sport" onClick={() => { if (requireAccount()) { setOpen(true); setError(''); } }}><Plus size={18} />{t('Create post')}</Button>
     <Dialog open={open} onOpenChange={setOpen}><DialogContent className="phase-dialog community-composer">
-      <DialogTitle>{t('Create a local preview')}</DialogTitle>
-      <DialogDescription>{t('Saved on this device only. Shared publishing starts with member login in Phase 4.')}</DialogDescription>
+      <DialogTitle>{t('Create post')}</DialogTitle>
+      <DialogDescription>{identity === 'lin-yu' || identity === 'justin-sports' ? account?.identities.find(i => i.id === identity)?.name : account?.profile.name}</DialogDescription>
       <form className="phase-form" onSubmit={submit}>
-        {!me && <label>{t('Display name')}<Input required maxLength={80} value={name} onChange={e => setName(e.target.value)} /></label>}
         <label>{t('Caption')}<Textarea value={text} onChange={e => setText(e.target.value)} maxLength={1500} rows={4} placeholder={t('Share a moment…')} /></label>
         <div className="phase-form-row"><label>{t('Sport')}<select value={sport} onChange={e => setSport(e.target.value as ClubId)}>{clubs.map(c => <option key={c.id} value={c.id}>{t(c.name)}</option>)}</select></label><label>{t('Category')}<select value={category} onChange={e => setCategory(e.target.value as CommunityCategory)}>{communityCategories.filter(c => c !== 'All').map(c => <option key={c}>{t(c)}</option>)}</select></label></div>
         <label>{t('City')}<select value={city} onChange={e => setCity(e.target.value as Region)}>{regions.map(r => <option key={r} value={r}>{t(r)}</option>)}</select></label>
@@ -87,7 +83,7 @@ export function CommunityComposer() {
         <label>{t('Quick tags')}<select value="" onChange={e => { const [kind, id] = e.target.value.split(':'); if (id && (kind === 'merchant' || kind === 'event' || kind === 'product') && !tags.some(tag => tag.id === id)) setTags(previous => [...previous, { kind, id }]); }}><option value="">{t('Choose a tag')}</option>{choices.map(c => <option key={c.key} value={c.key}>{t(c.label)}</option>)}</select></label>
         <div className="post-tags">{tags.map(tag => <Button type="button" variant="outline" key={tag.id} onClick={() => setTags(previous => previous.filter(x => x.id !== tag.id))}>{choices.find(c => c.key === `${tag.kind}:${tag.id}`)?.label}<X size={14} /></Button>)}</div>
         {error && <p role="alert" className="text-destructive">{error}</p>}
-        <Button variant="sport" type="submit" disabled={busy}>{t(busy ? 'Processing…' : 'Save preview')}</Button>
+        <Button variant="sport" type="submit" disabled={busy}>{t(busy ? 'Processing…' : 'Publish')}</Button>
       </form>
     </DialogContent></Dialog>
   </>;

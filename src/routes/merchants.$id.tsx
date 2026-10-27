@@ -1,10 +1,12 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { MessageCircle, UserPlus, Check, MapPin } from 'lucide-react';
 import { findMerchant, sportName } from '@/lib/catalog';
 import { merchantOffers, eventOffer, useArenaEvents, usePhaseTwoText, type Offer } from '@/lib/phase-two';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { useSocial, useFollowCounts } from '@/lib/social';
+import { useAccount } from '@/components/account-provider';
 import { QuickCheckout, OfferCard } from '@/components/quick-checkout';
 export const Route = createFileRoute('/merchants/$id')({
   beforeLoad: ({ params }) => { if (!findMerchant(params.id)) throw notFound(); },
@@ -24,20 +26,25 @@ function MerchantPage() {
 function MerchantProfile({ id }: { id: string }) {
   const t = usePhaseTwoText();
   const { events: allEvents } = useArenaEvents();
-  const [followed, setFollowed] = useState(false);
+  const social = useSocial();
+  const counts = useFollowCounts(id);
+  const { requireAccount } = useAccount();
+  const followed = social.followed.includes(id);
+  const [followBusy, setFollowBusy] = useState(false);
+  const [error, setError] = useState('');
   const [tab, setTab] = useState('Programmes');
   const [offer, setOffer] = useState<Offer | null>(null);
   const [chat, setChat] = useState(false);
-  useEffect(() => { try { setFollowed(localStorage.getItem(`justin-follow-${id}`) === 'true'); } catch { /* private browser */ } }, [id]);
   const m = findMerchant(id);
   if (!m) return null;
   const offers = merchantOffers.filter(x => x.merchantId === id);
   const events = allEvents.filter(e => e.merchantId === id && (e.kind === 'activity' || e.kind === 'tournament'));
   const tabs = [...(events.length ? ['Events'] : []), ...(offers.some(x => x.kind === 'product') ? ['Products'] : []), ...(offers.some(x => x.kind !== 'product') ? ['Programmes'] : []), 'About'];
   const active = tabs.includes(tab) ? tab : tabs[0];
-  function toggleFollow() { const next = !followed; setFollowed(next); try { localStorage.setItem(`justin-follow-${id}`, String(next)); } catch { /* device only */ } }
+  async function toggleFollow() { if (!requireAccount() || followBusy) return; setFollowBusy(true); try { await social.change('follow', id, !followed); setError(''); } catch (e) { setError(e instanceof Error ? e.message : 'Please try again.'); } finally { setFollowBusy(false); } }
   return <section className="section site-container merchant-page">
-    <header className="profile-head merchant-head">{m.image && <img src={m.image} alt={m.name} width={112} height={112} className="merchant-avatar" />}<div><p className="section-label">{t(m.kind === 'club' ? 'Club' : 'Academy')} · {t(sportName(m.sport))}</p><h1 className="section-heading">{m.name}</h1><p className="merchant-followers"><strong>{(m.followers + Number(followed)).toLocaleString()}</strong> {t('Followers')}</p><p className="profile-bio">{t(m.bio)}</p><div className="phase-actions"><Button variant={followed ? 'outline' : 'default'} aria-pressed={followed} onClick={toggleFollow}>{followed ? <Check /> : <UserPlus />}{t(followed ? 'Following' : 'Follow')}</Button><Button variant="outline" onClick={() => setChat(true)}><MessageCircle />{t('Group chat')}</Button></div></div></header>
+    <header className="profile-head merchant-head">{m.image && <img src={m.image} alt={m.name} width={112} height={112} className="merchant-avatar" />}<div><p className="section-label">{t(m.kind === 'club' ? 'Club' : 'Academy')} · {t(sportName(m.sport))}</p><h1 className="section-heading">{m.name}</h1><p className="merchant-followers"><strong>{(m.followers + (counts.data?.followers ?? 0)).toLocaleString()}</strong> {t('Followers')}</p><p className="profile-bio">{t(m.bio)}</p><div className="phase-actions"><Button variant={followed ? 'outline' : 'default'} aria-pressed={followed} disabled={followBusy} onClick={toggleFollow}>{followed ? <Check /> : <UserPlus />}{t(followed ? 'Following' : 'Follow')}</Button><Button variant="outline" onClick={() => { if (requireAccount()) setChat(true); }}><MessageCircle />{t('Group chat')}</Button></div></div></header>
+    {error && <p role="alert">{error}</p>}
     <nav className="profile-tabs merchant-tabs" aria-label={t('Club')}>{tabs.map(x => <Button variant="ghost" key={x} className={active === x ? 'is-active' : ''} onClick={() => setTab(x)} aria-pressed={active === x}>{t(x)}</Button>)}</nav>
     {active === 'About' ? <div className="merchant-about"><h2 className="section-heading">{t('About')}</h2><p>{t(m.bio)}</p><h3><MapPin size={18} />{t('Our location')}</h3><p>{m.address}</p><p>{m.hours}</p>{m.image && <img className="about-photo" src={m.image} alt={m.name} />}</div> : <>
       <p className="section-label mb-6">{t('Sample prices · No real payments')}{m.id === 'kheow-bin-taekwondo-academy' && ` · ${t('Ages 5–18')}`}</p>

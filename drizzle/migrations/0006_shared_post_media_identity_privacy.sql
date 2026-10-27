@@ -1,0 +1,14 @@
+ALTER TABLE public.posts ADD COLUMN author_key text NOT NULL DEFAULT '', ADD COLUMN video_path text NOT NULL DEFAULT '', ADD COLUMN audio_path text NOT NULL DEFAULT '', ADD COLUMN audio_name text NOT NULL DEFAULT '';
+CREATE FUNCTION public.valid_post_media_paths(owner uuid, photos text[], video text, audio text) RETURNS boolean LANGUAGE sql IMMUTABLE SET search_path=public AS $$ SELECT cardinality(photos)<=20 AND NOT EXISTS (SELECT 1 FROM unnest(photos || ARRAY[video,audio]) AS path WHERE path<>'' AND (split_part(path,'/',1)<>owner::text OR split_part(path,'/',2)<>'posts' OR path ~ '(^|/)\.\.?(/|$)')) $$;
+ALTER TABLE public.posts ADD CONSTRAINT posts_media_owner CHECK (public.valid_post_media_paths(author_id,photos,video_path,audio_path)) NOT VALID;
+ALTER TABLE public.posts ADD CONSTRAINT posts_author_identity CHECK (author_key='' OR author_key=author_id::text OR author_key IN ('justin-sports','lin-yu')) NOT VALID;
+ALTER POLICY "Members publish own posts" ON public.posts WITH CHECK (author_id=auth.uid() AND (author_key='' OR author_key=auth.uid()::text OR (public.has_role(auth.uid(),'admin') AND EXISTS (SELECT 1 FROM public.managed_identities i WHERE i.id=author_key AND i.owner_id=auth.uid()))));
+ALTER POLICY "Authors edit own posts" ON public.posts USING (author_id=auth.uid()) WITH CHECK (author_id=auth.uid() AND (author_key='' OR author_key=auth.uid()::text OR (public.has_role(auth.uid(),'admin') AND EXISTS (SELECT 1 FROM public.managed_identities i WHERE i.id=author_key AND i.owner_id=auth.uid()))));
+DROP POLICY "Public save counts" ON public.post_saves;
+REVOKE SELECT ON public.post_saves FROM anon;
+CREATE POLICY "Members read own saves" ON public.post_saves FOR SELECT TO authenticated USING (user_id=auth.uid());
+CREATE OR REPLACE FUNCTION public.is_published_post_media(object_name text) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$ SELECT EXISTS (SELECT 1 FROM public.posts p WHERE split_part(object_name,'/',1)=p.author_id::text AND split_part(object_name,'/',2)='posts' AND (object_name=ANY(p.photos) OR object_name=p.video_path OR object_name=p.audio_path)) $$;
+CREATE FUNCTION public.profile_follow_counts(profile_key text) RETURNS TABLE(followers bigint, following bigint) LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$ SELECT (SELECT count(*) FROM public.follows WHERE followed_key=profile_key), (SELECT count(*) FROM public.follows WHERE follower_id::text=profile_key) $$;
+REVOKE ALL ON FUNCTION public.profile_follow_counts(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.profile_follow_counts(text) TO anon,authenticated,service_role;
+CREATE INDEX posts_author_key_idx ON public.posts(author_key,created_at DESC);

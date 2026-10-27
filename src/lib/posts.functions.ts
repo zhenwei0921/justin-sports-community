@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { cloudPostSchema, commentSchema, followSchema, likeSchema, validatePostPhotoPath } from '@/lib/posts';
+import { cloudPostSchema, commentSchema, followSchema, likeSchema, validatePostPhotoPath, validatePostMediaPath } from '@/lib/posts';
 import type { Database } from '@/integrations/supabase/types';
 import type { PostTag } from '@/lib/community';
 
@@ -23,35 +23,37 @@ function publicClient() {
 
 export type CloudPost = {
   id: string; memberId: string; sport: string; category: string; region: string; text: string;
-  photos: string[]; tags: PostTag[]; createdAt: number; likes: number; commentCount: number; cloud: true;
+  photos: string[]; video?: string; audio?: string; audioName?: string; tags: PostTag[]; createdAt: number; likes: number; commentCount: number; cloud: true;
   author: { name: string; badge: string; avatar: string };
 };
 
 export const listCloudPosts = createServerFn({ method: 'GET' }).handler(async (): Promise<CloudPost[]> => {
   const client = publicClient();
-  const result = await client.from('posts').select('id,author_id,sport,category,region,content,photos,tags,created_at').order('created_at', { ascending: false }).limit(60);
+  const result = await client.from('posts').select('id,author_id,author_key,sport,category,region,content,photos,video_path,audio_path,audio_name,tags,created_at').order('created_at', { ascending: false }).limit(60);
   if (result.error) throw new Error('Community posts could not be loaded.');
   const posts = result.data ?? [];
   if (!posts.length) return [];
   const ids = posts.map(p => p.id);
   const authorIds = [...new Set(posts.map(p => p.author_id))];
-  const [likes, comments, authors] = await Promise.all([
+  const [likes, comments, authors, managed] = await Promise.all([
     client.from('post_likes').select('post_id').in('post_id', ids),
     client.from('post_comments').select('post_id').in('post_id', ids),
     client.from('profiles').select('id,name,label,avatar_path').in('id', authorIds),
+    client.from('managed_identity_profiles').select('identity_id,name,label,avatar_path'),
   ]);
-  const paths = posts.flatMap(p => p.photos);
+  if (likes.error || comments.error || authors.error || managed.error) throw new Error('Community posts could not be loaded.');
+  const paths = posts.flatMap(p => [...p.photos, p.video_path, p.audio_path].filter(Boolean));
   const signed = paths.length ? await client.storage.from('member-media').createSignedUrls(paths, 3600) : { data: [] };
   const urlByPath = new Map((signed.data ?? []).map(s => [s.path, s.signedUrl]));
-  const avatarPaths = (authors.data ?? []).map(a => a.avatar_path).filter(Boolean);
+  const avatarPaths = [...(authors.data ?? []), ...(managed.data ?? [])].map(a => a.avatar_path).filter(Boolean);
   const signedAvatars = avatarPaths.length ? await client.storage.from('member-media').createSignedUrls(avatarPaths, 3600) : { data: [] };
   const avatarByPath = new Map((signedAvatars.data ?? []).map(s => [s.path, s.signedUrl]));
   const authorById = new Map((authors.data ?? []).map(a => [a.id, a]));
   return posts.map(p => {
-    const author = authorById.get(p.author_id);
+    const author = managed.data?.find(a => a.identity_id === p.author_key) ?? authorById.get(p.author_id);
     return {
-      id: p.id, memberId: p.author_id, sport: p.sport, category: p.category, region: p.region,
-      text: p.content, photos: p.photos.map(path => urlByPath.get(path) ?? '').filter(Boolean),
+      id: p.id, memberId: p.author_key || p.author_id, sport: p.sport, category: p.category, region: p.region,
+      text: p.content, video: urlByPath.get(p.video_path) ?? '', audio: urlByPath.get(p.audio_path) ?? '', audioName: p.audio_name, photos: p.photos.map(path => urlByPath.get(path) ?? '').filter(Boolean),
       tags: (p.tags as PostTag[] | null) ?? [], createdAt: new Date(p.created_at).getTime(),
       likes: (likes.data ?? []).filter(l => l.post_id === p.id).length,
       commentCount: (comments.data ?? []).filter(c => c.post_id === p.id).length,
@@ -63,18 +65,26 @@ export const listCloudPosts = createServerFn({ method: 'GET' }).handler(async ()
 
 export const createPost = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => cloudPostSchema.parse(input)).handler(async ({ data, context }) => {
   for (const path of data.photos) if (!validatePostPhotoPath(path, context.userId)) throw new Error('These photos do not belong to you.');
-  if (data.photos.length) {
-    const check = await context.supabase.storage.from('member-media').createSignedUrls(data.photos, 60);
-    if (check.error || (check.data ?? []).length !== data.photos.length || (check.data ?? []).some(s => s.error)) throw new Error('Some photos could not be found. Please upload them again.');
+  if (data.video && !validatePostMediaPath(data.video, context.userId, 'video')) throw new Error('Invalid video.');
+  if (data.audio && !validatePostMediaPath(data.audio, context.userId, 'audio')) throw new Error('Invalid music.');
+  if (data.identity) {
+    const admin = await context.supabase.rpc('has_role', { _user_id: context.userId, _role: 'admin' });
+    const identity = await context.supabase.from('managed_identities').select('id').eq('owner_id', context.userId).eq('id', data.identity).maybeSingle();
+    if (admin.error || !admin.data || identity.error || !identity.data) throw new Error('You cannot publish as this identity.');
   }
-  const inserted = await context.supabase.from('posts').insert({ author_id: context.userId, sport: data.sport, category: data.category, region: data.region, content: data.text, photos: data.photos, tags: data.tags }).select('id').single();
+  const media = [...data.photos, data.video, data.audio].filter(Boolean);
+  if (media.length) {
+    const check = await context.supabase.storage.from('member-media').createSignedUrls(media, 60);
+    if (check.error || (check.data ?? []).length !== media.length || (check.data ?? []).some(s => s.error)) throw new Error('Some photos could not be found. Please upload them again.');
+  }
+  const inserted = await context.supabase.from('posts').insert({ author_id: context.userId, author_key: data.identity ?? context.userId, video_path: data.video, audio_path: data.audio, audio_name: data.audioName, sport: data.sport, category: data.category, region: data.region, content: data.text, photos: data.photos, tags: data.tags }).select('id').single();
   if (inserted.error) throw new Error('Your post could not be published. Please try again.');
   return { id: inserted.data.id };
 });
 
 export const toggleLike = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => likeSchema.parse(input)).handler(async ({ data, context }) => {
   const result = data.active
-    ? await context.supabase.from('post_likes').insert({ post_id: data.postId, user_id: context.userId })
+    ? await context.supabase.from('post_likes').upsert({ post_id: data.postId, user_id: context.userId })
     : await context.supabase.from('post_likes').delete().eq('post_id', data.postId).eq('user_id', context.userId);
   if (result.error) throw new Error('This could not be saved. Please try again.');
   return { success: true };
@@ -82,7 +92,7 @@ export const toggleLike = createServerFn({ method: 'POST' }).middleware([require
 
 export const toggleSave = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => likeSchema.parse(input)).handler(async ({ data, context }) => {
   const result = data.active
-    ? await context.supabase.from('post_saves').insert({ post_id: data.postId, user_id: context.userId })
+    ? await context.supabase.from('post_saves').upsert({ post_id: data.postId, user_id: context.userId })
     : await context.supabase.from('post_saves').delete().eq('post_id', data.postId).eq('user_id', context.userId);
   if (result.error) throw new Error('This could not be saved. Please try again.');
   return { success: true };
@@ -90,7 +100,7 @@ export const toggleSave = createServerFn({ method: 'POST' }).middleware([require
 
 export const toggleFollow = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => followSchema.parse(input)).handler(async ({ data, context }) => {
   const result = data.active
-    ? await context.supabase.from('follows').insert({ follower_id: context.userId, followed_key: data.key })
+    ? await context.supabase.from('follows').upsert({ follower_id: context.userId, followed_key: data.key })
     : await context.supabase.from('follows').delete().eq('follower_id', context.userId).eq('followed_key', data.key);
   if (result.error) throw new Error('This could not be saved. Please try again.');
   return { success: true };
@@ -98,9 +108,9 @@ export const toggleFollow = createServerFn({ method: 'POST' }).middleware([requi
 
 export const getMyPostState = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const [likes, saves, follows] = await Promise.all([
-    context.supabase.from('post_likes').select('post_id'),
-    context.supabase.from('post_saves').select('post_id'),
-    context.supabase.from('follows').select('followed_key'),
+    context.supabase.from('post_likes').select('post_id').eq('user_id', context.userId),
+    context.supabase.from('post_saves').select('post_id').eq('user_id', context.userId),
+    context.supabase.from('follows').select('followed_key').eq('follower_id', context.userId),
   ]);
   if (likes.error || saves.error || follows.error) throw new Error('Your activity could not be loaded.');
   return { liked: (likes.data ?? []).map(l => l.post_id), saved: (saves.data ?? []).map(s => s.post_id), followed: (follows.data ?? []).map(f => f.followed_key) };
@@ -121,4 +131,10 @@ export const listComments = createServerFn({ method: 'GET' }).inputValidator((in
   const authors = authorIds.length ? await client.from('profiles').select('id,name').in('id', authorIds) : { data: [] };
   const nameById = new Map((authors.data ?? []).map(a => [a.id, a.name]));
   return comments.map(c => ({ id: c.id, name: nameById.get(c.user_id) ?? 'Member', text: c.content, createdAt: new Date(c.created_at).getTime() }));
+});
+
+export const getFollowCounts = createServerFn({ method: 'GET' }).inputValidator((input: { key: string }) => z.object({ key: z.string().min(1).max(100) }).parse(input)).handler(async ({ data }) => {
+  const result = await publicClient().rpc('profile_follow_counts', { profile_key: data.key });
+  if (result.error) throw new Error('Follow counts could not be loaded.');
+  return result.data?.[0] ?? { followers: 0, following: 0 };
 });
