@@ -77,7 +77,8 @@ export function useCommunity() {
       uploaded.push(path); return path;
     }
     try {
-      const photos = await Promise.all((post.photos ?? []).map(source => upload(source, 'photo')));
+      const photos: string[] = [];
+      for (const source of post.photos ?? []) photos.push(await upload(source, 'photo'));
       const video = post.video ? await upload(post.video, 'video') : '';
       const audio = post.audio ? await upload(post.audio, 'audio') : '';
       const result = await publish({ data: { text: post.text, sport: post.sport, category: post.category === 'All' ? 'Lifestyle' : post.category ?? 'Lifestyle', region: post.region ?? '', photos, video, audio, audioName: post.audioName ?? '', tags: post.tags ?? [], ...(identity === 'justin-sports' || identity === 'lin-yu' ? { identity } : {}) } });

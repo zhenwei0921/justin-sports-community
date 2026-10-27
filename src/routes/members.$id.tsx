@@ -12,7 +12,8 @@ import { LIN_YU_MUSIC_MEMBER_ID } from '@/lib/music';
 import { clubs } from '@/lib/clubs';
 import { arenaEvents, merchants } from '@/lib/catalog';
 import { eventOffer, usePhaseTwoText, type Offer } from '@/lib/phase-two';
-import { useCommunityText, useDeviceState } from '@/lib/community';
+import { useCommunityText } from '@/lib/community';
+import { useSocial, useFollowCounts } from '@/lib/social';
 import { useCommunity, type Post } from '@/lib/members';
 
 export const Route = createFileRoute('/members/$id')({
@@ -34,9 +35,11 @@ function MemberProfile({ id }: { id: string }) {
   const navigate=useNavigate();
   const t = useCommunityText(); const pt = usePhaseTwoText();
   const { findMember, posts } = useCommunity();
-  const [view, setView] = useState<'feed' | 'event' | 'clubs' | 'entertainment' | 'music'>('feed');
+  const [view, setView] = useState<'feed' | 'event' | 'clubs' | 'entertainment' | 'music' | 'saved'>('feed');
   const [openPost, setOpenPost] = useState<Post | null>(null);
-  const [followed, setFollowed] = useDeviceState<string[]>('justin-followed-members', []);
+  const { followed, saved, change } = useSocial();
+  const counts = useFollowCounts(id);
+  const [followBusy, setFollowBusy] = useState(false);
   const [message, setMessage] = useState(false);
   const [error, setError] = useState('');
   const [offer, setOffer] = useState<Offer | null>(null);
@@ -60,8 +63,8 @@ function MemberProfile({ id }: { id: string }) {
       <p className="section-label">{t(member.badge)}</p><h1 className="section-heading">{member.name}</h1>
       <p className="text-muted-foreground">{member.handle}</p><p className="profile-bio">{t(member.bio)}</p>
       <div className="profile-stats"><span><strong>{mine.length}</strong>{t('Posts')}</span><span><strong>{member.sessions}</strong>{t('Sessions')}</span><span><strong>{member.clubs.length}</strong>{t('Clubs')}</span></div>
-      <div className="profile-social"><p><strong>{member.following + (id === 'me' ? followed.length : 0)}</strong> {t('Following')}</p><p><strong>{member.followers + Number(following)}</strong> {t('Followers')}</p></div>
-      {!ownProfile && id !== 'me' && <div className="phase-actions mt-4"><Button variant={following ? 'outline' : 'sport'} aria-pressed={following} onClick={() => { if (!requireAccount()) return; try { setFollowed(following ? followed.filter(x => x !== id) : [...followed, id]); setError(''); } catch { setError(t('Could not save. Your device storage may be full.')); } }}><UserPlus size={17} />{t(following ? 'Unfollow' : 'Follow')}</Button><Button variant="outline" onClick={() => { if (requireAccount()) setMessage(true); }}><MessageCircle size={17} />{t('Message')}</Button></div>}
+      <div className="profile-social"><p><strong>{counts.data?.following ?? member.following}</strong> {t('Following')}</p><p><strong>{(counts.data?.followers ?? 0) + (example?.followers ?? 0)}</strong> {t('Followers')}</p></div>
+      {!ownProfile && id !== 'me' && <div className="phase-actions mt-4"><Button variant={following ? 'outline' : 'sport'} aria-pressed={following} disabled={followBusy} onClick={async () => { if (!requireAccount()) return; setFollowBusy(true); try { await change('follow', id, !following); setError(''); } catch(e) { setError(e instanceof Error ? e.message : 'Please try again.'); } finally { setFollowBusy(false); } }}><UserPlus size={17} />{t(following ? 'Unfollow' : 'Follow')}</Button><Button variant="outline" onClick={() => { if (requireAccount()) setMessage(true); }}><MessageCircle size={17} />{t('Message')}</Button></div>}
       {ownProfile && <Button variant="sport" className="mt-4" onClick={async()=>{await switchIdentity(id);await navigate({to:'/my-profile'});}}>{t('Edit Profile')}</Button>}
       {publicMember?.location && <p className="text-muted-foreground">{publicMember.location}</p>}
       {error && <p role="alert">{error}</p>}
@@ -69,8 +72,10 @@ function MemberProfile({ id }: { id: string }) {
     <div className="profile-tabs" role="tablist" aria-label={member.name}>{tabs.map(({ id: tab, label, Icon }) => <Button key={tab} variant="ghost" role="tab" aria-selected={view === tab} className={view === tab ? 'is-active' : ''} onClick={() => setView(tab)}><Icon size={18} />{t(label)}</Button>)}
       <Button variant="ghost" asChild><Link to="/members/$id/about" params={{ id }}>{t('Details')} · {t('Album')}</Link></Button>
 
+      {ownProfile && <Button variant="ghost" role="tab" aria-selected={view === 'saved'} onClick={() => setView('saved')}>{t('Saved')}</Button>}
     </div>
     <div className="profile-tab-content">
+      {view === 'saved' && (posts.some(p => saved.includes(p.id)) ? <div className="plaza-matrix">{posts.filter(p => saved.includes(p.id)).map(p => { const author = findMember(p.memberId); return author ? <PostCard key={p.id} post={p} member={author} compact /> : null; })}</div> : <p>{t('No saved posts yet.')}</p>)}
       {view === 'feed' && (mine.length ? <div className="profile-grid">{mine.map(p => { const photos = postPhotos(p); return <Button key={p.id} variant="ghost" className="profile-grid-item" onClick={() => setOpenPost(p)} aria-label={p.text}>{photos[0] ? <img src={photos[0]} alt={p.text} loading="lazy" /> : <span className="profile-text-tile">{p.text}</span>}{photos.length > 1 && <span className="profile-grid-count">{photos.length}</span>}{p.video && <Film className="profile-grid-count" size={22} />}</Button>; })}</div> : <p className="text-muted-foreground">{t('No posts yet.')}</p>)}
       {view === 'event' && (events.length ? <div className="program-grid">{events.map(e => <article className="program-item" key={e.id}>{e.image && <img className="program-photo" src={e.image} alt={pt(e.title)} />}<h3>{pt(e.title)}</h3><p>{e.date} · {e.place}</p><Button variant="outline" onClick={() => setOffer(eventOffer(e))}>{pt('View details')}</Button></article>)}</div> : <p className="text-muted-foreground">{t('No events yet.')}</p>)}
       {view === 'clubs' && (myClubs.length ? <div className="program-grid">{myClubs.map(c => <article className="program-item" key={c.id}>{c.image && <img className="program-photo" src={c.image} alt={c.name} />}<h3>{c.name}</h3><p>{t(clubs.find(s => s.id === c.sport)?.name ?? c.sport)} · {t(c.region)}</p><Button variant="outline" asChild><Link to="/merchants/$id" params={{ id: c.id }}>{pt('View details')}</Link></Button></article>)}</div> : <p>{t('No clubs yet.')}</p>)}
