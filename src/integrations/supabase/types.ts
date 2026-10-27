@@ -272,7 +272,10 @@ export type Database = {
       }
       posts: {
         Row: {
+          audio_name: string
+          audio_path: string
           author_id: string
+          author_key: string
           category: string
           content: string
           created_at: string
@@ -281,9 +284,13 @@ export type Database = {
           region: string
           sport: string
           tags: Json
+          video_path: string
         }
         Insert: {
+          audio_name?: string
+          audio_path?: string
           author_id: string
+          author_key?: string
           category?: string
           content?: string
           created_at?: string
@@ -292,9 +299,13 @@ export type Database = {
           region?: string
           sport?: string
           tags?: Json
+          video_path?: string
         }
         Update: {
+          audio_name?: string
+          audio_path?: string
           author_id?: string
+          author_key?: string
           category?: string
           content?: string
           created_at?: string
@@ -303,6 +314,7 @@ export type Database = {
           region?: string
           sport?: string
           tags?: Json
+          video_path?: string
         }
         Relationships: [
           {
@@ -383,6 +395,17 @@ export type Database = {
       }
       is_published_post_media: {
         Args: { object_name: string }
+        Returns: boolean
+      }
+      profile_follow_counts: {
+        Args: { profile_key: string }
+        Returns: {
+          followers: number
+          following: number
+        }[]
+      }
+      valid_post_media_paths: {
+        Args: { audio: string; owner: string; photos: string[]; video: string }
         Returns: boolean
       }
     }
