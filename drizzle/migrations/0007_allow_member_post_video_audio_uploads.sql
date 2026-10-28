@@ -1,0 +1,1 @@
+ALTER POLICY "Upload own member media" ON storage.objects WITH CHECK (bucket_id='member-media' AND (storage.foldername(name))[1]=auth.uid()::text AND (lower(storage.extension(name)) IN ('jpg','jpeg','png','webp') OR ((storage.foldername(name))[2]='posts' AND lower(storage.extension(name)) IN ('mp4','webm','mov','mp3','m4a','wav','ogg'))));
