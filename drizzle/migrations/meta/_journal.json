@@ -50,6 +50,13 @@
       "when": 1793084798553,
       "tag": "0006_shared_post_media_identity_privacy",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1793159933985,
+      "tag": "0007_allow_member_post_video_audio_uploads",
+      "breakpoints": true
     }
   ]
 }
