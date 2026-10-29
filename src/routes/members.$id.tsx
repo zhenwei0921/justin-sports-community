@@ -1,5 +1,7 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
+import { useServerFn } from '@tanstack/react-start';
+import { openChat } from '@/lib/inbox.functions';
 import { getPublicProfile } from '@/lib/public-profile.functions';
 import { useAccount } from '@/components/account-provider';
 import { ArrowLeft, Rows3, CalendarDays, Users, Film, MessageCircle, UserPlus } from 'lucide-react';
@@ -40,11 +42,12 @@ function MemberProfile({ id }: { id: string }) {
   const { followed, saved, change } = useSocial();
   const counts = useFollowCounts(id);
   const [followBusy, setFollowBusy] = useState(false);
-  const [message, setMessage] = useState(false);
+  const startChat = useServerFn(openChat);
+  const [chatBusy, setChatBusy] = useState(false);
   const [error, setError] = useState('');
   const [offer, setOffer] = useState<Offer | null>(null);
   const publicMember = Route.useLoaderData();
-  const { user, account, switchIdentity, requireAccount } = useAccount();
+  const { user, account, identity, switchIdentity, requireAccount } = useAccount();
   const example = findMember(id);
   const member = publicMember ? { ...publicMember, ...(example ? { clubs:example.clubs, handle:example.handle, sessions:example.sessions, followers:example.followers, following:example.following, avatar:publicMember.avatar || example.avatar } : {}) } : example;
   const ownProfile = id === user?.id || !!account?.identities.some(i=>i.id===id);
@@ -64,7 +67,7 @@ function MemberProfile({ id }: { id: string }) {
       <p className="text-muted-foreground">{member.handle}</p><p className="profile-bio">{t(member.bio)}</p>
       <div className="profile-stats"><span><strong>{mine.length}</strong>{t('Posts')}</span><span><strong>{member.sessions}</strong>{t('Sessions')}</span><span><strong>{member.clubs.length}</strong>{t('Clubs')}</span></div>
       <div className="profile-social"><p><strong>{counts.data?.following ?? member.following}</strong> {t('Following')}</p><p><strong>{(counts.data?.followers ?? 0) + (example?.followers ?? 0)}</strong> {t('Followers')}</p></div>
-      {!ownProfile && id !== 'me' && <div className="phase-actions mt-4"><Button variant={following ? 'outline' : 'sport'} aria-pressed={following} disabled={followBusy} onClick={async () => { if (!requireAccount()) return; setFollowBusy(true); try { await change('follow', id, !following); setError(''); } catch(e) { setError(e instanceof Error ? e.message : 'Please try again.'); } finally { setFollowBusy(false); } }}><UserPlus size={17} />{t(following ? 'Unfollow' : 'Follow')}</Button><Button variant="outline" onClick={() => { if (requireAccount()) setMessage(true); }}><MessageCircle size={17} />{t('Message')}</Button></div>}
+      {!ownProfile && id !== 'me' && <div className="phase-actions mt-4"><Button variant={following ? 'outline' : 'sport'} aria-pressed={following} disabled={followBusy} onClick={async () => { if (!requireAccount()) return; setFollowBusy(true); try { await change('follow', id, !following); setError(''); } catch(e) { setError(e instanceof Error ? e.message : 'Please try again.'); } finally { setFollowBusy(false); } }}><UserPlus size={17} />{t(following ? 'Unfollow' : 'Follow')}</Button><Button variant="outline" disabled={chatBusy} onClick={async () => { if (!requireAccount() || !user) return; setChatBusy(true);setError('');try{const result=await startChat({data:{identity:identity||user.id,recipient:id}});await navigate({to:'/inbox',search:{thread:result.id,tab:'messages'}});}catch(e){setError(e instanceof Error?e.message:'Messaging unavailable.');}finally{setChatBusy(false);} }}><MessageCircle size={17} />{t('Message')}</Button></div>}
       {ownProfile && <Button variant="sport" className="mt-4" onClick={async()=>{await switchIdentity(id);await navigate({to:'/my-profile'});}}>{t('Edit Profile')}</Button>}
       {publicMember?.location && <p className="text-muted-foreground">{publicMember.location}</p>}
       {error && <p role="alert">{error}</p>}
@@ -84,7 +87,6 @@ function MemberProfile({ id }: { id: string }) {
       {view === 'music' && id === LIN_YU_MUSIC_MEMBER_ID && <MemberMusic />}
     </div>
     <Dialog open={!!openPost} onOpenChange={open => { if (!open) setOpenPost(null); }}><DialogContent className="phase-dialog profile-post-dialog"><DialogTitle>{member.name}</DialogTitle><DialogDescription>{t('Feed')}</DialogDescription>{openPost && <PostCard post={openPost} member={member} />}</DialogContent></Dialog>
-    <Dialog open={message} onOpenChange={setMessage}><DialogContent className="phase-dialog"><DialogTitle>{t('Message')}</DialogTitle><DialogDescription>{t('Messaging opens in Phase 4.')}</DialogDescription></DialogContent></Dialog>
     <QuickCheckout offer={offer} onClose={() => setOffer(null)} />
   </section>;
 }

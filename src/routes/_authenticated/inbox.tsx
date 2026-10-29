@@ -1,0 +1,66 @@
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useServerFn } from '@tanstack/react-start';
+import { Bell, CheckCheck, Loader2, Mail, MessageCircle, Send, UserRound, ArrowLeft, Plus } from 'lucide-react';
+import { z } from 'zod';
+import { useAccount } from '@/components/account-provider';
+import { useLang } from '@/lib/i18n';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Input } from '@/components/ui/input';
+import { loadInbox, loadMessages, markChatRead, markNotificationsRead, openChat, sendMessage } from '@/lib/inbox.functions';
+
+const searchSchema = z.object({thread:z.string().uuid().optional().catch(undefined),tab:z.enum(['messages','notifications']).default('messages').catch('messages')});
+export const Route = createFileRoute('/_authenticated/inbox')({
+  validateSearch:searchSchema,
+  head:()=>({meta:[{title:'Inbox & Notifications | JustIn Sports'},{name:'description',content:'Your private JustIn Sports member conversations and community notifications.'},{property:'og:title',content:'Inbox & Notifications | JustIn Sports'},{property:'og:description',content:'Member conversations and sports community updates.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary_large_image'}]}),
+  component:InboxPage,
+});
+
+function InboxPage() {
+  const {user,identity,account} = useAccount();
+  const key = identity || user?.id || '';
+  return <InboxView key={key} identity={key} name={account?.identities.find(i=>i.id===key)?.name ?? account?.profile.name ?? ''} />;
+}
+function InboxView({identity,name}:{identity:string;name:string}) {
+  const { lang } = useLang(); const zh=lang==='zh'; const txt=(en:string,ch:string)=>zh?ch:en;
+  const {thread,tab}=Route.useSearch(); const navigate=useNavigate();const cache=useQueryClient();
+  const getInbox=useServerFn(loadInbox);const getMessages=useServerFn(loadMessages);const send=useServerFn(sendMessage);const read=useServerFn(markChatRead);const clear=useServerFn(markNotificationsRead);const start=useServerFn(openChat);
+  const [text,setText]=useState('');const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [recipient,setRecipient]=useState('');const [newChat,setNewChat]=useState(false);
+  const bottom=useRef<HTMLDivElement>(null);
+  const inbox=useQuery({queryKey:['inbox',identity],queryFn:()=>getInbox({data:{identity}}),enabled:!!identity,refetchInterval:10000});
+  const selected=inbox.data?.chats.find(c=>c.id===thread);
+  const messages=useQuery({queryKey:['chat',identity,thread],queryFn:()=>getMessages({data:{identity,threadId:thread ?? ''}}),enabled:!!identity&&!!thread&&tab==='messages',refetchInterval:5000});
+  async function refresh(){await Promise.all([cache.invalidateQueries({queryKey:['inbox']}),cache.invalidateQueries({queryKey:['inbox-unread']}),cache.invalidateQueries({queryKey:['chat']})]);}
+  const unread=messages.data?.filter(m=>m.sender_key!==identity&&!m.read_at).map(m=>m.id).join(',') ?? '';
+  useEffect(()=>{
+    if (!thread || !unread || tab!=='messages') return;
+    let active=true;
+    void read({data:{identity,threadId:thread}}).then(()=>{if(active){void cache.invalidateQueries({queryKey:['inbox']});void cache.invalidateQueries({queryKey:['inbox-unread']});}}).catch(()=>{if(active)setError(txt('Read status could not be updated.','无法更新已读状态。'));});
+    return ()=>{active=false;};
+  },[thread,identity,unread,tab,read,cache]);
+  useEffect(()=>{bottom.current?.scrollIntoView({block:'nearest'});},[messages.data?.length]);
+  async function submit(e:FormEvent){e.preventDefault();if(!thread||busy||!text.trim())return;setBusy(true);setError('');try{await send({data:{identity,threadId:thread,text}});setText('');await refresh();}catch(e){setError(e instanceof Error?e.message:'Message not sent.');}finally{setBusy(false);}}
+  async function create(e:FormEvent){e.preventDefault();if(busy||!recipient.trim())return;setBusy(true);setError('');try{const id=recipient.trim().replace(/^.*\/members\//,'').split(/[?#/]/)[0];const result=await start({data:{identity,recipient:id}});await refresh();setNewChat(false);setRecipient('');await navigate({to:'/inbox',search:{thread:result.id,tab:'messages'}});}catch(e){setError(e instanceof Error?e.message:'Chat unavailable.');}finally{setBusy(false);}}
+  return <section className="site-container section inbox-page">
+    <div className="flex flex-wrap items-end justify-between gap-4 mb-6"><div><p className="section-label mb-2">{name}</p><h1 className="section-heading">{txt('INBOX.','收件箱。')}</h1></div><div className="flex gap-2"><Button variant={tab==='messages'?'sport':'outline'} onClick={()=>void navigate({to:'/inbox',search:{tab:'messages',thread}})}><Mail size={18}/>{txt('Messages','消息')}</Button><Button variant={tab==='notifications'?'sport':'outline'} onClick={()=>void navigate({to:'/inbox',search:{tab:'notifications',thread:undefined}})}><Bell size={18}/>{txt('Notifications','通知')}{!!inbox.data?.notifications.filter(n=>!n.read_at).length && <span>{inbox.data.notifications.filter(n=>!n.read_at).length}</span>}</Button></div></div>
+    {(error||inbox.error||messages.error)&&<p role="alert" className="text-destructive mb-4">{error||inbox.error?.message||messages.error?.message}</p>}
+    {inbox.isPending?<Loader2 aria-label="Loading Inbox" className="animate-spin"/>:tab==='notifications'?<div className="max-w-3xl">
+      <div className="flex justify-end mb-4"><Button variant="outline" disabled={busy||!inbox.data?.notifications.some(n=>!n.read_at)} onClick={async()=>{setBusy(true);setError('');try{await clear({data:{identity}});await refresh();}catch(e){setError(e instanceof Error?e.message:'Please try again.');}finally{setBusy(false);}}}><CheckCheck size={18}/>{txt('Mark all read','全部已读')}</Button></div>
+      {!inbox.data?.notifications.length&&<p className="text-muted-foreground py-8">{txt('No notifications yet.','暂时没有通知。')}</p>}
+      {inbox.data?.notifications.map(n=><div key={n.id} className={`flex items-start gap-3 border-b border-border py-5 ${!n.read_at?'bg-muted':''}`}><Bell size={18} className="text-primary shrink-0 mt-1"/><div className="min-w-0 flex-1"><p className="break-words"><Link to="/members/$id" params={{id:n.actor_key}} className="font-semibold">{n.actorName}</Link> {n.kind==='message'?txt('sent you a message.','给你发了消息。'):n.kind==='like'?txt('liked your post.','赞了你的贴文。'):n.kind==='comment'?txt('commented on your post.','评论了你的贴文。'):txt('followed you.','关注了你。')}</p><time className="text-xs text-muted-foreground">{new Date(n.created_at).toLocaleString(zh?'zh-CN':'en-MY')}</time></div>{n.kind==='message'?<Button variant="ghost" asChild><Link to="/inbox" search={{thread:n.target_id,tab:'messages'}}><MessageCircle size={18}/>{txt('Open','打开')}</Link></Button>:<Button variant="ghost" asChild><Link to={n.kind==='follow'?'/members/$id':'/community'} params={n.kind==='follow'?{id:n.actor_key}:{}}>{txt('View','查看')}</Link></Button>}</div>)}
+    </div>:<div className={`inbox-layout ${thread?'has-thread':''}`}>
+      <aside className="inbox-sidebar"><div className="flex items-center justify-between p-4 border-b border-border"><h2 className="font-semibold">{txt('Conversations','会话')}</h2><Button variant="ghost" size="icon" aria-label={txt('New message','新消息')} onClick={()=>setNewChat(v=>!v)}><Plus size={18}/></Button></div>
+        {newChat&&<form className="p-4 space-y-3" onSubmit={create}><label className="text-sm">{txt('Member profile link or ID','会员主页链接或 ID')}<Input className="mt-2" value={recipient} onChange={e=>setRecipient(e.target.value)} placeholder="justin-sports" required/></label><Button variant="sport" type="submit" disabled={busy}>{txt('Start chat','开始聊天')}</Button></form>}
+        {!inbox.data?.chats.length&&<p className="p-5 text-sm text-muted-foreground">{txt('No conversations yet.','暂时没有会话。')}</p>}
+        {inbox.data?.chats.map(c=><Button key={c.id} variant="ghost" className={`inbox-chat-item ${c.id===thread?'bg-muted':''}`} onClick={()=>{setError('');setText('');void navigate({to:'/inbox',search:{thread:c.id,tab:'messages'}});}}><UserRound className="shrink-0 text-primary" size={22}/><span className="min-w-0 flex-1 text-left"><span className="block truncate font-semibold">{c.name}</span><span className="block truncate text-xs text-muted-foreground">{c.preview||txt('Start a conversation','开始会话')}</span></span>{c.unread>0&&<span className="rounded-full bg-primary text-primary-foreground px-2 text-xs">{c.unread}</span>}</Button>)}
+      </aside>
+      <div className="inbox-conversation">{!thread?<div className="flex flex-1 flex-col items-center justify-center gap-4 text-muted-foreground"><MessageCircle size={40}/><p>{txt('Your conversations','你的会话')}</p><Button variant="sportOutline" onClick={()=>{setRecipient('justin-sports');setNewChat(true);}}>{txt('Message JustIn Sports','联系 JustIn Sports')}</Button></div>:<>
+        <div className="flex items-center gap-3 p-4 border-b border-border"><Button variant="ghost" size="icon" className="md:hidden" aria-label={txt('Back to conversations','返回会话')} onClick={()=>void navigate({to:'/inbox',search:{thread:undefined,tab:'messages'}})}><ArrowLeft size={18}/></Button>{selected?<Link className="font-semibold truncate" to="/members/$id" params={{id:selected.key}}>{selected.name}</Link>:<span>{txt('Conversation','会话')}</span>}</div>
+        <div className="inbox-messages" role="log" aria-label={txt('Conversation messages','聊天消息')}>{messages.isPending?<Loader2 className="animate-spin"/>:messages.data?.length?messages.data.map(m=><div key={m.id} className={`inbox-message ${m.sender_key===identity?'outgoing':'incoming'}`}><p className="whitespace-pre-wrap break-words">{m.content}</p><div className="flex justify-end gap-2 text-xs mt-2 opacity-70"><time>{new Date(m.created_at).toLocaleTimeString(zh?'zh-CN':'en-MY',{hour:'2-digit',minute:'2-digit'})}</time>{m.sender_key===identity&&<span>{m.read_at?txt('Read','已读'):txt('Sent','已发送')}</span>}</div></div>):<p className="text-muted-foreground text-sm">{txt('No messages yet.','暂时没有消息。')}</p>}<div ref={bottom}/></div>
+        <form onSubmit={submit} className="flex items-end gap-3 border-t border-border p-4"><Textarea aria-label={txt('Message','消息')} value={text} onChange={e=>setText(e.target.value)} maxLength={2000} rows={2} placeholder={txt('Message…','消息…')} disabled={busy} className="resize-none min-w-0"/><Button variant="sport" size="icon" type="submit" aria-label={txt('Send message','发送消息')} disabled={busy||!text.trim()}>{busy?<Loader2 className="animate-spin"/>:<Send size={18}/>}</Button></form>
+      </>}</div>
+    </div>}
+  </section>;
+}

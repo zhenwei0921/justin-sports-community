@@ -53,6 +53,71 @@ export type Database = {
         }
         Relationships: []
       }
+      direct_messages: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          read_at: string | null
+          sender_key: string
+          sender_user: string
+          thread_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          sender_key: string
+          sender_user: string
+          thread_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          sender_key?: string
+          sender_user?: string
+          thread_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "direct_messages_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: false
+            referencedRelation: "direct_threads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      direct_threads: {
+        Row: {
+          first_key: string
+          first_user: string
+          id: string
+          second_key: string
+          second_user: string
+          updated_at: string
+        }
+        Insert: {
+          first_key: string
+          first_user: string
+          id?: string
+          second_key: string
+          second_user: string
+          updated_at?: string
+        }
+        Update: {
+          first_key?: string
+          first_user?: string
+          id?: string
+          second_key?: string
+          second_user?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       follows: {
         Row: {
           created_at: string
@@ -137,6 +202,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      member_notifications: {
+        Row: {
+          actor_key: string
+          created_at: string
+          id: string
+          kind: string
+          read_at: string | null
+          recipient_key: string
+          recipient_user: string
+          target_id: string
+        }
+        Insert: {
+          actor_key: string
+          created_at?: string
+          id?: string
+          kind: string
+          read_at?: string | null
+          recipient_key: string
+          recipient_user: string
+          target_id: string
+        }
+        Update: {
+          actor_key?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          read_at?: string | null
+          recipient_key?: string
+          recipient_user?: string
+          target_id?: string
+        }
+        Relationships: []
       }
       member_preferences: {
         Row: {
@@ -382,6 +480,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_use_chat_identity: {
+        Args: { identity_key: string }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -397,12 +499,24 @@ export type Database = {
         Args: { object_name: string }
         Returns: boolean
       }
+      mark_direct_thread_read: {
+        Args: { identity_key: string; thread: string }
+        Returns: undefined
+      }
+      open_direct_thread: {
+        Args: { recipient: string; sender: string }
+        Returns: string
+      }
       profile_follow_counts: {
         Args: { profile_key: string }
         Returns: {
           followers: number
           following: number
         }[]
+      }
+      read_member_notifications: {
+        Args: { identity_key: string }
+        Returns: undefined
       }
       valid_post_media_paths: {
         Args: { audio: string; owner: string; photos: string[]; video: string }
