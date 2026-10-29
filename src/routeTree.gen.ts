@@ -23,6 +23,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RunningRouteImport } from './routes/running'
 import { Route as StoreRouteImport } from './routes/store'
 import { Route as TaekwondoRouteImport } from './routes/taekwondo'
+import { Route as AuthenticatedInboxRouteImport } from './routes/_authenticated/inbox'
 import { Route as AuthenticatedMyProfileRouteImport } from './routes/_authenticated/my-profile'
 import { Route as CommunityVideosRouteImport } from './routes/community_.videos'
 import { Route as MembersIdRouteImport } from './routes/members.$id'
@@ -102,6 +103,11 @@ const TaekwondoRoute = TaekwondoRouteImport.update({
   path: '/taekwondo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedInboxRoute = AuthenticatedInboxRouteImport.update({
+  id: '/inbox',
+  path: '/inbox',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedMyProfileRoute = AuthenticatedMyProfileRouteImport.update({
   id: '/my-profile',
   path: '/my-profile',
@@ -162,6 +168,7 @@ export interface FileRoutesByFullPath {
   '/running': typeof RunningRoute
   '/store': typeof StoreRoute
   '/taekwondo': typeof TaekwondoRouteWithChildren
+  '/inbox': typeof AuthenticatedInboxRoute
   '/my-profile': typeof AuthenticatedMyProfileRoute
   '/community/videos': typeof CommunityVideosRoute
   '/members/$id': typeof MembersIdRoute
@@ -185,6 +192,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/running': typeof RunningRoute
   '/store': typeof StoreRoute
+  '/inbox': typeof AuthenticatedInboxRoute
   '/my-profile': typeof AuthenticatedMyProfileRoute
   '/community/videos': typeof CommunityVideosRoute
   '/members/$id': typeof MembersIdRoute
@@ -211,6 +219,7 @@ export interface FileRoutesById {
   '/running': typeof RunningRoute
   '/store': typeof StoreRoute
   '/taekwondo': typeof TaekwondoRouteWithChildren
+  '/_authenticated/inbox': typeof AuthenticatedInboxRoute
   '/_authenticated/my-profile': typeof AuthenticatedMyProfileRoute
   '/community_/videos': typeof CommunityVideosRoute
   '/members/$id': typeof MembersIdRoute
@@ -237,6 +246,7 @@ export interface FileRouteTypes {
     | '/running'
     | '/store'
     | '/taekwondo'
+    | '/inbox'
     | '/my-profile'
     | '/community/videos'
     | '/members/$id'
@@ -260,6 +270,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/running'
     | '/store'
+    | '/inbox'
     | '/my-profile'
     | '/community/videos'
     | '/members/$id'
@@ -285,6 +296,7 @@ export interface FileRouteTypes {
     | '/running'
     | '/store'
     | '/taekwondo'
+    | '/_authenticated/inbox'
     | '/_authenticated/my-profile'
     | '/community_/videos'
     | '/members/$id'
@@ -419,6 +431,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TaekwondoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/inbox': {
+      id: '/_authenticated/inbox'
+      path: '/inbox'
+      fullPath: '/inbox'
+      preLoaderRoute: typeof AuthenticatedInboxRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/my-profile': {
       id: '/_authenticated/my-profile'
       path: '/my-profile'
@@ -486,10 +505,12 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedInboxRoute: typeof AuthenticatedInboxRoute
   AuthenticatedMyProfileRoute: typeof AuthenticatedMyProfileRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedInboxRoute: AuthenticatedInboxRoute,
   AuthenticatedMyProfileRoute: AuthenticatedMyProfileRoute,
 }
 
