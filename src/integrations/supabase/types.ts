@@ -503,6 +503,10 @@ export type Database = {
         Args: { identity_key: string; thread: string }
         Returns: undefined
       }
+      mark_visible_direct_messages_read: {
+        Args: { identity_key: string; message_ids: string[]; thread: string }
+        Returns: undefined
+      }
       open_direct_thread: {
         Args: { recipient: string; sender: string }
         Returns: string
@@ -513,6 +517,10 @@ export type Database = {
           followers: number
           following: number
         }[]
+      }
+      read_member_notification: {
+        Args: { identity_key: string; notification_id: string }
+        Returns: undefined
       }
       read_member_notifications: {
         Args: { identity_key: string }
