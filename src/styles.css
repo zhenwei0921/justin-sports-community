@@ -637,7 +637,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .inbox-message.incoming { align-self:flex-start; background:var(--secondary); color:var(--secondary-foreground); }
 @media(max-width:767px) {
  .inbox-page { padding-top:32px; }
- .inbox-layout { grid-template-columns:minmax(0,1fr); height: min(640px,75dvh); min-height:400px; }
+ .inbox-layout { grid-template-columns:minmax(0,1fr); height: min(640px,calc(100dvh - 270px)); min-height:340px; }
  .inbox-sidebar { border-right:0; }
  .inbox-conversation { display:none; }
  .inbox-layout.has-thread .inbox-sidebar { display:none; }

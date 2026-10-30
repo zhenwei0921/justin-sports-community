@@ -9,7 +9,8 @@
   - [ ] Cloud Arena/Store/merchant content, create club/academy and owner editing.
   - [ ] Verified administrator assignment; three identities; sample ownership and management controls.
   - [ ] Direct/group messages, read counts, notifications and entity-filtered Inbox.
-    - [ ] Current continuation: private direct chats, read receipts, action notifications, identity-filtered Inbox and profile/header entries; verify persistence and participant-only access.
+    - [x] Private direct chats hardened and verified: member → JustIn Sports send/reply, reload persistence, both read receipts, nonparticipant Lin Yu isolation, visitor sign-in gate and mobile back navigation. Message IDs/timestamps are server-issued; unread badges are active-identity scoped and action notifications open the related post/profile. 64 tests passed. This used personal/managed identities on the authorized account, not two independent accounts.
+    - [ ] Remaining messaging: verify two independent accounts, notification action flow, avatars, group chats and owned-entity/community filters.
   - [ ] Club communities, joining/approval, forum/member privacy and delegated administration.
   - [ ] One private continuous Lin Yu AI conversation per user, popup/Inbox synchronization, site links and management enquiries.
   - [ ] AI activity/group recommendations and sorting across discovery pages.
