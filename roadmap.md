@@ -9,7 +9,7 @@
   - [ ] Cloud Arena/Store/merchant content, create club/academy and owner editing.
   - [ ] Verified administrator assignment; three identities; sample ownership and management controls.
   - [ ] Direct/group messages, read counts, notifications and entity-filtered Inbox.
-    - [ ] Current continuation: private direct chats, read receipts, action notifications, identity-filtered Inbox and profile/header entries; verify persistence and participant-only access.
+    - [ ] Current continuation: finish private direct chats, server-issued message timestamps, visible-message read receipts, separate action notifications and identity-filtered Inbox; verify sending, replies, refresh and participant-only access.
   - [ ] Club communities, joining/approval, forum/member privacy and delegated administration.
   - [ ] One private continuous Lin Yu AI conversation per user, popup/Inbox synchronization, site links and management enquiries.
   - [ ] AI activity/group recommendations and sorting across discovery pages.
