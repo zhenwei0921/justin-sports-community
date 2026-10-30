@@ -12,6 +12,7 @@
 ## Application structure
 - Keep account validation browser-safe, account persistence in authenticated server functions, and a single root session provider; private preferences stay separate from public profile fields and managed identities are server-authorized.
 - Keep direct conversations and action notifications behind participant/recipient RLS and authenticated server functions; managed chat identities require verified admin ownership, and read-state writes use authorized database functions to prevent sender spoofing or receipt tampering.
+- Use server-issued direct-message IDs and timestamps, mark only displayed incoming message IDs read, and scope unread counts to the active identity; this prevents forged ordering, premature receipts and cross-identity badge leakage.
 - Keep editable managed display profiles separate from personal accounts; authenticated owner/admin RLS protects edits and identity-scoped avatar paths, while public reads never expose ownership or private preferences.
 - Member media uses a private bucket and public avatar references permit only displayed avatars to receive signed read URLs; never make all member uploads public to bypass workspace privacy settings.
 - Public member profile leaves load only display fields through a public server function; keep private preferences and onboarding data out of public page responses, and retain illustrative profiles separately.
