@@ -9,10 +9,11 @@ import { useLang } from '@/lib/i18n';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
+import { LinYuChatPanel } from '@/components/lin-yu-chat';
 import { incomingUnreadIds } from '@/lib/inbox';
 import { loadInbox, loadMessages, markChatRead, markNotificationRead, markNotificationsRead, openChat, sendMessage } from '@/lib/inbox.functions';
 
-const searchSchema = z.object({thread:z.string().uuid().optional().catch(undefined),tab:z.enum(['messages','notifications']).default('messages').catch('messages')});
+const searchSchema = z.object({thread:z.string().uuid().optional().catch(undefined),tab:z.enum(['messages','notifications','ai']).default('messages').catch('messages')});
 export const Route = createFileRoute('/_authenticated/inbox')({
   validateSearch:searchSchema,
   head:()=>({meta:[{title:'Inbox & Notifications | JustIn Sports'},{name:'description',content:'Your private JustIn Sports member conversations and community notifications.'},{property:'og:title',content:'Inbox & Notifications | JustIn Sports'},{property:'og:description',content:'Member conversations and sports community updates.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary_large_image'}]}),
@@ -47,7 +48,9 @@ function InboxView({identity,name}:{identity:string;name:string}) {
   async function create(e:FormEvent){e.preventDefault();if(busy||!recipient.trim())return;setBusy(true);setError('');try{const id=recipient.trim().replace(/^.*\/members\//,'').split(/[?#/]/)[0];const result=await start({data:{identity,recipient:id}});await refresh();setNewChat(false);setRecipient('');await navigate({to:'/inbox',search:{thread:result.id,tab:'messages'}});}catch(e){setError(e instanceof Error?e.message:'Chat unavailable.');}finally{setBusy(false);}}
   return <section className="site-container section inbox-page">
     <div className="flex flex-wrap items-end justify-between gap-4 mb-6"><div><p className="section-label mb-2">{name}</p><h1 className="section-heading">{txt('INBOX.','收件箱。')}</h1></div><div className="flex gap-2"><Button variant={tab==='messages'?'sport':'outline'} onClick={()=>void navigate({to:'/inbox',search:{tab:'messages',thread}})}><Mail size={18}/>{txt('Messages','消息')}</Button><Button variant={tab==='notifications'?'sport':'outline'} onClick={()=>void navigate({to:'/inbox',search:{tab:'notifications',thread:undefined}})}><Bell size={18}/>{txt('Notifications','通知')}{!!inbox.data?.notifications.filter(n=>!n.read_at).length && <span>{inbox.data.notifications.filter(n=>!n.read_at).length}</span>}</Button></div></div>
+    <div className="mb-4"><Button variant={tab==='ai'?'sport':'outline'} onClick={()=>void navigate({to:'/inbox',search:{tab:'ai',thread:undefined}})}>Lin Yu AI · 林雨</Button></div>
     {(error||inbox.error||messages.error)&&<p role="alert" className="text-destructive mb-4">{error||inbox.error?.message||messages.error?.message}</p>}
+    {tab==='ai'?<div className="flex h-[min(760px,calc(100dvh-290px))] min-h-96 flex-col border border-border"><LinYuChatPanel /></div>:
     {inbox.isPending?<Loader2 aria-label="Loading Inbox" className="animate-spin"/>:tab==='notifications'?<div className="max-w-3xl">
       <div className="flex justify-end mb-4"><Button variant="outline" disabled={busy||!inbox.data?.notifications.some(n=>!n.read_at)} onClick={async()=>{setBusy(true);setError('');try{await clear({data:{identity}});await refresh();}catch(e){setError(e instanceof Error?e.message:'Please try again.');}finally{setBusy(false);}}}><CheckCheck size={18}/>{txt('Mark all read','全部已读')}</Button></div>
       {!inbox.data?.notifications.length&&<p className="text-muted-foreground py-8">{txt('No notifications yet.','暂时没有通知。')}</p>}

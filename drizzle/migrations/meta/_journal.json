@@ -71,6 +71,13 @@
       "when": 1793343425917,
       "tag": "0009_harden_inbox_message_receipts",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1793430247775,
+      "tag": "0010_private_lin_yu_ai_history",
+      "breakpoints": true
     }
   ]
 }

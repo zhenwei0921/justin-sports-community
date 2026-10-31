@@ -15,6 +15,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Header, Footer } from '@/components/sports-site';
 import { LangProvider } from '@/lib/i18n';
 import { AccountProvider } from '@/components/account-provider';
+import { LinYuChatProvider } from '@/components/lin-yu-chat';
 
 function NotFoundComponent() {
   return (
@@ -124,9 +125,11 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <LangProvider>
         <AccountProvider>
+        <LinYuChatProvider>
         <Header />
         <main><Outlet /></main>
         <Footer />
+        </LinYuChatProvider>
         </AccountProvider>
       </LangProvider>
     </QueryClientProvider>

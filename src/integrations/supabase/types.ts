@@ -14,6 +14,83 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_access_state: {
+        Row: {
+          message: string
+          scope: string
+          status: number
+          updated_at: string
+        }
+        Insert: {
+          message: string
+          scope: string
+          status: number
+          updated_at?: string
+        }
+        Update: {
+          message?: string
+          scope?: string
+          status?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      ai_conversations: {
+        Row: {
+          busy_until: string | null
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          busy_until?: string | null
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          busy_until?: string | null
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      ai_messages: {
+        Row: {
+          conversation_id: string
+          created_at: string
+          id: string
+          parts: Json
+          role: string
+          ui_id: string
+        }
+        Insert: {
+          conversation_id: string
+          created_at?: string
+          id?: string
+          parts: Json
+          role: string
+          ui_id: string
+        }
+        Update: {
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          parts?: Json
+          role?: string
+          ui_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "ai_conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       club_registrations: {
         Row: {
           consent: boolean
@@ -480,6 +557,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      acquire_ai_conversation: { Args: { owner: string }; Returns: string }
       can_use_chat_identity: {
         Args: { identity_key: string }
         Returns: boolean
