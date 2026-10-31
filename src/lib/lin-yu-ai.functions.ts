@@ -1,15 +1,14 @@
 import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { enquirySchema } from './lin-yu-ai';
-import type { UIMessage } from 'ai';
 
 export const loadAiHistory = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const conversation = await context.supabase.from('ai_conversations').select('id').eq('user_id', context.userId).maybeSingle();
   if (conversation.error) throw new Error('Your conversation could not be loaded.');
-  if (!conversation.data) return [] as UIMessage[];
+  if (!conversation.data) return [];
   const messages = await context.supabase.from('ai_messages').select('ui_id,role,parts').eq('conversation_id', conversation.data.id).order('created_at');
   if (messages.error) throw new Error('Your conversation could not be loaded.');
-  return (messages.data ?? []).map(m => ({ id: m.ui_id, role: m.role, parts: m.parts })) as UIMessage[];
+  return (messages.data ?? []).map(m => ({ id: m.ui_id, role: m.role, parts: m.parts }));
 });
 
 export const submitTeamEnquiry = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => enquirySchema.parse(input)).handler(async ({ data, context }) => {

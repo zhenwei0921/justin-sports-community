@@ -10,6 +10,8 @@
 <!-- LOVABLE:END -->
 
 ## Application structure
+- Keep Lin Yu AI in a single user-keyed root chat provider and server-authorized cloud history, independent of managed identities; this synchronizes popup/Inbox without sharing private conversations.
+- Use AI Elements with the gateway Responses SDK and authenticated streaming routes; persist terminal access blocks and require explicit team-enquiry submission so AI cannot forge management contact.
 - Keep account validation browser-safe, account persistence in authenticated server functions, and a single root session provider; private preferences stay separate from public profile fields and managed identities are server-authorized.
 - Keep direct conversations and action notifications behind participant/recipient RLS and authenticated server functions; managed chat identities require verified admin ownership, and read-state writes use authorized database functions to prevent sender spoofing or receipt tampering.
 - Use server-issued direct-message IDs and timestamps, mark only displayed incoming message IDs read, and scope unread counts to the active identity; this prevents forged ordering, premature receipts and cross-identity badge leakage.

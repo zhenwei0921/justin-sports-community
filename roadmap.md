@@ -13,6 +13,7 @@
     - [ ] Remaining messaging: verify two independent accounts, notification action flow, avatars, group chats and owned-entity/community filters.
   - [ ] Club communities, joining/approval, forum/member privacy and delegated administration.
   - [ ] One private continuous Lin Yu AI conversation per user, popup/Inbox synchronization, site links and management enquiries.
+    - [ ] Current continuation: implement and verify shared AI chat history, authenticated streaming, site answers and enquiry-to-team notifications.
   - [ ] AI activity/group recommendations and sorting across discovery pages.
   - [ ] Authenticated end-to-end checks, privacy/permission tests and desktop/mobile verification.
 - [x] Add Music beside Album on Lin Yu's community profile with her two featured songs, original covers and 林雨 credits; verify bilingual tabs and mobile layout, linking to Mureka for listening.
