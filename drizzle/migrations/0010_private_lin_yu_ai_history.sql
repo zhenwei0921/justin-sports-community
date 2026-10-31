@@ -1,0 +1,17 @@
+CREATE TABLE public.ai_conversations (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL UNIQUE, created_at timestamptz NOT NULL DEFAULT now(), busy_until timestamptz);
+GRANT SELECT ON public.ai_conversations TO authenticated;
+GRANT ALL ON public.ai_conversations TO service_role;
+ALTER TABLE public.ai_conversations ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Read own AI conversation" ON public.ai_conversations FOR SELECT TO authenticated USING (user_id=auth.uid());
+CREATE TABLE public.ai_messages (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), conversation_id uuid NOT NULL REFERENCES public.ai_conversations(id), ui_id text NOT NULL, role text NOT NULL CHECK(role IN ('user','assistant')), parts jsonb NOT NULL, created_at timestamptz NOT NULL DEFAULT clock_timestamp(), UNIQUE(conversation_id,ui_id));
+GRANT SELECT ON public.ai_messages TO authenticated;
+GRANT ALL ON public.ai_messages TO service_role;
+ALTER TABLE public.ai_messages ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Read own AI messages" ON public.ai_messages FOR SELECT TO authenticated USING (EXISTS(SELECT 1 FROM public.ai_conversations c WHERE c.id=conversation_id AND c.user_id=auth.uid()));
+CREATE INDEX ai_messages_order ON public.ai_messages(conversation_id,created_at);
+CREATE TABLE public.ai_access_state (scope text PRIMARY KEY, status integer NOT NULL, message text NOT NULL, updated_at timestamptz NOT NULL DEFAULT now());
+GRANT ALL ON public.ai_access_state TO service_role;
+ALTER TABLE public.ai_access_state ENABLE ROW LEVEL SECURITY;
+CREATE FUNCTION public.acquire_ai_conversation(owner uuid) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ DECLARE result uuid; BEGIN INSERT INTO public.ai_conversations(user_id,busy_until) VALUES(owner,now()+interval '10 minutes') ON CONFLICT(user_id) DO UPDATE SET busy_until=excluded.busy_until WHERE ai_conversations.busy_until IS NULL OR ai_conversations.busy_until<now() RETURNING id INTO result; RETURN result; END $$;
+REVOKE ALL ON FUNCTION public.acquire_ai_conversation(uuid) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.acquire_ai_conversation(uuid) TO service_role;
