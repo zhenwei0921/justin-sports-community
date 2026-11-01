@@ -57,7 +57,7 @@ Example activities, not verified current events: ${JSON.stringify(arenaEvents.ma
 Other links: Community /community, Store /store, own profile /my-profile, Inbox /inbox, Lin Yu album /lin-yu.`;
     const call = createResponsesCall(request, { baseURL: 'https://ai.gateway.lovable.dev/v1', apiKey: aiKey, model: 'openai/gpt-6-astra' }, await convertToModelMessages(plain), instructions);
     let safeError = 'Lin Yu could not answer. Please try again.';
-    const response = call.result.toUIMessageStreamResponse({ originalMessages: messages, sendReasoning: true,
+    const response = call.result.toUIMessageStreamResponse({ originalMessages: messages, sendReasoning: true, generateMessageId: () => crypto.randomUUID(),
       onError: error => { const candidate = error as { message?: string }; return candidate.message || safeError; },
       onFinish: async ({ responseMessage }) => {
         try {
