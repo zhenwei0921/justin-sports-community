@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { convertToModelMessages, type UIMessage } from 'ai';
 import type { Database, Json } from '@/integrations/supabase/types';
-import { aiTextSchema } from '@/lib/lin-yu-ai';
+import { readAiRequest } from '@/lib/lin-yu-ai';
 import { createResponsesCall } from './responses.server.ts';
 import { withLovableAiGatewayRunIdHeader } from './run-id.ts';
 import { sports, merchants, arenaEvents } from '@/lib/catalog';
@@ -23,14 +23,9 @@ export async function handleLinYu(request: Request) {
   const verified = await client.auth.getUser(auth.slice(7));
   if (verified.error || !verified.data.user) return reply('Please sign in again.', 401);
   const userId = verified.data.user.id;
-  let last: { id: string; role: 'user'; parts: [{ type: 'text'; text: string }] };
+  let last: Awaited<ReturnType<typeof readAiRequest>>;
   try {
-    if (Number(request.headers.get('content-length') ?? 0) > 100000) return reply('Message is too large.', 400);
-    const body = await request.json();
-    const latest = Array.isArray(body.messages) ? body.messages.at(-1) : undefined;
-    if (latest?.role !== 'user' || typeof latest.id !== 'string' || latest.id.length > 200 || !latest.id || !Array.isArray(latest.parts) || latest.parts.some((p: { type: string }) => p.type !== 'text')) return reply('Enter a text message.', 400);
-    const text = aiTextSchema.parse(latest.parts.map((p: { text: string }) => p.text).join(''));
-    last = { id: latest.id, role: 'user', parts: [{ type: 'text', text }] };
+    last = await readAiRequest(request);
   } catch { return reply('Enter a message of up to 2,000 characters.', 400); }
   // Privileged persistence is permitted only after validating the caller above.
   const { supabaseAdmin: admin } = await import('@/integrations/supabase/client.server');
@@ -62,7 +57,7 @@ Example activities, not verified current events: ${JSON.stringify(arenaEvents.ma
 Other links: Community /community, Store /store, own profile /my-profile, Inbox /inbox, Lin Yu album /lin-yu.`;
     const call = createResponsesCall(request, { baseURL: 'https://ai.gateway.lovable.dev/v1', apiKey: aiKey, model: 'openai/gpt-6-astra' }, await convertToModelMessages(plain), instructions);
     let safeError = 'Lin Yu could not answer. Please try again.';
-    const response = call.result.toUIMessageStreamResponse({ originalMessages: messages, sendReasoning: true,
+    const response = call.result.toUIMessageStreamResponse({ originalMessages: messages, sendReasoning: true, generateMessageId: () => crypto.randomUUID(),
       onError: error => { const candidate = error as { message?: string }; return candidate.message || safeError; },
       onFinish: async ({ responseMessage }) => {
         try {

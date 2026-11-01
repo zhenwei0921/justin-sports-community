@@ -24,6 +24,7 @@ import { Route as RunningRouteImport } from './routes/running'
 import { Route as StoreRouteImport } from './routes/store'
 import { Route as TaekwondoRouteImport } from './routes/taekwondo'
 import { Route as AuthenticatedInboxRouteImport } from './routes/_authenticated/inbox'
+import { Route as AuthenticatedLinYuChatRouteImport } from './routes/_authenticated/lin-yu-chat'
 import { Route as AuthenticatedMyProfileRouteImport } from './routes/_authenticated/my-profile'
 import { Route as CommunityVideosRouteImport } from './routes/community_.videos'
 import { Route as MembersIdRouteImport } from './routes/members.$id'
@@ -109,6 +110,11 @@ const AuthenticatedInboxRoute = AuthenticatedInboxRouteImport.update({
   path: '/inbox',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedLinYuChatRoute = AuthenticatedLinYuChatRouteImport.update({
+  id: '/lin-yu-chat',
+  path: '/lin-yu-chat',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedMyProfileRoute = AuthenticatedMyProfileRouteImport.update({
   id: '/my-profile',
   path: '/my-profile',
@@ -175,6 +181,7 @@ export interface FileRoutesByFullPath {
   '/store': typeof StoreRoute
   '/taekwondo': typeof TaekwondoRouteWithChildren
   '/inbox': typeof AuthenticatedInboxRoute
+  '/lin-yu-chat': typeof AuthenticatedLinYuChatRoute
   '/my-profile': typeof AuthenticatedMyProfileRoute
   '/community/videos': typeof CommunityVideosRoute
   '/members/$id': typeof MembersIdRoute
@@ -200,6 +207,7 @@ export interface FileRoutesByTo {
   '/running': typeof RunningRoute
   '/store': typeof StoreRoute
   '/inbox': typeof AuthenticatedInboxRoute
+  '/lin-yu-chat': typeof AuthenticatedLinYuChatRoute
   '/my-profile': typeof AuthenticatedMyProfileRoute
   '/community/videos': typeof CommunityVideosRoute
   '/members/$id': typeof MembersIdRoute
@@ -228,6 +236,7 @@ export interface FileRoutesById {
   '/store': typeof StoreRoute
   '/taekwondo': typeof TaekwondoRouteWithChildren
   '/_authenticated/inbox': typeof AuthenticatedInboxRoute
+  '/_authenticated/lin-yu-chat': typeof AuthenticatedLinYuChatRoute
   '/_authenticated/my-profile': typeof AuthenticatedMyProfileRoute
   '/community_/videos': typeof CommunityVideosRoute
   '/members/$id': typeof MembersIdRoute
@@ -256,6 +265,7 @@ export interface FileRouteTypes {
     | '/store'
     | '/taekwondo'
     | '/inbox'
+    | '/lin-yu-chat'
     | '/my-profile'
     | '/community/videos'
     | '/members/$id'
@@ -281,6 +291,7 @@ export interface FileRouteTypes {
     | '/running'
     | '/store'
     | '/inbox'
+    | '/lin-yu-chat'
     | '/my-profile'
     | '/community/videos'
     | '/members/$id'
@@ -308,6 +319,7 @@ export interface FileRouteTypes {
     | '/store'
     | '/taekwondo'
     | '/_authenticated/inbox'
+    | '/_authenticated/lin-yu-chat'
     | '/_authenticated/my-profile'
     | '/community_/videos'
     | '/members/$id'
@@ -451,6 +463,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedInboxRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/lin-yu-chat': {
+      id: '/_authenticated/lin-yu-chat'
+      path: '/lin-yu-chat'
+      fullPath: '/lin-yu-chat'
+      preLoaderRoute: typeof AuthenticatedLinYuChatRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/my-profile': {
       id: '/_authenticated/my-profile'
       path: '/my-profile'
@@ -526,11 +545,13 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedInboxRoute: typeof AuthenticatedInboxRoute
+  AuthenticatedLinYuChatRoute: typeof AuthenticatedLinYuChatRoute
   AuthenticatedMyProfileRoute: typeof AuthenticatedMyProfileRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedInboxRoute: AuthenticatedInboxRoute,
+  AuthenticatedLinYuChatRoute: AuthenticatedLinYuChatRoute,
   AuthenticatedMyProfileRoute: AuthenticatedMyProfileRoute,
 }
 

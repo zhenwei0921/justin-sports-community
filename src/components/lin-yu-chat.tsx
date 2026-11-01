@@ -17,7 +17,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useLang } from '@/lib/i18n';
 import avatar from '@/assets/lin-yu-home-1.jpg';
 
-type ChatState = ReturnType<typeof useChat>;
+type ChatState = ReturnType<typeof useChat> & { historyReady: boolean };
 const Context = createContext<ChatState | null>(null);
 export function LinYuChatProvider({ children }: { children: ReactNode }) {
   const { user } = useAccount();
@@ -31,9 +31,10 @@ function SignedInChat({ userId, children }: { userId: string; children: ReactNod
     return { Authorization: `Bearer ${data.session?.access_token ?? ''}` };
   } }), []);
   const chat = useChat({ id: userId, transport });
-  const loaded = useRef(false);
-  useEffect(() => { if (history.data && !loaded.current) { chat.setMessages(history.data as UIMessage[]); loaded.current = true; } }, [history.data, chat.setMessages]);
-  return <Context.Provider value={chat}>{children}<FloatingChat />{history.error && <p role="alert" className="fixed bottom-24 right-6 z-50 bg-background text-destructive p-3 border border-border">{history.error.message}</p>}</Context.Provider>;
+  const [historyReady, setHistoryReady] = useState(false);
+  useEffect(() => { if (history.data && !historyReady) { chat.setMessages(history.data as UIMessage[]); setHistoryReady(true); } }, [history.data, historyReady, chat.setMessages]);
+  useEffect(() => () => { void chat.stop(); }, [chat.stop]);
+  return <Context.Provider value={{ ...chat, historyReady }}>{children}<FloatingChat />{history.error && <p role="alert" className="fixed bottom-24 right-6 z-50 bg-background text-destructive p-3 border border-border">{history.error.message}</p>}</Context.Provider>;
 }
 export function LinYuChatPanel() {
   const chat = useContext(Context);
@@ -45,12 +46,12 @@ export function LinYuChatPanel() {
   const generating = chat?.status === 'submitted' || chat?.status === 'streaming';
   useEffect(() => { if (!generating) field.current?.focus(); }, [generating]);
   const lastQuestion = [...(chat?.messages ?? [])].reverse().find(m => m.role === 'user')?.parts.filter(p => p.type === 'text').map(p => p.text).join('') ?? '';
-  async function submit() {
-    if (!requireAccount() || !chat || generating) return;
-    const result = aiTextSchema.safeParse(text);
+  async function submit(input: string) {
+    if (!requireAccount() || !chat?.historyReady || generating) return;
+    const result = aiTextSchema.safeParse(input);
     if (!result.success) { setError(zh ? '请输入最多 2,000 字的消息。' : 'Enter a message of up to 2,000 characters.'); return; }
     setError(''); chat.clearError(); setText(''); field.current?.focus();
-    await chat.sendMessage({ text: result.data });
+    try { await chat.sendMessage({ text: result.data }); } catch (e) { setError(e instanceof Error ? e.message : 'Message not sent.'); }
   }
   return <div className="lin-yu-chat flex min-h-0 flex-1 flex-col">
     <div className="flex items-center gap-3 border-b border-border p-4"><img src={avatar} alt="Lin Yu" className="h-10 w-10 rounded-full object-cover"/><div><h2 className="font-semibold">Lin Yu AI · 林雨</h2><p className="text-xs text-muted-foreground">{zh ? 'JustIn Sports 社群助手' : 'JustIn Sports community assistant'}</p></div></div>
@@ -61,7 +62,7 @@ export function LinYuChatPanel() {
     </ConversationContent><ConversationScrollButton /></Conversation>
     {(error || chat?.error) && <p role="alert" className="text-destructive px-4 py-2 text-sm break-words">{error || chat?.error?.message}</p>}
     {isTeamQuestion(lastQuestion) && <div className="px-4 py-2"><Button variant="outline" disabled={busy} onClick={async () => { setBusy(true); setError(''); try { const result = await enquiry({ data: { text: lastQuestion } }); await navigate({ to: '/inbox', search: { tab: 'messages', thread: result.threadId } }); } catch (e) { setError(e instanceof Error ? e.message : 'Enquiry not sent.'); } finally { setBusy(false); } }}>{busy ? <Loader2 className="animate-spin"/> : <Send size={16}/>} {zh ? '发送询问给团队' : 'Send enquiry to team'}</Button></div>}
-    {!user ? <Button className="m-4" variant="sport" onClick={requireAccount}>{zh ? '登录与林雨聊天' : 'Sign in to chat'}</Button> : <div className="p-4 border-t border-border"><PromptInput onSubmit={() => void submit()}><PromptInputTextarea ref={field} aria-label={zh ? '给林雨的消息' : 'Message Lin Yu'} value={text} onChange={e => setText(e.target.value)} maxLength={2000} placeholder={zh ? '问林雨…' : 'Ask Lin Yu…'} autoFocus/><PromptInputFooter className="justify-end"><PromptInputSubmit status={chat?.status ?? 'ready'} onStop={() => void chat?.stop()} disabled={!generating && !text.trim()} /></PromptInputFooter></PromptInput></div>}
+    {!user ? <Button className="m-4" variant="sport" onClick={requireAccount}>{zh ? '登录与林雨聊天' : 'Sign in to chat'}</Button> : <div className="p-4 border-t border-border"><PromptInput onSubmit={({text: input}) => submit(input)}><PromptInputTextarea ref={field} aria-label={zh ? '给林雨的消息' : 'Message Lin Yu'} value={text} onChange={e => setText(e.target.value)} maxLength={2000} disabled={!chat?.historyReady} placeholder={zh ? '问林雨…' : 'Ask Lin Yu…'} autoFocus/><PromptInputFooter className="justify-end"><PromptInputSubmit status={chat?.status ?? 'ready'} onStop={() => void chat?.stop()} disabled={!generating && (!chat?.historyReady || !text.trim())} /></PromptInputFooter></PromptInput></div>}
   </div>;
 }
 function FloatingChat() {
