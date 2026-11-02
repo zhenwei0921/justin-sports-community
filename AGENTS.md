@@ -34,3 +34,4 @@
 - Share social post cards and device follow state across Community and member profiles; merchant authors must resolve to merchant profiles and commerce tags to the existing checkout details.
 - Use un-nested member About and Community video routes so the existing content parents cannot hide albums or video viewing.
 - Keep member Feed, Event, Clubs and Entertainment views within the profile, with About/Album on its separate leaf and Music scoped to its artist; this preserves the phased profile navigation without pretending messages are available.
+- AI activity recommendations run in an authenticated server function that reads the member's own saved preferences and keeps only real catalogue event IDs; this stops the model inventing activities.

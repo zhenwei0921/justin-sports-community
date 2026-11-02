@@ -15,7 +15,7 @@
   - [ ] One private continuous Lin Yu AI conversation per user, popup/Inbox synchronization, site links and management enquiries.
     - [x] Restore Inbox preview and verify Lin Yu AI live site answers, follow-up context, explicit team enquiry delivery and notification creation, popup/page history synchronization, reload restoration and mobile layout. Fixed assistant message IDs so later replies persist; 71 tests passed.
     - [ ] AI remaining: fenced conversation leases, explicit authorized access-block recovery, failed-turn state, independent-account privacy verification and cross-device refresh synchronization. One earlier failed reply was not saved before the message-ID fix.
-  - [ ] AI activity/group recommendations and sorting across discovery pages.
+  - [x] AI activity recommendations on My Profile (from saved sports, levels, location, availability; only real catalogue events, rule-based fallback). Group recommendations and discovery-page sorting remain.
   - [ ] Authenticated end-to-end checks, privacy/permission tests and desktop/mobile verification.
 - [x] Add Music beside Album on Lin Yu's community profile with her two featured songs, original covers and 林雨 credits; verify bilingual tabs and mobile layout, linking to Mureka for listening.
 - [ ] Direct in-site playback of Lin Yu's songs awaits uploaded MP3/audio files; Mureka share pages do not expose stable public audio or an official embed.
