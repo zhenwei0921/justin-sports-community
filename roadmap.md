@@ -33,7 +33,11 @@
 - [x] Continue adding point-specific photos to each club's community activities and all four Taekwondo programmes.
 - [x] Include male athletes alongside predominantly Chinese or white female athletes, including challenging movements.
 - [x] Include children and male/female coaches in Taekwondo programme photos.
-- [ ] Replace device-only membership with authenticated Phase 4 accounts as requested.
+- [x] Replace device-only membership with authenticated Phase 4 accounts as requested.
+- [x] Club join/leave and members-only group chat on club pages.
+- [ ] Club approvals and admin tools.
+- [ ] Show AI recommendations on discovery pages.
+- [ ] Two-account end-to-end check.
 - [x] Replace the academy name in the Taekwondo scrolling banner with the five tenets.
 - [x] Add a Taekwondo five tenets page with each tenet's meaning.
 - [x] Verify the updated photos on every sports page.
