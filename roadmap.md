@@ -36,7 +36,7 @@
 - [x] Replace device-only membership with authenticated Phase 4 accounts as requested.
 - [x] Club join/leave and members-only group chat on club pages.
 - [ ] Club approvals and admin tools.
-- [ ] Show AI recommendations on discovery pages.
+- [x] Show AI recommendations on discovery pages (Arena, signed-in).
 - [ ] Two-account end-to-end check.
 - [x] Replace the academy name in the Taekwondo scrolling banner with the five tenets.
 - [x] Add a Taekwondo five tenets page with each tenet's meaning.
