@@ -646,3 +646,10 @@ button, a { -webkit-tap-highlight-color: transparent; }
  .inbox-message { max-width:90%; }
  .inbox-page h1 { font-size:40px; }
 }
+
+.club-chat { display: grid; gap: 0.75rem; min-width: 0; }
+.club-chat-meta { display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: var(--muted-foreground); }
+.club-chat-leave { text-decoration: underline; color: inherit; }
+.club-chat-list { display: flex; flex-direction: column; gap: 0.5rem; max-height: 50vh; overflow-y: auto; padding-right: 0.25rem; }
+.club-chat-form { display: flex; gap: 0.5rem; }
+.club-chat-form input { flex: 1; min-width: 0; border: 1px solid var(--border); background: var(--background); color: var(--foreground); border-radius: 0.5rem; padding: 0.5rem 0.75rem; }
