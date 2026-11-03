@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/compone
 import { useSocial, useFollowCounts } from '@/lib/social';
 import { useAccount } from '@/components/account-provider';
 import { QuickCheckout, OfferCard } from '@/components/quick-checkout';
+import { ClubChat } from '@/components/club-chat';
 export const Route = createFileRoute('/merchants/$id')({
   beforeLoad: ({ params }) => { if (!findMerchant(params.id)) throw notFound(); },
   head: ({ params }) => ({ meta: [
@@ -51,6 +52,6 @@ function MerchantProfile({ id }: { id: string }) {
       <div className="program-grid merchant-offers">{active === 'Events' ? events.map(e => <OfferCard key={e.id} offer={eventOffer(e)} onSelect={setOffer} />) : offers.filter(x => active === 'Products' ? x.kind === 'product' : x.kind !== 'product').map(x => <OfferCard key={x.id} offer={x} onSelect={setOffer} />)}</div>
     </>}
     <QuickCheckout offer={offer} onClose={() => setOffer(null)} />
-    <Dialog open={chat} onOpenChange={setChat}><DialogContent className="phase-dialog"><DialogTitle>{t('Group chat')}</DialogTitle><DialogDescription>{t('Group chat opens in Phase 4.')}</DialogDescription><Button onClick={() => setChat(false)}>{t('Done')}</Button></DialogContent></Dialog>
+    <Dialog open={chat} onOpenChange={setChat}><DialogContent className="phase-dialog"><DialogTitle>{t('Group chat')}</DialogTitle><DialogDescription>{m.name}</DialogDescription>{chat && <ClubChat clubId={id} />}</DialogContent></Dialog>
   </section>;
 }

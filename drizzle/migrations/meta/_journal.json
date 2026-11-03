@@ -78,6 +78,13 @@
       "when": 1793430247775,
       "tag": "0010_private_lin_yu_ai_history",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1793703671451,
+      "tag": "0011_club_group_chat",
+      "breakpoints": true
     }
   ]
 }

@@ -64,7 +64,7 @@ export { regions };
 const words: Record<string, string> = {
   'Programme': '项目', 'Minus': '减少', 'Plus': '增加',
   'Follow': '关注', 'Following': '已关注', 'Followers': '粉丝', 'Group chat': '社群聊天室',
-  'Group chat opens in Phase 4.': '社群聊天室将在第四阶段开放。', 'Events': '活动', 'Products': '商品', 'Programmes': '项目', 'About': '关于',
+  'Group chat opens in Phase 4.': '社群聊天室将在第四阶段开放。', 'Join this club to read and post in its group chat.': '加入此俱乐部即可查看并参与社群聊天。', 'Join club': '加入俱乐部', 'Leave club': '退出俱乐部', 'members': '位成员', 'No messages yet. Say hello!': '还没有消息，打个招呼吧！', 'Write to the club…': '写给俱乐部成员…', 'Send': '发送', 'Message': '消息', 'Loading…': '加载中…', 'Events': '活动', 'Products': '商品', 'Programmes': '项目', 'About': '关于',
   'View details': '查看详情', 'Buy now': '立即购买', 'Annual membership': '年度会员', 'Club training shirt': '俱乐部训练上衣',
   'VIP badge in the club group, member sessions and community perks.': '社群专属 VIP 徽章、会员聚会及会员福利。',
   'Club training shirt. Size and availability confirmed before purchase.': '俱乐部训练上衣，购买前需确认尺码和库存。',

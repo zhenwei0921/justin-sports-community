@@ -35,3 +35,4 @@
 - Use un-nested member About and Community video routes so the existing content parents cannot hide albums or video viewing.
 - Keep member Feed, Event, Clubs and Entertainment views within the profile, with About/Album on its separate leaf and Music scoped to its artist; this preserves the phased profile navigation without pretending messages are available.
 - AI activity recommendations run in an authenticated server function that reads the member's own saved preferences and keeps only real catalogue event IDs; this stops the model inventing activities.
+- Club group chat is members-only via RLS (is_club_member) with server-set message IDs/timestamps; club IDs are validated against the shared catalogue so chats cannot attach to unknown clubs.
