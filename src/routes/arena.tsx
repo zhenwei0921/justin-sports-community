@@ -7,6 +7,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { QuickCheckout } from '@/components/quick-checkout';
 import { HostEvent } from '@/components/host-event';
+import { ActivityRecommendations } from '@/components/activity-recommendations';
+import { useAccount } from '@/components/account-provider';
+import { useLang } from '@/lib/i18n';
 import { filterArena, eventOffer, useArenaEvents, usePhaseTwoText, type Offer } from '@/lib/phase-two';
 const tabs = ['club', 'academy', 'activity', 'tournament', 'class', 'programme'] as const;
 type Tab = typeof tabs[number];
@@ -28,11 +31,14 @@ function Arena() {
   const [region, setRegion] = useState('');
   const [query, setQuery] = useState('');
   const [offer, setOffer] = useState<Offer | null>(null);
+  const { user } = useAccount();
+  const { lang } = useLang();
   const tab = Route.useSearch().tab ?? 'club';
   const list = tab === 'club' || tab === 'academy' ? null : filterArena(events.filter(e => e.kind === tab), sport, region, query);
   const merchantList = filterArena(merchants.filter(m => m.kind === tab), sport, region, query);
   return <section className="section site-container">
     <div className="section-head"><h1 className="section-heading">{t('THE')} <em>{t('ARENA.')}</em></h1><HostEvent onSave={addDraft} /></div>
+    {user && <ActivityRecommendations zh={lang === 'zh'} />}
     <div className="arena-map"><MapPin /> {t('Map of nearby clubs and events — coming soon')}</div>
     <div className="arena-filters"><label><Search size={16} /><Input aria-label={t('Search Arena')} placeholder={t('Search Arena')} value={query} onChange={e => setQuery(e.target.value)} /></label><label><span>{t('Sport')}</span><select value={sport} onChange={e => setSport(e.target.value)} aria-label={t('Sport')}><option value="">{t('All sports')}</option>{sports.map(s => <option key={s.id} value={s.id}>{t(s.name)}</option>)}</select></label><label><span>{t('Region')}</span><select value={region} onChange={e => setRegion(e.target.value)} aria-label={t('Region')}><option value="">{t('All regions')}</option>{regions.map(r => <option key={r} value={r}>{t(r)}</option>)}</select></label></div>
     <nav className="profile-tabs arena-tabs">{tabs.map(x => <Link key={x} to="/arena" search={{ tab: x }} className={x === tab ? 'is-active' : ''}>{t(x.charAt(0).toUpperCase() + x.slice(1))}</Link>)}</nav>
