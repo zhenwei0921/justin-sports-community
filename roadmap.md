@@ -35,7 +35,7 @@
 - [x] Include children and male/female coaches in Taekwondo programme photos.
 - [x] Replace device-only membership with authenticated Phase 4 accounts as requested.
 - [x] Club join/leave and members-only group chat on club pages.
-- [ ] Club approvals and admin tools.
+- [x] Club approvals: Our Community with Group chat / Members / Manage (approval toggle, approve/decline)
 - [x] Show AI recommendations on discovery pages (Arena, signed-in).
 - [ ] Two-account end-to-end check.
 - [x] Replace the academy name in the Taekwondo scrolling banner with the five tenets.
