@@ -1,22 +1,35 @@
 import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { clubIdSchema, clubMessageSchema, joinSchema } from '@/lib/club-chat';
+import { clubIdSchema, clubMessageSchema, clubSettingsSchema, joinSchema, reviewMemberSchema } from '@/lib/club-chat';
+
+type Msg = { id: string; name: string; mine: boolean; content: string; createdAt: string };
+type Person = { id: string; name: string; status: 'approved' | 'pending' };
 
 export const loadClubChat = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => clubIdSchema.parse(i)).handler(async ({ data, context }) => {
   const db = context.supabase;
-  const mine = await db.from('club_members').select('user_id').eq('club_id', data.clubId).eq('user_id', context.userId).maybeSingle();
-  if (mine.error) throw new Error('Club could not be loaded.');
-  if (!mine.data) return { joined: false, members: 0, messages: [] as { id: string; name: string; mine: boolean; content: string; createdAt: string }[] };
-  const [members, msgs] = await Promise.all([
-    db.from('club_members').select('user_id', { count: 'exact', head: true }).eq('club_id', data.clubId),
-    db.from('club_messages').select('id,user_id,content,created_at').eq('club_id', data.clubId).order('created_at', { ascending: false }).limit(100),
+  const [mine, settings, role] = await Promise.all([
+    db.from('club_members').select('status').eq('club_id', data.clubId).eq('user_id', context.userId).maybeSingle(),
+    db.from('club_settings').select('join_mode,members_public').eq('club_id', data.clubId).maybeSingle(),
+    db.rpc('has_role', { _user_id: context.userId, _role: 'admin' }),
   ]);
-  if (members.error || msgs.error) throw new Error('Group chat could not be loaded.');
-  const ids = [...new Set((msgs.data ?? []).map(m => m.user_id))];
+  if (mine.error || settings.error) throw new Error('Club could not be loaded.');
+  const manager = role.data === true;
+  const joinMode = (settings.data?.join_mode ?? 'open') as 'open' | 'approval';
+  const membersPublic = settings.data?.members_public ?? true;
+  const status = (mine.data?.status ?? null) as 'approved' | 'pending' | null;
+  const base = { status, manager, joinMode, membersPublic, members: 0, messages: [] as Msg[], people: [] as Person[] };
+  if (status !== 'approved' && !manager) return base;
+  const [rows, msgs] = await Promise.all([
+    db.from('club_members').select('user_id,status').eq('club_id', data.clubId).limit(500),
+    status === 'approved' ? db.from('club_messages').select('id,user_id,content,created_at').eq('club_id', data.clubId).order('created_at', { ascending: false }).limit(100) : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (rows.error || msgs.error) throw new Error('Group chat could not be loaded.');
+  const ids = [...new Set([...(rows.data ?? []).map(r => r.user_id), ...(msgs.data ?? []).map(m => m.user_id)])];
   const profiles = ids.length ? await db.from('profiles').select('id,name').in('id', ids) : { data: [], error: null };
   if (profiles.error) throw new Error('Member names could not be loaded.');
   const names = new Map((profiles.data ?? []).map(p => [p.id, p.name]));
-  return { joined: true, members: members.count ?? 0, messages: (msgs.data ?? []).reverse().map(m => ({ id: m.id, name: names.get(m.user_id) ?? 'Member', mine: m.user_id === context.userId, content: m.content, createdAt: m.created_at })) };
+  const people = (rows.data ?? []).filter(r => manager || r.status === 'approved').map(r => ({ id: r.user_id, name: names.get(r.user_id) || 'Member', status: r.status as Person['status'] }));
+  return { ...base, members: people.filter(p => p.status === 'approved').length, people, messages: (msgs.data ?? []).reverse().map(m => ({ id: m.id, name: names.get(m.user_id) || 'Member', mine: m.user_id === context.userId, content: m.content, createdAt: m.created_at })) };
 });
 
 export const setClubMembership = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => joinSchema.parse(i)).handler(async ({ data, context }) => {
@@ -31,5 +44,20 @@ export const setClubMembership = createServerFn({ method: 'POST' }).middleware([
 export const sendClubMessage = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => clubMessageSchema.parse(i)).handler(async ({ data, context }) => {
   const r = await context.supabase.from('club_messages').insert({ club_id: data.clubId, user_id: context.userId, content: data.content });
   if (r.error) throw new Error('Join the club to post in its group chat.');
+  return { ok: true };
+});
+
+export const saveClubSettings = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => clubSettingsSchema.parse(i)).handler(async ({ data, context }) => {
+  const r = await context.supabase.from('club_settings').upsert({ club_id: data.clubId, join_mode: data.joinMode, members_public: data.membersPublic, updated_at: new Date().toISOString() });
+  if (r.error) throw new Error('Only club managers can change these settings.');
+  return { ok: true };
+});
+
+export const reviewClubMember = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => reviewMemberSchema.parse(i)).handler(async ({ data, context }) => {
+  const q = context.supabase.from('club_members');
+  const r = data.approve
+    ? await q.update({ status: 'approved' }).eq('club_id', data.clubId).eq('user_id', data.userId).select('user_id')
+    : await q.delete().eq('club_id', data.clubId).eq('user_id', data.userId).select('user_id');
+  if (r.error || !r.data?.length) throw new Error('Only club managers can review members.');
   return { ok: true };
 });

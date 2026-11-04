@@ -1,32 +1,48 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { Send, Users } from 'lucide-react';
+import { Check, Clock, Send, Users, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { loadClubChat, sendClubMessage, setClubMembership } from '@/lib/club-chat.functions';
-import { usePhaseTwoText } from '@/lib/phase-two';
+import { Switch } from '@/components/ui/switch';
+import { loadClubChat, reviewClubMember, saveClubSettings, sendClubMessage, setClubMembership } from '@/lib/club-chat.functions';
+import { useLang } from '@/lib/i18n';
 
 export function ClubChat({ clubId }: { clubId: string }) {
-  const t = usePhaseTwoText();
+  const { lang } = useLang();
+  const t = (en: string, zh: string) => lang === 'zh' ? zh : en;
   const qc = useQueryClient();
-  const load = useServerFn(loadClubChat), send = useServerFn(sendClubMessage), member = useServerFn(setClubMembership);
+  const load = useServerFn(loadClubChat), send = useServerFn(sendClubMessage), member = useServerFn(setClubMembership), settings = useServerFn(saveClubSettings), review = useServerFn(reviewClubMember);
   const key = ['club-chat', clubId];
   const chat = useQuery({ queryKey: key, queryFn: () => load({ data: { clubId } }), refetchInterval: 8000 });
   const [text, setText] = useState('');
+  const [tab, setTab] = useState<'chat' | 'members' | 'manage'>('chat');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  async function run(fn: () => Promise<unknown>) { setBusy(true); setError(''); try { await fn(); await qc.invalidateQueries({ queryKey: key }); } catch (e) { setError(e instanceof Error ? e.message : 'Please try again.'); } finally { setBusy(false); } }
-  if (chat.isLoading) return <p>{t('Loading…')}</p>;
+  async function run(fn: () => Promise<unknown>) { setBusy(true); setError(''); try { await fn(); await qc.invalidateQueries({ queryKey: key }); } catch (e) { setError(e instanceof Error ? e.message : t('Please try again.', '请重试。')); } finally { setBusy(false); } }
+  if (chat.isLoading) return <p>{t('Loading…', '加载中…')}</p>;
   if (chat.error) return <p role="alert">{chat.error.message}</p>;
   const d = chat.data!;
-  if (!d.joined) return <div className="club-chat"><p>{t('Join this club to read and post in its group chat.')}</p><Button disabled={busy} onClick={() => run(() => member({ data: { clubId, join: true } }))}><Users />{t('Join club')}</Button>{error && <p role="alert">{error}</p>}</div>;
+  const err = error && <p role="alert" className="text-destructive">{error}</p>;
+  if (d.status === 'pending' && !d.manager) return <div className="club-chat"><p><Clock size={15} className="inline" /> {t('Your request is waiting for a club manager to approve it.', '你的入会申请正在等待管理员审核。')}</p><Button variant="outline" disabled={busy} onClick={() => run(() => member({ data: { clubId, join: false } }))}>{t('Cancel request', '取消申请')}</Button>{err}</div>;
+  if (!d.status && !d.manager) return <div className="club-chat"><p>{d.joinMode === 'approval' ? t('This club approves new members. Send a request to join.', '此社团需审核入会，请提交申请。') : t('Join this club to read and post in its group chat.', '加入社团即可查看并参与群聊。')}</p><Button disabled={busy} onClick={() => run(() => member({ data: { clubId, join: true } }))}><Users />{d.joinMode === 'approval' ? t('Request to join', '申请加入') : t('Join our club', '加入社团')}</Button>{err}</div>;
+  const pending = d.people.filter(p => p.status === 'pending');
   return <div className="club-chat">
-    <p className="club-chat-meta"><Users size={15} /> {d.members} {t('members')} · <button type="button" className="club-chat-leave" disabled={busy} onClick={() => run(() => member({ data: { clubId, join: false } }))}>{t('Leave club')}</button></p>
-    <div className="club-chat-list" aria-live="polite">{d.messages.length ? d.messages.map(m => <div key={m.id} className={`inbox-message ${m.mine ? 'outgoing' : 'incoming'}`}>{!m.mine && <strong>{m.name}</strong>}<p>{m.content}</p><small>{new Date(m.createdAt).toLocaleString()}</small></div>) : <p>{t('No messages yet. Say hello!')}</p>}</div>
-    <form className="club-chat-form" onSubmit={e => { e.preventDefault(); const c = text.trim(); if (!c) return; run(async () => { await send({ data: { clubId, content: c } }); setText(''); }); }}>
-      <input aria-label={t('Message')} value={text} maxLength={2000} onChange={e => setText(e.target.value)} placeholder={t('Write to the club…')} />
-      <Button type="submit" disabled={busy || !text.trim()} aria-label={t('Send')}><Send /></Button>
-    </form>
-    {error && <p role="alert">{error}</p>}
+    <div className="flex flex-wrap gap-2" role="tablist">
+      {(['chat', 'members', ...(d.manager ? ['manage'] as const : [])] as const).map(k => <Button key={k} size="sm" role="tab" aria-selected={tab === k} variant={tab === k ? 'default' : 'outline'} onClick={() => setTab(k)}>{k === 'chat' ? t('Group chat', '群聊') : k === 'members' ? `${t('Members', '成员')} (${d.members})` : `${t('Manage', '管理')}${pending.length ? ` · ${pending.length}` : ''}`}</Button>)}
+    </div>
+    {tab === 'chat' && (d.status === 'approved' ? <>
+      <p className="club-chat-meta"><Users size={15} /> {d.members} {t('members', '位成员')} · <button type="button" className="club-chat-leave" disabled={busy} onClick={() => run(() => member({ data: { clubId, join: false } }))}>{t('Leave club', '退出社团')}</button></p>
+      <div className="club-chat-list" aria-live="polite">{d.messages.length ? d.messages.map(m => <div key={m.id} className={`inbox-message ${m.mine ? 'outgoing' : 'incoming'}`}>{!m.mine && <strong>{m.name}</strong>}<p>{m.content}</p><small>{new Date(m.createdAt).toLocaleString()}</small></div>) : <p>{t('No messages yet. Say hello!', '还没有消息，打个招呼吧！')}</p>}</div>
+      <form className="club-chat-form" onSubmit={e => { e.preventDefault(); const c = text.trim(); if (!c) return; run(async () => { await send({ data: { clubId, content: c } }); setText(''); }); }}>
+        <input aria-label={t('Message', '消息')} value={text} maxLength={2000} onChange={e => setText(e.target.value)} placeholder={t('Write to the club…', '写给社团…')} />
+        <Button type="submit" disabled={busy || !text.trim()} aria-label={t('Send', '发送')}><Send /></Button>
+      </form>
+    </> : <div><p>{t('Join as a member to use the group chat.', '成为成员后即可使用群聊。')}</p><Button disabled={busy} onClick={() => run(() => member({ data: { clubId, join: true } }))}><Users />{t('Join our club', '加入社团')}</Button></div>)}
+    {tab === 'members' && <ul className="grid gap-2">{d.people.filter(p => p.status === 'approved').map(p => <li key={p.id} className="flex items-center gap-2"><Users size={14} />{p.name}</li>)}{!d.members && <li>{t('No members yet.', '暂无成员。')}</li>}</ul>}
+    {tab === 'manage' && d.manager && <div className="grid gap-4">
+      <label className="flex items-center justify-between gap-3">{t('Approve new members before they join', '新成员需管理员审核')}<Switch checked={d.joinMode === 'approval'} disabled={busy} onCheckedChange={v => run(() => settings({ data: { clubId, joinMode: v ? 'approval' : 'open', membersPublic: d.membersPublic } }))} /></label>
+      <div><h3 className="font-display text-xl">{t('Waiting for approval', '待审核')}</h3>{pending.length ? <ul className="grid gap-2 mt-2">{pending.map(p => <li key={p.id} className="flex items-center justify-between gap-2"><span>{p.name}</span><span className="flex gap-1"><Button size="sm" disabled={busy} onClick={() => run(() => review({ data: { clubId, userId: p.id, approve: true } }))}><Check />{t('Approve', '通过')}</Button><Button size="sm" variant="outline" disabled={busy} onClick={() => run(() => review({ data: { clubId, userId: p.id, approve: false } }))}><X />{t('Decline', '拒绝')}</Button></span></li>)}</ul> : <p className="text-muted-foreground">{t('No requests right now.', '暂无申请。')}</p>}</div>
+    </div>}
+    {err}
   </div>;
 }
