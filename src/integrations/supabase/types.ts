@@ -95,16 +95,19 @@ export type Database = {
         Row: {
           club_id: string
           joined_at: string
+          status: string
           user_id: string
         }
         Insert: {
           club_id: string
           joined_at?: string
+          status?: string
           user_id: string
         }
         Update: {
           club_id?: string
           joined_at?: string
+          status?: string
           user_id?: string
         }
         Relationships: [
@@ -185,6 +188,27 @@ export type Database = {
           phone?: string
           programme?: string | null
           sport?: string
+        }
+        Relationships: []
+      }
+      club_settings: {
+        Row: {
+          club_id: string
+          join_mode: string
+          members_public: boolean
+          updated_at: string
+        }
+        Insert: {
+          club_id: string
+          join_mode?: string
+          members_public?: boolean
+          updated_at?: string
+        }
+        Update: {
+          club_id?: string
+          join_mode?: string
+          members_public?: boolean
+          updated_at?: string
         }
         Relationships: []
       }
