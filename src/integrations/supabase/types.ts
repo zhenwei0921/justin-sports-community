@@ -152,6 +152,44 @@ export type Database = {
           },
         ]
       }
+      club_posts: {
+        Row: {
+          announcement: boolean
+          body: string
+          club_id: string
+          created_at: string
+          id: string
+          title: string
+          user_id: string
+        }
+        Insert: {
+          announcement?: boolean
+          body: string
+          club_id: string
+          created_at?: string
+          id?: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          announcement?: boolean
+          body?: string
+          club_id?: string
+          created_at?: string
+          id?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "club_posts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       club_registrations: {
         Row: {
           consent: boolean
