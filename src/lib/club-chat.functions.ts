@@ -87,3 +87,9 @@ export const deleteForumPost = createServerFn({ method: 'POST' }).middleware([re
   if (r.error) throw new Error('Post could not be removed.');
   return { ok: true };
 });
+
+export const loadMyClubs = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const r = await context.supabase.from('club_members').select('club_id,status,joined_at').eq('user_id', context.userId).order('joined_at', { ascending: false });
+  if (r.error) throw new Error('Your communities could not be loaded.');
+  return (r.data ?? []).map(m => ({ clubId: m.club_id, status: m.status as 'approved' | 'pending' }));
+});
