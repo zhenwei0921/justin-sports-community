@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { loadClubChat, reviewClubMember, saveClubSettings, sendClubMessage, setClubMembership } from '@/lib/club-chat.functions';
 import { useLang } from '@/lib/i18n';
+import { ClubForum } from '@/components/club-forum';
 
 export function ClubChat({ clubId }: { clubId: string }) {
   const { lang } = useLang();
@@ -15,7 +16,7 @@ export function ClubChat({ clubId }: { clubId: string }) {
   const key = ['club-chat', clubId];
   const chat = useQuery({ queryKey: key, queryFn: () => load({ data: { clubId } }), refetchInterval: 8000 });
   const [text, setText] = useState('');
-  const [tab, setTab] = useState<'chat' | 'members' | 'manage'>('chat');
+  const [tab, setTab] = useState<'chat' | 'forum' | 'members' | 'manage'>('chat');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function run(fn: () => Promise<unknown>) { setBusy(true); setError(''); try { await fn(); await qc.invalidateQueries({ queryKey: key }); } catch (e) { setError(e instanceof Error ? e.message : t('Please try again.', '请重试。')); } finally { setBusy(false); } }
@@ -28,7 +29,7 @@ export function ClubChat({ clubId }: { clubId: string }) {
   const pending = d.people.filter(p => p.status === 'pending');
   return <div className="club-chat">
     <div className="flex flex-wrap gap-2" role="tablist">
-      {(['chat', 'members', ...(d.manager ? ['manage'] as const : [])] as const).map(k => <Button key={k} size="sm" role="tab" aria-selected={tab === k} variant={tab === k ? 'default' : 'outline'} onClick={() => setTab(k)}>{k === 'chat' ? t('Group chat', '群聊') : k === 'members' ? `${t('Members', '成员')} (${d.members})` : `${t('Manage', '管理')}${pending.length ? ` · ${pending.length}` : ''}`}</Button>)}
+      {(['chat', 'forum', 'members', ...(d.manager ? ['manage'] as const : [])] as const).map(k => <Button key={k} size="sm" role="tab" aria-selected={tab === k} variant={tab === k ? 'default' : 'outline'} onClick={() => setTab(k)}>{k === 'chat' ? t('Group chat', '群聊') : k === 'forum' ? t('Forum', '论坛') : k === 'members' ? `${t('Members', '成员')} (${d.members})` : `${t('Manage', '管理')}${pending.length ? ` · ${pending.length}` : ''}`}</Button>)}
     </div>
     {tab === 'chat' && (d.status === 'approved' ? <>
       <p className="club-chat-meta"><Users size={15} /> {d.members} {t('members', '位成员')} · <button type="button" className="club-chat-leave" disabled={busy} onClick={() => run(() => member({ data: { clubId, join: false } }))}>{t('Leave club', '退出社团')}</button></p>
@@ -38,6 +39,7 @@ export function ClubChat({ clubId }: { clubId: string }) {
         <Button type="submit" disabled={busy || !text.trim()} aria-label={t('Send', '发送')}><Send /></Button>
       </form>
     </> : <div><p>{t('Join as a member to use the group chat.', '成为成员后即可使用群聊。')}</p><Button disabled={busy} onClick={() => run(() => member({ data: { clubId, join: true } }))}><Users />{t('Join our club', '加入社团')}</Button></div>)}
+    {tab === 'forum' && (d.status === 'approved' || d.manager ? <ClubForum clubId={clubId} manager={d.manager} /> : <p>{t('Join as a member to use the forum.', '成为成员后即可使用论坛。')}</p>)}
     {tab === 'members' && <ul className="grid gap-2">{d.people.filter(p => p.status === 'approved').map(p => <li key={p.id} className="flex items-center gap-2"><Users size={14} />{p.name}</li>)}{!d.members && <li>{t('No members yet.', '暂无成员。')}</li>}</ul>}
     {tab === 'manage' && d.manager && <div className="grid gap-4">
       <label className="flex items-center justify-between gap-3">{t('Approve new members before they join', '新成员需管理员审核')}<Switch checked={d.joinMode === 'approval'} disabled={busy} onCheckedChange={v => run(() => settings({ data: { clubId, joinMode: v ? 'approval' : 'open', membersPublic: d.membersPublic } }))} /></label>
