@@ -36,6 +36,7 @@
 - [x] Replace device-only membership with authenticated Phase 4 accounts as requested.
 - [x] Club join/leave and members-only group chat on club pages.
 - [x] Club approvals: Our Community with Group chat / Members / Manage (approval toggle, approve/decline)
+- [x] Club forum: topics, manager announcements pinned on top, delete own posts
 - [x] Show AI recommendations on discovery pages (Arena, signed-in).
 - [ ] Two-account end-to-end check.
 - [x] Replace the academy name in the Taekwondo scrolling banner with the five tenets.
