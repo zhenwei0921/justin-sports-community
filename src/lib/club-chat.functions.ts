@@ -1,6 +1,6 @@
 import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { clubIdSchema, clubMessageSchema, clubSettingsSchema, joinSchema, reviewMemberSchema } from '@/lib/club-chat';
+import { clubIdSchema, clubMessageSchema, clubSettingsSchema, forumDeleteSchema, forumPostSchema, joinSchema, reviewMemberSchema } from '@/lib/club-chat';
 
 type Msg = { id: string; name: string; mine: boolean; content: string; createdAt: string };
 type Person = { id: string; name: string; status: 'approved' | 'pending' };
@@ -59,5 +59,31 @@ export const reviewClubMember = createServerFn({ method: 'POST' }).middleware([r
     ? await q.update({ status: 'approved' }).eq('club_id', data.clubId).eq('user_id', data.userId).select('user_id')
     : await q.delete().eq('club_id', data.clubId).eq('user_id', data.userId).select('user_id');
   if (r.error || !r.data?.length) throw new Error('Only club managers can review members.');
+  return { ok: true };
+});
+
+export const loadClubForum = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => clubIdSchema.parse(i)).handler(async ({ data, context }) => {
+  const db = context.supabase;
+  const [posts, role] = await Promise.all([
+    db.from('club_posts').select('id,user_id,title,body,announcement,created_at').eq('club_id', data.clubId).order('announcement', { ascending: false }).order('created_at', { ascending: false }).limit(100),
+    db.rpc('has_role', { _user_id: context.userId, _role: 'admin' }),
+  ]);
+  if (posts.error) throw new Error('Forum could not be loaded.');
+  const ids = [...new Set((posts.data ?? []).map(p => p.user_id))];
+  const profiles = ids.length ? await db.from('profiles').select('id,name').in('id', ids) : { data: [], error: null };
+  const names = new Map((profiles.data ?? []).map(p => [p.id, p.name]));
+  const manager = role.data === true;
+  return (posts.data ?? []).map(p => ({ id: p.id, name: names.get(p.user_id) || 'Member', title: p.title, body: p.body, announcement: p.announcement, createdAt: p.created_at, canDelete: manager || p.user_id === context.userId }));
+});
+
+export const createForumPost = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => forumPostSchema.parse(i)).handler(async ({ data, context }) => {
+  const r = await context.supabase.from('club_posts').insert({ club_id: data.clubId, user_id: context.userId, title: data.title, body: data.body, announcement: data.announcement });
+  if (r.error) throw new Error('Join the club to post in its forum.');
+  return { ok: true };
+});
+
+export const deleteForumPost = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => forumDeleteSchema.parse(i)).handler(async ({ data, context }) => {
+  const r = await context.supabase.from('club_posts').delete().eq('id', data.postId).eq('club_id', data.clubId);
+  if (r.error) throw new Error('Post could not be removed.');
   return { ok: true };
 });

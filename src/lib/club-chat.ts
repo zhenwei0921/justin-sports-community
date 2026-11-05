@@ -12,3 +12,11 @@ export type JoinMode = 'open' | 'approval';
 export function joinStatus(mode: JoinMode, isManager: boolean): 'approved' | 'pending' {
   return mode === 'approval' && !isManager ? 'pending' : 'approved';
 }
+
+export const forumPostSchema = z.object({
+  clubId: clubIdSchema.shape.clubId,
+  title: z.string().trim().min(1).max(120),
+  body: z.string().trim().min(1).max(4000),
+  announcement: z.boolean().default(false),
+});
+export const forumDeleteSchema = z.object({ clubId: clubIdSchema.shape.clubId, postId: z.string().uuid() });
