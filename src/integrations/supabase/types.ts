@@ -400,6 +400,45 @@ export type Database = {
           },
         ]
       }
+      member_clubs: {
+        Row: {
+          address: string
+          bio: string
+          created_at: string
+          hours: string
+          id: string
+          kind: string
+          name: string
+          owner_id: string
+          region: string
+          sport: string
+        }
+        Insert: {
+          address?: string
+          bio?: string
+          created_at?: string
+          hours?: string
+          id: string
+          kind: string
+          name: string
+          owner_id: string
+          region: string
+          sport: string
+        }
+        Update: {
+          address?: string
+          bio?: string
+          created_at?: string
+          hours?: string
+          id?: string
+          kind?: string
+          name?: string
+          owner_id?: string
+          region?: string
+          sport?: string
+        }
+        Relationships: []
+      }
       member_notifications: {
         Row: {
           actor_key: string
@@ -689,6 +728,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_club_manager: { Args: { _club: string }; Returns: boolean }
       is_club_member: { Args: { _club: string }; Returns: boolean }
       is_displayed_managed_avatar: {
         Args: { object_name: string }
