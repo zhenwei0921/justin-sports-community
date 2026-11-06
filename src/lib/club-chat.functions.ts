@@ -1,6 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { clubIdSchema, clubMessageSchema, clubSettingsSchema, forumDeleteSchema, forumPostSchema, joinSchema, reviewMemberSchema } from '@/lib/club-chat';
+import { isMemberClubId } from '@/lib/member-clubs';
 
 type Msg = { id: string; name: string; mine: boolean; content: string; createdAt: string };
 type Person = { id: string; name: string; status: 'approved' | 'pending' };
@@ -10,7 +11,7 @@ export const loadClubChat = createServerFn({ method: 'POST' }).middleware([requi
   const [mine, settings, role] = await Promise.all([
     db.from('club_members').select('status').eq('club_id', data.clubId).eq('user_id', context.userId).maybeSingle(),
     db.from('club_settings').select('join_mode,members_public').eq('club_id', data.clubId).maybeSingle(),
-    db.rpc('has_role', { _user_id: context.userId, _role: 'admin' }),
+    db.rpc('is_club_manager', { _club: data.clubId }),
   ]);
   if (mine.error || settings.error) throw new Error('Club could not be loaded.');
   const manager = role.data === true;
@@ -34,6 +35,7 @@ export const loadClubChat = createServerFn({ method: 'POST' }).middleware([requi
 
 export const setClubMembership = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => joinSchema.parse(i)).handler(async ({ data, context }) => {
   const db = context.supabase;
+  if (data.join && isMemberClubId(data.clubId)) { const c = await db.from('member_clubs').select('id').eq('id', data.clubId).maybeSingle(); if (!c.data) throw new Error('This club no longer exists.'); }
   const r = data.join
     ? await db.from('club_members').upsert({ club_id: data.clubId, user_id: context.userId }, { onConflict: 'club_id,user_id', ignoreDuplicates: true })
     : await db.from('club_members').delete().eq('club_id', data.clubId).eq('user_id', context.userId);
@@ -66,7 +68,7 @@ export const loadClubForum = createServerFn({ method: 'POST' }).middleware([requ
   const db = context.supabase;
   const [posts, role] = await Promise.all([
     db.from('club_posts').select('id,user_id,title,body,announcement,created_at').eq('club_id', data.clubId).order('announcement', { ascending: false }).order('created_at', { ascending: false }).limit(100),
-    db.rpc('has_role', { _user_id: context.userId, _role: 'admin' }),
+    db.rpc('is_club_manager', { _club: data.clubId }),
   ]);
   if (posts.error) throw new Error('Forum could not be loaded.');
   const ids = [...new Set((posts.data ?? []).map(p => p.user_id))];
