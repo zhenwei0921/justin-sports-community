@@ -99,6 +99,13 @@
       "when": 1793856819297,
       "tag": "0013_club_forum",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1793964988161,
+      "tag": "0014_member_created_clubs",
+      "breakpoints": true
     }
   ]
 }
