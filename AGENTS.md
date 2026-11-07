@@ -36,3 +36,4 @@
 - Keep member Feed, Event, Clubs and Entertainment views within the profile, with About/Album on its separate leaf and Music scoped to its artist; this preserves the phased profile navigation without pretending messages are available.
 - AI activity recommendations run in an authenticated server function that reads the member's own saved preferences and keeps only real catalogue event IDs; this stops the model inventing activities.
 - Club group chat is members-only via RLS (is_club_member) with server-set message IDs/timestamps; club IDs are validated against the shared catalogue so chats cannot attach to unknown clubs.
+- Member-created clubs use namespaced cloud IDs and the existing merchant leaf page; public loaders return display fields while community actions remain authenticated and owner-authorized.
