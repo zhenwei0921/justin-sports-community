@@ -22,7 +22,8 @@ export function ClubChat({ clubId }: { clubId: string }) {
   async function run(fn: () => Promise<unknown>) { setBusy(true); setError(''); try { await fn(); await qc.invalidateQueries({ queryKey: key }); } catch (e) { setError(e instanceof Error ? e.message : t('Please try again.', '请重试。')); } finally { setBusy(false); } }
   if (chat.isLoading) return <p>{t('Loading…', '加载中…')}</p>;
   if (chat.error) return <p role="alert">{chat.error.message}</p>;
-  const d = chat.data!;
+  const d = chat.data;
+  if (!d) return null;
   const err = error && <p role="alert" className="text-destructive">{error}</p>;
   if (d.status === 'pending' && !d.manager) return <div className="club-chat"><p><Clock size={15} className="inline" /> {t('Your request is waiting for a club manager to approve it.', '你的入会申请正在等待管理员审核。')}</p><Button variant="outline" disabled={busy} onClick={() => run(() => member({ data: { clubId, join: false } }))}>{t('Cancel request', '取消申请')}</Button>{err}</div>;
   if (!d.status && !d.manager) return <div className="club-chat"><p>{d.joinMode === 'approval' ? t('This club approves new members. Send a request to join.', '此社团需审核入会，请提交申请。') : t('Join this club to read and post in its group chat.', '加入社团即可查看并参与群聊。')}</p><Button disabled={busy} onClick={() => run(() => member({ data: { clubId, join: true } }))}><Users />{d.joinMode === 'approval' ? t('Request to join', '申请加入') : t('Join our club', '加入社团')}</Button>{err}</div>;

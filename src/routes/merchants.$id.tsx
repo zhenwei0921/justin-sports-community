@@ -9,20 +9,44 @@ import { useSocial, useFollowCounts } from '@/lib/social';
 import { useAccount } from '@/components/account-provider';
 import { QuickCheckout, OfferCard } from '@/components/quick-checkout';
 import { ClubChat } from '@/components/club-chat';
+import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
+import { getMemberClub } from '@/lib/member-clubs.functions';
+import { isMemberClubId } from '@/lib/member-clubs';
+import { useLang } from '@/lib/i18n';
+const clubQuery = (id: string) => queryOptions({ queryKey: ['member-club', id], queryFn: () => getMemberClub({ data: { id } }) });
 export const Route = createFileRoute('/merchants/$id')({
-  beforeLoad: ({ params }) => { if (!findMerchant(params.id)) throw notFound(); },
-  head: ({ params }) => ({ meta: [
-    { title: `${findMerchant(params.id)?.name ?? 'Merchant'} | JustIn Sports` },
-    { name: 'description', content: `Explore events, products and membership at ${findMerchant(params.id)?.name ?? 'JustIn Sports'}.` },
-    { property: 'og:title', content: `${findMerchant(params.id)?.name ?? 'Merchant'} | JustIn Sports` },
-    { property: 'og:description', content: `Discover ${findMerchant(params.id)?.name ?? 'JustIn Sports'} and its community programmes.` },
+  loader: async ({ params, context }) => {
+    if (findMerchant(params.id)) return { name: findMerchant(params.id)?.name };
+    if (!isMemberClubId(params.id)) throw notFound();
+    const club = await context.queryClient.ensureQueryData(clubQuery(params.id));
+    if (!club) throw notFound();
+    return { name: club.name };
+  },
+  head: ({ loaderData }) => ({ meta: [
+    { title: `${loaderData?.name ?? 'Community'} | JustIn Sports` },
+    { name: 'description', content: `Explore events and community at ${loaderData?.name ?? 'JustIn Sports'}.` },
+    { property: 'og:title', content: `${loaderData?.name ?? 'Community'} | JustIn Sports` },
+    { property: 'og:description', content: `Discover ${loaderData?.name ?? 'JustIn Sports'} and its community programmes.` },
     { property: 'og:type', content: 'profile' }, { name: 'twitter:card', content: 'summary' },
   ] }),
   component: MerchantPage,
 });
 function MerchantPage() {
   const { id } = Route.useParams();
-  return <MerchantProfile key={id} id={id} />;
+  return isMemberClubId(id) ? <MemberClubPage key={id} id={id} /> : <MerchantProfile key={id} id={id} />;
+}
+function MemberClubPage({ id }: { id: string }) {
+  const { data: club } = useSuspenseQuery(clubQuery(id));
+  const { user, requireAccount } = useAccount();
+  const { lang } = useLang();
+  const t = (en: string, zh: string) => lang === 'zh' ? zh : en;
+  if (!club) return null;
+  return <section className="section site-container merchant-page">
+    <header className="profile-head merchant-head"><div className="min-w-0"><p className="section-label">{t(club.kind === 'academy' ? 'Academy' : 'Club', club.kind === 'academy' ? '学院' : '社团')} · {sportName(club.sport)} · {club.region}</p><h1 className="section-heading break-words">{club.name}</h1><p className="profile-bio whitespace-pre-wrap break-words">{club.bio}</p></div></header>
+    {(club.address || club.hours) && <div className="merchant-about mb-8"><h2 className="flex items-center gap-2 font-display text-2xl"><MapPin size={18} />{t('Our location', '地点')}</h2><p>{club.address}</p><p>{club.hours}</p></div>}
+    <h2 className="font-display text-3xl mb-4">{t('Our Community', '我们的社群')}</h2>
+    {user ? <ClubChat clubId={id} /> : <Button variant="sport" onClick={() => requireAccount()}><UserPlus />{t('Sign in to join', '登录后加入')}</Button>}
+  </section>;
 }
 function MerchantProfile({ id }: { id: string }) {
   const t = usePhaseTwoText();

@@ -7,6 +7,7 @@
   - [x] Cloud profiles/onboarding, secure avatars, interests/skills/location and consistent identity display. Personal and managed identity profile saving/public display/refresh verified; managed identity editing hardened with explicit server-side admin+owner checks and avatar existence verification; public avatar signed reads verified for visitors.
   - [ ] Cloud posts/media, follows/likes/comments/shares/saves and Saved/Album/Details/Entertainment updates.
   - [ ] Cloud Arena/Store/merchant content, create club/academy and owner editing.
+    - [ ] Complete member club creation form, public merchant pages, Arena discovery and Inbox community listing; verify creation and automatic owner membership.
   - [ ] Verified administrator assignment; three identities; sample ownership and management controls.
   - [ ] Direct/group messages, read counts, notifications and entity-filtered Inbox.
     - [x] Private direct chats hardened and verified: member → JustIn Sports send/reply, reload persistence, both read receipts, nonparticipant Lin Yu isolation, visitor sign-in gate and mobile back navigation. Message IDs/timestamps are server-issued; unread badges are active-identity scoped and action notifications open the related post/profile. 64 tests passed. This used personal/managed identities on the authorized account, not two independent accounts.
