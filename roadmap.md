@@ -7,7 +7,7 @@
   - [x] Cloud profiles/onboarding, secure avatars, interests/skills/location and consistent identity display. Personal and managed identity profile saving/public display/refresh verified; managed identity editing hardened with explicit server-side admin+owner checks and avatar existence verification; public avatar signed reads verified for visitors.
   - [ ] Cloud posts/media, follows/likes/comments/shares/saves and Saved/Album/Details/Entertainment updates.
   - [ ] Cloud Arena/Store/merchant content, create club/academy and owner editing.
-    - [ ] Complete member club creation form, public merchant pages, Arena discovery and Inbox community listing; verify creation and automatic owner membership.
+    - [x] Member club/academy creation form, public merchant pages, Arena discovery and Inbox community listing. Signed-in creation, automatic owner membership/Manage tab, chat save/reload, public-page privacy and mobile Inbox verified; 85 tests passed. Owner editing, delegated admins and two-account approval testing remain.
   - [ ] Verified administrator assignment; three identities; sample ownership and management controls.
   - [ ] Direct/group messages, read counts, notifications and entity-filtered Inbox.
     - [x] Private direct chats hardened and verified: member → JustIn Sports send/reply, reload persistence, both read receipts, nonparticipant Lin Yu isolation, visitor sign-in gate and mobile back navigation. Message IDs/timestamps are server-issued; unread badges are active-identity scoped and action notifications open the related post/profile. 64 tests passed. This used personal/managed identities on the authorized account, not two independent accounts.
@@ -38,6 +38,7 @@
 - [x] Club join/leave and members-only group chat on club pages.
 - [x] Club approvals: Our Community with Group chat / Members / Manage (approval toggle, approve/decline)
 - [x] Club forum: topics, manager announcements pinned on top, delete own posts
+- [x] Inbox My Community resolves catalogue and member-created clubs, placing owned clubs first; Enquiries tab for JustIn Sports is implemented (new enquiries only; live preview verification remains).
 - [x] Show AI recommendations on discovery pages (Arena, signed-in).
 - [ ] Two-account end-to-end check.
 - [x] Replace the academy name in the Taekwondo scrolling banner with the five tenets.
