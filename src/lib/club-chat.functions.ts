@@ -2,6 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { clubIdSchema, clubMessageSchema, clubSettingsSchema, forumDeleteSchema, forumPostSchema, joinSchema, reviewMemberSchema } from '@/lib/club-chat';
 import { isMemberClubId } from '@/lib/member-clubs';
+import { findMerchant } from '@/lib/catalog';
 
 type Msg = { id: string; name: string; mine: boolean; content: string; createdAt: string };
 type Person = { id: string; name: string; status: 'approved' | 'pending' };
@@ -93,5 +94,13 @@ export const deleteForumPost = createServerFn({ method: 'POST' }).middleware([re
 export const loadMyClubs = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const r = await context.supabase.from('club_members').select('club_id,status,joined_at').eq('user_id', context.userId).order('joined_at', { ascending: false });
   if (r.error) throw new Error('Your communities could not be loaded.');
-  return (r.data ?? []).map(m => ({ clubId: m.club_id, status: m.status as 'approved' | 'pending' }));
+  const ids = (r.data ?? []).map(m => m.club_id).filter(isMemberClubId);
+  const created = ids.length ? await context.supabase.from('member_clubs').select('id,name,kind,region,owner_id').in('id', ids) : { data: [], error: null };
+  if (created.error) throw new Error('Your communities could not be loaded.');
+  return (r.data ?? []).flatMap(m => {
+    const club = findMerchant(m.club_id) ?? created.data?.find(c => c.id === m.club_id);
+    if (!club) return [];
+    const managed = 'owner_id' in club && club.owner_id === context.userId;
+    return [{ clubId: m.club_id, status: m.status as 'approved' | 'pending', managed, club: { name: club.name, kind: club.kind, region: club.region, image: 'image' in club ? club.image : undefined } }];
+  }).sort((a, b) => Number(b.managed) - Number(a.managed));
 });
