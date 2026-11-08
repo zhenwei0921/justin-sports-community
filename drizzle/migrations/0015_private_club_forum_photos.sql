@@ -1,0 +1,7 @@
+ALTER TABLE public.club_posts ADD COLUMN photos text[] NOT NULL DEFAULT '{}';
+CREATE OR REPLACE FUNCTION public.valid_forum_photos(_photos text[], _user uuid, _club text) RETURNS boolean LANGUAGE sql IMMUTABLE SET search_path = public AS $$
+ SELECT cardinality(_photos) <= 20 AND NOT EXISTS (SELECT 1 FROM unnest(_photos) p WHERE p IS NULL OR p !~ ('^' || _user::text || '/club-forums/' || _club || '/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|jpeg|png|webp)$'))
+$$;
+ALTER TABLE public.club_posts ADD CONSTRAINT club_forum_photo_paths CHECK (public.valid_forum_photos(photos,user_id,club_id));
+CREATE POLICY "Members upload forum photos" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'member-media' AND name ~ ('^' || auth.uid()::text || '/club-forums/[a-z0-9-]{2,80}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|jpeg|png|webp)$') AND (public.is_club_member((storage.foldername(name))[3]) OR public.is_club_manager((storage.foldername(name))[3])));
+CREATE POLICY "Members read referenced forum photos" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'member-media' AND EXISTS (SELECT 1 FROM public.club_posts p WHERE storage.objects.name = ANY(p.photos) AND (public.is_club_member(p.club_id) OR public.is_club_manager(p.club_id))));

@@ -159,6 +159,7 @@ export type Database = {
           club_id: string
           created_at: string
           id: string
+          photos: string[]
           title: string
           user_id: string
         }
@@ -168,6 +169,7 @@ export type Database = {
           club_id: string
           created_at?: string
           id?: string
+          photos?: string[]
           title: string
           user_id: string
         }
@@ -177,6 +179,7 @@ export type Database = {
           club_id?: string
           created_at?: string
           id?: string
+          photos?: string[]
           title?: string
           user_id?: string
         }
@@ -764,6 +767,10 @@ export type Database = {
       read_member_notifications: {
         Args: { identity_key: string }
         Returns: undefined
+      }
+      valid_forum_photos: {
+        Args: { _club: string; _photos: string[]; _user: string }
+        Returns: boolean
       }
       valid_post_media_paths: {
         Args: { audio: string; owner: string; photos: string[]; video: string }
