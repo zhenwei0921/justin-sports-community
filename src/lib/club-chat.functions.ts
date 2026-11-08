@@ -1,6 +1,6 @@
 import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { clubIdSchema, clubMessageSchema, clubSettingsSchema, forumDeleteSchema, forumPostSchema, joinSchema, reviewMemberSchema } from '@/lib/club-chat';
+import { clubIdSchema, clubMessageSchema, clubSettingsSchema, forumDeleteSchema, forumPostSchema, joinSchema, reviewMemberSchema, validForumPhoto } from '@/lib/club-chat';
 import { isMemberClubId } from '@/lib/member-clubs';
 import { findMerchant } from '@/lib/catalog';
 
@@ -68,7 +68,7 @@ export const reviewClubMember = createServerFn({ method: 'POST' }).middleware([r
 export const loadClubForum = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => clubIdSchema.parse(i)).handler(async ({ data, context }) => {
   const db = context.supabase;
   const [posts, role] = await Promise.all([
-    db.from('club_posts').select('id,user_id,title,body,announcement,created_at').eq('club_id', data.clubId).order('announcement', { ascending: false }).order('created_at', { ascending: false }).limit(100),
+    db.from('club_posts').select('id,user_id,title,body,announcement,created_at,photos').eq('club_id', data.clubId).order('announcement', { ascending: false }).order('created_at', { ascending: false }).limit(100),
     db.rpc('is_club_manager', { _club: data.clubId }),
   ]);
   if (posts.error) throw new Error('Forum could not be loaded.');
@@ -76,11 +76,26 @@ export const loadClubForum = createServerFn({ method: 'POST' }).middleware([requ
   const profiles = ids.length ? await db.from('profiles').select('id,name').in('id', ids) : { data: [], error: null };
   const names = new Map((profiles.data ?? []).map(p => [p.id, p.name]));
   const manager = role.data === true;
-  return (posts.data ?? []).map(p => ({ id: p.id, name: names.get(p.user_id) || 'Member', title: p.title, body: p.body, announcement: p.announcement, createdAt: p.created_at, canDelete: manager || p.user_id === context.userId }));
+  return await Promise.all((posts.data ?? []).map(async p => {
+    const paths = p.photos.filter(path => validForumPhoto(path, p.user_id, data.clubId));
+    const signed = paths.length ? await db.storage.from('member-media').createSignedUrls(paths, 300) : null;
+    if (signed?.error) throw new Error('Forum photos could not be loaded.');
+    return { id: p.id, name: names.get(p.user_id) || 'Member', title: p.title, body: p.body, announcement: p.announcement, createdAt: p.created_at, canDelete: manager || p.user_id === context.userId, photos: (signed?.data ?? []).flatMap(photo => photo.signedUrl ? [photo.signedUrl] : []) };
+  }));
 });
 
 export const createForumPost = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => forumPostSchema.parse(i)).handler(async ({ data, context }) => {
-  const r = await context.supabase.from('club_posts').insert({ club_id: data.clubId, user_id: context.userId, title: data.title, body: data.body, announcement: data.announcement });
+  if (data.photos.some(path => !validForumPhoto(path, context.userId, data.clubId))) throw new Error('Invalid forum photo.');
+  const [membership, manager] = await Promise.all([
+    context.supabase.rpc('is_club_member', { _club: data.clubId }),
+    context.supabase.rpc('is_club_manager', { _club: data.clubId }),
+  ]);
+  if (membership.data !== true && manager.data !== true) throw new Error('Join the club to post in its forum.');
+  for (const path of data.photos) {
+    const object = await context.supabase.storage.from('member-media').download(path);
+    if (object.error || !object.data?.size || !['image/jpeg', 'image/png', 'image/webp'].includes(object.data.type)) throw new Error('Upload a valid forum photo before posting.');
+  }
+  const r = await context.supabase.from('club_posts').insert({ club_id: data.clubId, user_id: context.userId, title: data.title, body: data.body, announcement: data.announcement, photos: data.photos });
   if (r.error) throw new Error('Join the club to post in its forum.');
   return { ok: true };
 });

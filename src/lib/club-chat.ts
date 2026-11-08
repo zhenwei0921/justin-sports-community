@@ -19,5 +19,13 @@ export const forumPostSchema = z.object({
   title: z.string().trim().min(1).max(120),
   body: z.string().trim().min(1).max(4000),
   announcement: z.boolean().default(false),
+  photos: z.array(z.string().max(250)).max(20).default([]),
 });
 export const forumDeleteSchema = z.object({ clubId: clubIdSchema.shape.clubId, postId: z.string().uuid() });
+
+export function validForumPhoto(path: string, userId: string, clubId: string): boolean {
+  const parts = path.split('/');
+  return z.string().uuid().safeParse(userId).success && /^[a-z0-9-]{2,80}$/.test(clubId)
+    && parts.length === 4 && parts[0] === userId && parts[1] === 'club-forums' && parts[2] === clubId
+    && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|jpeg|png|webp)$/.test(parts[3] ?? '');
+}
