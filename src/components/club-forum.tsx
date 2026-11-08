@@ -1,19 +1,26 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { Megaphone, Trash2 } from 'lucide-react';
+import { ImagePlus, Megaphone, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { createForumPost, deleteForumPost, loadClubForum } from '@/lib/club-chat.functions';
 import { useLang } from '@/lib/i18n';
+import { useAccount } from '@/components/account-provider';
+import { compressCommunityPhoto } from '@/lib/community-media';
+import { supabase } from '@/integrations/supabase/client';
+import { EnlargablePhoto } from '@/components/photo-viewer';
 
 export function ClubForum({ clubId, manager }: { clubId: string; manager: boolean }) {
   const { lang } = useLang();
   const t = (en: string, zh: string) => (lang === 'zh' ? zh : en);
   const qc = useQueryClient();
+  const { user } = useAccount();
+  const input = useRef<HTMLInputElement>(null);
+  const [photos, setPhotos] = useState<string[]>([]);
   const load = useServerFn(loadClubForum), create = useServerFn(createForumPost), remove = useServerFn(deleteForumPost);
-  const key = ['club-forum', clubId];
-  const forum = useQuery({ queryKey: key, queryFn: () => load({ data: { clubId } }) });
+  const key = ['club-forum', clubId, user?.id];
+  const forum = useQuery({ queryKey: key, queryFn: () => load({ data: { clubId } }), refetchInterval: 240000 });
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [announcement, setAnnouncement] = useState(false);
@@ -23,22 +30,57 @@ export function ClubForum({ clubId, manager }: { clubId: string; manager: boolea
     setBusy(true); setError('');
     try { await fn(); await qc.invalidateQueries({ queryKey: key }); } catch (e) { setError(e instanceof Error ? e.message : t('Please try again.', '请重试。')); } finally { setBusy(false); }
   }
+  async function addPhotos(files: File[]) {
+    if (busy) return;
+    setBusy(true); setError('');
+    try {
+      if (files.length + photos.length > 20) throw new Error(t('Choose up to 20 photos.', '最多选择20张照片。'));
+      const next: string[] = [];
+      for (const file of files) {
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024) throw new Error(t('Choose JPG, PNG or WebP photos under 10 MB.', '请选择小于10 MB的JPG、PNG或WebP照片。'));
+        next.push(await compressCommunityPhoto(file));
+      }
+      setPhotos(current => [...current, ...next]);
+    } catch (e) { setError(e instanceof Error ? e.message : t('Photo could not be added.', '无法添加照片。')); }
+    finally { setBusy(false); }
+  }
+  async function publish() {
+    if (!user) return;
+    const uploaded: string[] = [];
+    let published = false;
+    try {
+      for (const source of photos) {
+        const blob = await (await fetch(source)).blob();
+        const path = `${user.id}/club-forums/${clubId}/${crypto.randomUUID()}.jpg`;
+        const result = await supabase.storage.from('member-media').upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+        if (result.error) throw new Error(t('Photo upload failed. Please try again.', '照片上传失败，请重试。'));
+        uploaded.push(path);
+      }
+      await create({ data: { clubId, title, body, announcement, photos: uploaded } });
+      published = true;
+      setTitle(''); setBody(''); setAnnouncement(false); setPhotos([]);
+    } finally { if (!published && uploaded.length) await supabase.storage.from('member-media').remove(uploaded); }
+  }
   return <div className="grid gap-3">
-    <form className="grid gap-2" onSubmit={e => { e.preventDefault(); if (!title.trim() || !body.trim()) return; run(async () => { await create({ data: { clubId, title, body, announcement } }); setTitle(''); setBody(''); setAnnouncement(false); }); }}>
-      <input className="rounded-md border border-input bg-background px-3 py-2" aria-label={t('Topic title', '主题标题')} placeholder={t('Topic title', '主题标题')} maxLength={120} value={title} onChange={e => setTitle(e.target.value)} />
-      <textarea className="min-h-20 rounded-md border border-input bg-background px-3 py-2" aria-label={t('Discussion', '讨论内容')} placeholder={t('Share an update or start a discussion…', '分享动态或发起讨论…')} maxLength={4000} value={body} onChange={e => setBody(e.target.value)} />
+    <form className="grid gap-2" onSubmit={e => { e.preventDefault(); if (busy || !title.trim() || !body.trim()) return; run(publish); }}>
+      <input disabled={busy} className="rounded-md border border-input bg-background px-3 py-2" aria-label={t('Topic title', '主题标题')} placeholder={t('Topic title', '主题标题')} maxLength={120} value={title} onChange={e => setTitle(e.target.value)} />
+      <textarea disabled={busy} className="min-h-20 rounded-md border border-input bg-background px-3 py-2" aria-label={t('Discussion', '讨论内容')} placeholder={t('Share an update or start a discussion…', '分享动态或发起讨论…')} maxLength={4000} value={body} onChange={e => setBody(e.target.value)} />
+      <input ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp" className="hidden" aria-label={t('Forum photos', 'Forum照片')} onChange={e => { const files = Array.from(e.target.files ?? []); e.target.value = ''; void addPhotos(files); }} />
+      {photos.length > 0 && <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">{photos.map((src, i) => <div key={src} className="relative aspect-square overflow-hidden rounded-md"><img src={src} alt={t(`Selected photo ${i + 1}`, `已选照片 ${i + 1}`)} className="h-full w-full object-cover" /><Button type="button" size="icon" variant="secondary" disabled={busy} className="absolute top-1 right-1" aria-label={t(`Remove photo ${i + 1}`, `移除照片 ${i + 1}`)} onClick={() => setPhotos(current => current.filter((_, index) => index !== i))}><X /></Button></div>)}</div>}
+      <div><Button type="button" variant="outline" size="sm" disabled={busy || photos.length >= 20} onClick={() => input.current?.click()}><ImagePlus />{t('Add photos', '添加照片')}{photos.length > 0 && ` (${photos.length}/20)`}</Button></div>
       <div className="flex items-center justify-between gap-2">
         {manager ? <label className="flex items-center gap-2 text-sm"><Switch checked={announcement} onCheckedChange={setAnnouncement} />{t('Post as announcement', '作为公告发布')}</label> : <span />}
         <Button type="submit" disabled={busy || !title.trim() || !body.trim()}>{t('Post', '发布')}</Button>
       </div>
     </form>
     {error && <p role="alert" className="text-destructive">{error}</p>}
-    {forum.isLoading ? <p>{t('Loading…', '加载中…')}</p> : forum.error ? <p role="alert">{forum.error.message}</p> : forum.data!.length ? <ul className="grid gap-2">{forum.data!.map(p => <li key={p.id} className="rounded-md border border-border p-3">
+    {forum.isLoading ? <p>{t('Loading…', '加载中…')}</p> : forum.error ? <p role="alert">{forum.error.message}</p> : forum.data?.length ? <ul className="grid gap-2">{forum.data.map(p => <li key={p.id} className="rounded-md border border-border p-3">
       <div className="flex items-start justify-between gap-2">
         <strong className="flex items-center gap-1">{p.announcement && <Megaphone size={15} className="text-primary" aria-label={t('Announcement', '公告')} />}{p.title}</strong>
         {p.canDelete && <Button size="icon" variant="ghost" aria-label={t('Delete post', '删除帖子')} disabled={busy} onClick={() => run(() => remove({ data: { clubId, postId: p.id } }))}><Trash2 /></Button>}
       </div>
       <p className="whitespace-pre-wrap text-sm">{p.body}</p>
+      {p.photos.length > 0 && <div className="my-3 grid grid-cols-2 sm:grid-cols-3 gap-2">{p.photos.map((src, i) => <EnlargablePhoto key={src} src={src} alt={`${p.title} · ${i + 1}`} photos={p.photos.map(url => ({ src: url, caption: p.title }))} className="aspect-square w-full object-cover rounded-md" />)}</div>}
       <small className="text-muted-foreground">{p.name} · {new Date(p.createdAt).toLocaleString()}</small>
     </li>)}</ul> : <p className="text-muted-foreground">{t('No topics yet. Start the first one!', '还没有主题，来发起第一个吧！')}</p>}
   </div>;
