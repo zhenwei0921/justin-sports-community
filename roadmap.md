@@ -1,4 +1,5 @@
 # Website roadmap
+- [x] Inbox opens a dedicated club community page; the community name links to its merchant page, merchant Our Community opens group chat, and Forum supports secure photos with enlarged viewing. Verified signed-in navigation, photo upload/read-back after reload, enlargement, mobile layout and visitor gate; 17 relevant tests passed. Independent-account photo privacy checks remain with Phase 4 testing.
 - [x] Phase 1: homepage actions, sport carousel, About Us, Lin Yu framing and bilingual sport pages; navigation and mobile layout verified.
 - [x] Phase 2: follow attached markdown for merchant offers/membership, demo checkout, group-chat placeholder and Arena cross-filters/activity hosting (device-only preview until Phase 4 login).
 - [x] Phase 3: revised two-column Community with Explore/Following/Nearby, interest filters, multimedia device previews, interactions and commerce tags; member tabs, About albums and bilingual Store. Verified 20-photo/text/video/music previews, playback, persistent follow/likes/saves/comments, commerce details, test checkout and desktop/mobile EN/中文; 46 tests passed.

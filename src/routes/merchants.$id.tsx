@@ -1,14 +1,12 @@
-import { createFileRoute, notFound } from '@tanstack/react-router';
+import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { useState } from 'react';
 import { MessageCircle, UserPlus, Check, MapPin } from 'lucide-react';
 import { findMerchant, sportName } from '@/lib/catalog';
 import { merchantOffers, eventOffer, useArenaEvents, usePhaseTwoText, type Offer } from '@/lib/phase-two';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { useSocial, useFollowCounts } from '@/lib/social';
 import { useAccount } from '@/components/account-provider';
 import { QuickCheckout, OfferCard } from '@/components/quick-checkout';
-import { ClubChat } from '@/components/club-chat';
 import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 import { getMemberClub } from '@/lib/member-clubs.functions';
 import { isMemberClubId } from '@/lib/member-clubs';
@@ -37,7 +35,6 @@ function MerchantPage() {
 }
 function MemberClubPage({ id }: { id: string }) {
   const { data: club } = useSuspenseQuery(clubQuery(id));
-  const { user, requireAccount } = useAccount();
   const { lang } = useLang();
   const t = (en: string, zh: string) => lang === 'zh' ? zh : en;
   if (!club) return null;
@@ -45,7 +42,7 @@ function MemberClubPage({ id }: { id: string }) {
     <header className="profile-head merchant-head"><div className="min-w-0"><p className="section-label">{t(club.kind === 'academy' ? 'Academy' : 'Club', club.kind === 'academy' ? '学院' : '社团')} · {sportName(club.sport)} · {club.region}</p><h1 className="section-heading break-words">{club.name}</h1><p className="profile-bio whitespace-pre-wrap break-words">{club.bio}</p></div></header>
     {(club.address || club.hours) && <div className="merchant-about mb-8"><h2 className="flex items-center gap-2 font-display text-2xl"><MapPin size={18} />{t('Our location', '地点')}</h2><p>{club.address}</p><p>{club.hours}</p></div>}
     <h2 className="font-display text-3xl mb-4">{t('Our Community', '我们的社群')}</h2>
-    {user ? <ClubChat clubId={id} /> : <Button variant="sport" onClick={() => requireAccount()}><UserPlus />{t('Sign in to join', '登录后加入')}</Button>}
+    <Button asChild variant="sport"><Link to="/communities/$id" params={{ id }}><MessageCircle />{t('Our Community', '我们的社群')}</Link></Button>
   </section>;
 }
 function MerchantProfile({ id }: { id: string }) {
@@ -59,7 +56,6 @@ function MerchantProfile({ id }: { id: string }) {
   const [error, setError] = useState('');
   const [tab, setTab] = useState('Programmes');
   const [offer, setOffer] = useState<Offer | null>(null);
-  const [chat, setChat] = useState(false);
   const m = findMerchant(id);
   if (!m) return null;
   const offers = merchantOffers.filter(x => x.merchantId === id);
@@ -68,7 +64,7 @@ function MerchantProfile({ id }: { id: string }) {
   const active = tabs.includes(tab) ? tab : tabs[0];
   async function toggleFollow() { if (!requireAccount() || followBusy) return; setFollowBusy(true); try { await social.change('follow', id, !followed); setError(''); } catch (e) { setError(e instanceof Error ? e.message : 'Please try again.'); } finally { setFollowBusy(false); } }
   return <section className="section site-container merchant-page">
-    <header className="profile-head merchant-head">{m.image && <img src={m.image} alt={m.name} width={112} height={112} className="merchant-avatar" />}<div><p className="section-label">{t(m.kind === 'club' ? 'Club' : 'Academy')} · {t(sportName(m.sport))}</p><h1 className="section-heading">{m.name}</h1><p className="merchant-followers"><strong>{(m.followers + (counts.data?.followers ?? 0)).toLocaleString()}</strong> {t('Followers')}</p><p className="profile-bio">{t(m.bio)}</p><div className="phase-actions"><Button variant={followed ? 'outline' : 'default'} aria-pressed={followed} disabled={followBusy} onClick={toggleFollow}>{followed ? <Check /> : <UserPlus />}{t(followed ? 'Following' : 'Follow')}</Button><Button variant="outline" onClick={() => { if (requireAccount()) setChat(true); }}><MessageCircle />{t('Our Community')}</Button></div></div></header>
+    <header className="profile-head merchant-head">{m.image && <img src={m.image} alt={m.name} width={112} height={112} className="merchant-avatar" />}<div><p className="section-label">{t(m.kind === 'club' ? 'Club' : 'Academy')} · {t(sportName(m.sport))}</p><h1 className="section-heading">{m.name}</h1><p className="merchant-followers"><strong>{(m.followers + (counts.data?.followers ?? 0)).toLocaleString()}</strong> {t('Followers')}</p><p className="profile-bio">{t(m.bio)}</p><div className="phase-actions"><Button variant={followed ? 'outline' : 'default'} aria-pressed={followed} disabled={followBusy} onClick={toggleFollow}>{followed ? <Check /> : <UserPlus />}{t(followed ? 'Following' : 'Follow')}</Button><Button asChild variant="outline"><Link to="/communities/$id" params={{ id }}><MessageCircle />{t('Our Community')}</Link></Button></div></div></header>
     {error && <p role="alert">{error}</p>}
     <nav className="profile-tabs merchant-tabs" aria-label={t('Club')}>{tabs.map(x => <Button variant="ghost" key={x} className={active === x ? 'is-active' : ''} onClick={() => setTab(x)} aria-pressed={active === x}>{t(x)}</Button>)}</nav>
     {active === 'About' ? <div className="merchant-about"><h2 className="section-heading">{t('About')}</h2><p>{t(m.bio)}</p><h3><MapPin size={18} />{t('Our location')}</h3><p>{m.address}</p><p>{m.hours}</p>{m.image && <img className="about-photo" src={m.image} alt={m.name} />}</div> : <>
@@ -76,6 +72,5 @@ function MerchantProfile({ id }: { id: string }) {
       <div className="program-grid merchant-offers">{active === 'Events' ? events.map(e => <OfferCard key={e.id} offer={eventOffer(e)} onSelect={setOffer} />) : offers.filter(x => active === 'Products' ? x.kind === 'product' : x.kind !== 'product').map(x => <OfferCard key={x.id} offer={x} onSelect={setOffer} />)}</div>
     </>}
     <QuickCheckout offer={offer} onClose={() => setOffer(null)} />
-    <Dialog open={chat} onOpenChange={setChat}><DialogContent className="phase-dialog"><DialogTitle>{t('Our Community')}</DialogTitle><DialogDescription>{m.name}</DialogDescription>{chat && <ClubChat clubId={id} />}</DialogContent></Dialog>
   </section>;
 }

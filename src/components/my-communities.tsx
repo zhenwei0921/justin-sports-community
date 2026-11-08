@@ -18,7 +18,7 @@ export function MyCommunities() {
   const list = q.data ?? [];
   if (!list.length) return <div className="grid justify-items-start gap-3 text-muted-foreground"><p>{t("You haven't joined a club yet.", '你还没有加入任何社团。')}</p><Button asChild variant="sportOutline"><Link to="/arena">{t('Find a club', '寻找社团')}</Link></Button></div>;
   return <ul className="grid max-w-3xl gap-2">{list.map(({ clubId, status, club, managed }) => <li key={clubId}>
-    <Link to="/merchants/$id" params={{ id: clubId }} className="flex flex-wrap items-center gap-3 rounded-md border border-border p-3 hover:bg-muted">
+    <Link to="/communities/$id" params={{ id: clubId }} className="flex flex-wrap items-center gap-3 rounded-md border border-border p-3 hover:bg-muted">
       {club.image ? <img src={club.image} alt="" className="h-12 w-12 rounded-full object-cover" /> : <Users className="text-primary shrink-0" />}
       <span className="min-w-0 flex-1"><span className="block truncate font-semibold">{club.name}</span><span className="block text-xs text-muted-foreground">{club.kind === 'academy' ? t('Academy', '学院') : t('Club', '社团')} · {club.region}</span></span>
       {status === 'pending' ? <span className="flex items-center gap-1 text-xs text-muted-foreground"><Clock size={14} />{t('Waiting for approval', '待审核')}</span> : <span className="text-xs text-primary">{managed ? t('Manager', '管理员') : t('Member', '成员')}</span>}

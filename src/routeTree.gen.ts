@@ -26,6 +26,7 @@ import { Route as TaekwondoRouteImport } from './routes/taekwondo'
 import { Route as AuthenticatedInboxRouteImport } from './routes/_authenticated/inbox'
 import { Route as AuthenticatedLinYuChatRouteImport } from './routes/_authenticated/lin-yu-chat'
 import { Route as AuthenticatedMyProfileRouteImport } from './routes/_authenticated/my-profile'
+import { Route as CommunitiesIdRouteImport } from './routes/communities.$id'
 import { Route as CommunityVideosRouteImport } from './routes/community_.videos'
 import { Route as MembersIdRouteImport } from './routes/members.$id'
 import { Route as MerchantsIdRouteImport } from './routes/merchants.$id'
@@ -120,6 +121,11 @@ const AuthenticatedMyProfileRoute = AuthenticatedMyProfileRouteImport.update({
   path: '/my-profile',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const CommunitiesIdRoute = CommunitiesIdRouteImport.update({
+  id: '/communities/$id',
+  path: '/communities/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CommunityVideosRoute = CommunityVideosRouteImport.update({
   id: '/community_/videos',
   path: '/community/videos',
@@ -183,6 +189,7 @@ export interface FileRoutesByFullPath {
   '/inbox': typeof AuthenticatedInboxRoute
   '/lin-yu-chat': typeof AuthenticatedLinYuChatRoute
   '/my-profile': typeof AuthenticatedMyProfileRoute
+  '/communities/$id': typeof CommunitiesIdRoute
   '/community/videos': typeof CommunityVideosRoute
   '/members/$id': typeof MembersIdRoute
   '/merchants/$id': typeof MerchantsIdRoute
@@ -209,6 +216,7 @@ export interface FileRoutesByTo {
   '/inbox': typeof AuthenticatedInboxRoute
   '/lin-yu-chat': typeof AuthenticatedLinYuChatRoute
   '/my-profile': typeof AuthenticatedMyProfileRoute
+  '/communities/$id': typeof CommunitiesIdRoute
   '/community/videos': typeof CommunityVideosRoute
   '/members/$id': typeof MembersIdRoute
   '/merchants/$id': typeof MerchantsIdRoute
@@ -238,6 +246,7 @@ export interface FileRoutesById {
   '/_authenticated/inbox': typeof AuthenticatedInboxRoute
   '/_authenticated/lin-yu-chat': typeof AuthenticatedLinYuChatRoute
   '/_authenticated/my-profile': typeof AuthenticatedMyProfileRoute
+  '/communities/$id': typeof CommunitiesIdRoute
   '/community_/videos': typeof CommunityVideosRoute
   '/members/$id': typeof MembersIdRoute
   '/merchants/$id': typeof MerchantsIdRoute
@@ -267,6 +276,7 @@ export interface FileRouteTypes {
     | '/inbox'
     | '/lin-yu-chat'
     | '/my-profile'
+    | '/communities/$id'
     | '/community/videos'
     | '/members/$id'
     | '/merchants/$id'
@@ -293,6 +303,7 @@ export interface FileRouteTypes {
     | '/inbox'
     | '/lin-yu-chat'
     | '/my-profile'
+    | '/communities/$id'
     | '/community/videos'
     | '/members/$id'
     | '/merchants/$id'
@@ -321,6 +332,7 @@ export interface FileRouteTypes {
     | '/_authenticated/inbox'
     | '/_authenticated/lin-yu-chat'
     | '/_authenticated/my-profile'
+    | '/communities/$id'
     | '/community_/videos'
     | '/members/$id'
     | '/merchants/$id'
@@ -347,6 +359,7 @@ export interface RootRouteChildren {
   RunningRoute: typeof RunningRoute
   StoreRoute: typeof StoreRoute
   TaekwondoRoute: typeof TaekwondoRouteWithChildren
+  CommunitiesIdRoute: typeof CommunitiesIdRoute
   CommunityVideosRoute: typeof CommunityVideosRoute
   MembersIdRoute: typeof MembersIdRoute
   MerchantsIdRoute: typeof MerchantsIdRoute
@@ -477,6 +490,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMyProfileRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/communities/$id': {
+      id: '/communities/$id'
+      path: '/communities/$id'
+      fullPath: '/communities/$id'
+      preLoaderRoute: typeof CommunitiesIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/community_/videos': {
       id: '/community_/videos'
       path: '/community/videos'
@@ -587,6 +607,7 @@ const rootRouteChildren: RootRouteChildren = {
   RunningRoute: RunningRoute,
   StoreRoute: StoreRoute,
   TaekwondoRoute: TaekwondoRouteWithChildren,
+  CommunitiesIdRoute: CommunitiesIdRoute,
   CommunityVideosRoute: CommunityVideosRoute,
   MembersIdRoute: MembersIdRoute,
   MerchantsIdRoute: MerchantsIdRoute,
