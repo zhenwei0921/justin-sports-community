@@ -4,10 +4,11 @@ import { useServerFn } from '@tanstack/react-start';
 import { openChat } from '@/lib/inbox.functions';
 import { getPublicProfile } from '@/lib/public-profile.functions';
 import { useAccount } from '@/components/account-provider';
-import { ArrowLeft, Rows3, CalendarDays, Users, Film, MessageCircle, UserPlus } from 'lucide-react';
+import { ArrowLeft, Rows3, CalendarDays, Users, Film, MessageCircle, UserPlus, Info, Images } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Avatar, PostCard, postPhotos } from '@/components/community-post';
+import { MemberAlbum } from '@/components/member-album';
 import { MemberMusic } from '@/components/member-music';
 import { QuickCheckout } from '@/components/quick-checkout';
 import { LIN_YU_MUSIC_MEMBER_ID } from '@/lib/music';
@@ -37,7 +38,7 @@ function MemberProfile({ id }: { id: string }) {
   const navigate=useNavigate();
   const t = useCommunityText(); const pt = usePhaseTwoText();
   const { findMember, posts } = useCommunity();
-  const [view, setView] = useState<'feed' | 'event' | 'clubs' | 'entertainment' | 'music' | 'saved'>('feed');
+  const [view, setView] = useState<'feed' | 'event' | 'clubs' | 'entertainment' | 'album' | 'saved'>('feed');
   const [openPost, setOpenPost] = useState<Post | null>(null);
   const { followed, saved, change } = useSocial();
   const counts = useFollowCounts(id);
@@ -59,12 +60,13 @@ function MemberProfile({ id }: { id: string }) {
   const taggedEvents = mine.flatMap(p => p.tags?.filter(tag => tag.kind === 'event').map(tag => tag.id) ?? []);
   const events = arenaEvents.filter(e => taggedEvents.includes(e.id) || e.host === member.name);
   const entertainment = mine.filter(p => p.video || p.audio || p.category === 'AI Ambassador');
-  const tabs = [{ id: 'feed', label: 'Feed', Icon: Rows3 }, { id: 'event', label: 'Event', Icon: CalendarDays }, { id: 'clubs', label: 'Clubs', Icon: Users }, { id: 'entertainment', label: 'Entertainment', Icon: Film }] as const;
+  const tabs = [{ id: 'feed', label: 'Feed', Icon: Rows3 }, { id: 'event', label: 'Event', Icon: CalendarDays }, { id: 'clubs', label: 'Clubs', Icon: Users }, { id: 'entertainment', label: 'Entertainment', Icon: Film }, { id: 'album', label: 'Album', Icon: Images }] as const;
   return <section className="section site-container profile-page">
     {back}
     <header className="profile-head"><Avatar member={member} size={112} /><div>
       <p className="section-label">{t(member.badge)}</p><h1 className="section-heading">{member.name}</h1>
       <p className="text-muted-foreground">{member.handle}</p><p className="profile-bio">{t(member.bio)}</p>
+      <Button variant="outline" size="sm" className="mb-3" asChild><Link to="/members/$id/about" params={{ id }}><Info size={16} />{t('Details')}</Link></Button>
       <div className="profile-stats"><span><strong>{mine.length}</strong>{t('Posts')}</span><span><strong>{member.sessions}</strong>{t('Sessions')}</span><span><strong>{member.clubs.length}</strong>{t('Clubs')}</span></div>
       <div className="profile-social"><p><strong>{counts.data?.following ?? member.following}</strong> {t('Following')}</p><p><strong>{(counts.data?.followers ?? 0) + (example?.followers ?? 0)}</strong> {t('Followers')}</p></div>
       {!ownProfile && id !== 'me' && <div className="phase-actions mt-4"><Button variant={following ? 'outline' : 'sport'} aria-pressed={following} disabled={followBusy} onClick={async () => { if (!requireAccount()) return; setFollowBusy(true); try { await change('follow', id, !following); setError(''); } catch(e) { setError(e instanceof Error ? e.message : 'Please try again.'); } finally { setFollowBusy(false); } }}><UserPlus size={17} />{t(following ? 'Unfollow' : 'Follow')}</Button><Button variant="outline" disabled={chatBusy} onClick={async () => { if (!requireAccount() || !user) return; setChatBusy(true);setError('');try{const result=await startChat({data:{identity:identity||user.id,recipient:id}});await navigate({to:'/inbox',search:{thread:result.id,tab:'messages'}});}catch(e){setError(e instanceof Error?e.message:'Messaging unavailable.');}finally{setChatBusy(false);} }}><MessageCircle size={17} />{t('Message')}</Button></div>}
@@ -73,7 +75,6 @@ function MemberProfile({ id }: { id: string }) {
       {error && <p role="alert">{error}</p>}
     </div></header>
     <div className="profile-tabs" role="tablist" aria-label={member.name}>{tabs.map(({ id: tab, label, Icon }) => <Button key={tab} variant="ghost" role="tab" aria-selected={view === tab} className={view === tab ? 'is-active' : ''} onClick={() => setView(tab)}><Icon size={18} />{t(label)}</Button>)}
-      <Button variant="ghost" asChild><Link to="/members/$id/about" params={{ id }}>{t('Details')} · {t('Album')}</Link></Button>
 
       {ownProfile && <Button variant="ghost" role="tab" aria-selected={view === 'saved'} onClick={() => setView('saved')}>{t('Saved')}</Button>}
     </div>
@@ -84,7 +85,7 @@ function MemberProfile({ id }: { id: string }) {
       {view === 'clubs' && (myClubs.length ? <div className="program-grid">{myClubs.map(c => <article className="program-item" key={c.id}>{c.image && <img className="program-photo" src={c.image} alt={c.name} />}<h3>{c.name}</h3><p>{t(clubs.find(s => s.id === c.sport)?.name ?? c.sport)} · {t(c.region)}</p><Button variant="outline" asChild><Link to="/merchants/$id" params={{ id: c.id }}>{pt('View details')}</Link></Button></article>)}</div> : <p>{t('No clubs yet.')}</p>)}
       {view === 'entertainment' && id === LIN_YU_MUSIC_MEMBER_ID && <MemberMusic />}
       {view === 'entertainment' && (entertainment.length ? <div className="plaza-matrix">{entertainment.map(p => <PostCard key={p.id} post={p} member={member} compact />)}</div> : <p className="text-muted-foreground">{t('No entertainment yet.')}</p>)}
-      {view === 'music' && id === LIN_YU_MUSIC_MEMBER_ID && <MemberMusic />}
+      {view === 'album' && <MemberAlbum member={member} posts={mine} />}
     </div>
     <Dialog open={!!openPost} onOpenChange={open => { if (!open) setOpenPost(null); }}><DialogContent className="phase-dialog profile-post-dialog"><DialogTitle>{member.name}</DialogTitle><DialogDescription>{t('Feed')}</DialogDescription>{openPost && <PostCard post={openPost} member={member} />}</DialogContent></Dialog>
     <QuickCheckout offer={offer} onClose={() => setOffer(null)} />
