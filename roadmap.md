@@ -70,3 +70,4 @@
 
 - [x] Community 页面（/community）：直接显示双列动态矩阵；旧海报、精神区块和照片墙已按新版要求移除，中英双语。
 - [x] My Profile: show public profile view first, edit via button
+- [ ] Remove duplicate Zhen Wei entry in identity switcher
