@@ -69,4 +69,4 @@
 - [x] 导航分类改为 Sports + Community：Sports 下拉子分类列出四个运动项目页
 
 - [x] Community 页面（/community）：直接显示双列动态矩阵；旧海报、精神区块和照片墙已按新版要求移除，中英双语。
-- [ ] My Profile: show public profile view first, edit via button
+- [x] My Profile: show public profile view first, edit via button
