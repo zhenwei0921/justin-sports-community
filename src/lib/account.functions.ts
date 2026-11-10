@@ -7,7 +7,7 @@ export const getAccount = createServerFn({ method: 'POST' }).middleware([require
   const [profile, preferences, identities, managedProfiles] = await Promise.all([
     context.supabase.from('profiles').select('*').eq('id',context.userId).single(),
     context.supabase.from('member_preferences').select('*').eq('user_id',context.userId).single(),
-    context.supabase.from('managed_identities').select('*').eq('owner_id',context.userId),
+    context.supabase.from('managed_identities').select('*').eq('owner_id',context.userId).neq('id','zhen-wei'),
     context.supabase.from('managed_identity_profiles').select('identity_id,name'),
   ]);
   if (profile.error || preferences.error || identities.error || managedProfiles.error) throw new Error('Your account could not be loaded. Please try again.');

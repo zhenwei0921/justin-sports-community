@@ -23,7 +23,6 @@ export const submitTeamEnquiry = createServerFn({ method: 'POST' }).middleware([
 });
 // Management-only list of team enquiries forwarded by Lin Yu AI; RLS limits rows to threads the caller may read.
 export const loadEnquiries = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).inputValidator(input => z.object({ identity: z.string().min(1).max(100) }).parse(input)).handler(async ({ data, context }) => {
-  if (data.identity !== 'justin-sports') return [];
   const { data: isAdmin } = await context.supabase.rpc('has_role', { _user_id: context.userId, _role: 'admin' });
   if (!isAdmin) return [];
   const rows = await context.supabase.from('direct_messages').select('id,thread_id,sender_key,content,created_at,read_at').like('content', '[Lin Yu AI enquiry]%').order('created_at', { ascending: false }).limit(100);
