@@ -29,7 +29,7 @@ function InboxPage() {
 }
 function InboxView({identity,name}:{identity:string;name:string}) {
   const { lang } = useLang(); const zh=lang==='zh'; const txt=(en:string,ch:string)=>zh?ch:en;
-  const {thread,tab}=Route.useSearch(); const navigate=useNavigate();const cache=useQueryClient();
+  const {account}=useAccount();const {thread,tab}=Route.useSearch(); const navigate=useNavigate();const cache=useQueryClient();
   const getInbox=useServerFn(loadInbox);const getMessages=useServerFn(loadMessages);const send=useServerFn(sendMessage);const read=useServerFn(markChatRead);const clear=useServerFn(markNotificationsRead);const start=useServerFn(openChat);const readNotice=useServerFn(markNotificationRead);
   const [text,setText]=useState('');const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [recipient,setRecipient]=useState('');const [newChat,setNewChat]=useState(false);
   const bottom=useRef<HTMLDivElement>(null);
