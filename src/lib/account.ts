@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const accountLabels = ['user', 'coach', 'athlete', 'club', 'academy', 'sports venue', 'merchant'] as const;
-export const managedIdentityIds = ['zhen-wei', 'justin-sports', 'lin-yu'] as const;
+export const managedIdentityIds = ['justin-sports', 'lin-yu'] as const;
 export const editableIdentityIds = ['justin-sports', 'lin-yu'] as const;
 export const managedProfileSchema = profileSchemaForIdentity();
 function profileSchemaForIdentity() {

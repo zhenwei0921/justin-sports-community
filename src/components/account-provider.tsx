@@ -49,7 +49,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   async function switchIdentity(id: string) {
     setError('');
     if (id === user?.id) { setIdentity(''); return; }
-    if (id !== 'zhen-wei' && id !== 'justin-sports' && id !== 'lin-yu') return;
+    if (id !== 'justin-sports' && id !== 'lin-yu') return;
     try { const result = await authorize({ data:{ id } }); setIdentity(result.id); }
     catch(e) { setError(e instanceof Error ? e.message : 'Identity unavailable.'); }
   }

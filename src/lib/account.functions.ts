@@ -7,7 +7,7 @@ export const getAccount = createServerFn({ method: 'POST' }).middleware([require
   const [profile, preferences, identities, managedProfiles] = await Promise.all([
     context.supabase.from('profiles').select('*').eq('id',context.userId).single(),
     context.supabase.from('member_preferences').select('*').eq('user_id',context.userId).single(),
-    context.supabase.from('managed_identities').select('*').eq('owner_id',context.userId),
+    context.supabase.from('managed_identities').select('*').eq('owner_id',context.userId).neq('id','zhen-wei'),
     context.supabase.from('managed_identity_profiles').select('identity_id,name'),
   ]);
   if (profile.error || preferences.error || identities.error || managedProfiles.error) throw new Error('Your account could not be loaded. Please try again.');
@@ -65,4 +65,23 @@ export const updateManagedProfile = createServerFn({ method: 'POST' }).middlewar
   const result = await context.supabase.from('managed_identity_profiles').upsert({...data,updated_at:new Date().toISOString()}).select('identity_id').single();
   if (result.error) throw new Error('This profile could not be saved.');
   return { success:true };
+});
+// Details page About editing: personal bio, or a managed identity the verified admin owns.
+export const updateAbout = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => z.object({ id: z.string().min(1).max(100), bio: z.string().trim().max(1500) }).strict().parse(input)).handler(async ({ data, context }) => {
+  if (data.id === context.userId) {
+    const r = await context.supabase.from('profiles').update({ bio: data.bio, updated_at: new Date().toISOString() }).eq('id', context.userId).select('id').single();
+    if (r.error) throw new Error('Your About could not be saved.');
+    return { success: true };
+  }
+  if (!editableIdentityIds.some(i => i === data.id)) throw new Error('You cannot edit this profile.');
+  const admin = await context.supabase.rpc('has_role', { _user_id: context.userId, _role: 'admin' });
+  if (admin.error || !admin.data) throw new Error('You cannot edit this profile.');
+  const identity = await context.supabase.from('managed_identities').select('id,name').eq('owner_id',context.userId).eq('id',data.id).single();
+  if (identity.error || !identity.data) throw new Error('You cannot edit this profile.');
+  const existing = await context.supabase.from('managed_identity_profiles').select('identity_id').eq('identity_id', data.id).maybeSingle();
+  const r = existing.data
+    ? await context.supabase.from('managed_identity_profiles').update({ bio: data.bio, updated_at: new Date().toISOString() }).eq('identity_id', data.id).select('identity_id').single()
+    : await context.supabase.from('managed_identity_profiles').insert({ identity_id: data.id, name: identity.data.name, label: data.id === 'lin-yu' ? 'athlete' : 'club', bio: data.bio, location: '', avatar_path: '' }).select('identity_id').single();
+  if (r.error) throw new Error('This About could not be saved.');
+  return { success: true };
 });
