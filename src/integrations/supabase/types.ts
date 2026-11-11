@@ -609,6 +609,7 @@ export type Database = {
       }
       posts: {
         Row: {
+          archived: boolean
           audio_name: string
           audio_path: string
           author_id: string
@@ -624,6 +625,7 @@ export type Database = {
           video_path: string
         }
         Insert: {
+          archived?: boolean
           audio_name?: string
           audio_path?: string
           author_id: string
@@ -639,6 +641,7 @@ export type Database = {
           video_path?: string
         }
         Update: {
+          archived?: boolean
           audio_name?: string
           audio_path?: string
           author_id?: string
@@ -662,6 +665,39 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      profile_album_items: {
+        Row: {
+          caption: string
+          created_at: string
+          hidden: boolean
+          id: string
+          owner_id: string
+          path: string
+          profile_key: string
+          source_key: string
+        }
+        Insert: {
+          caption?: string
+          created_at?: string
+          hidden?: boolean
+          id?: string
+          owner_id: string
+          path?: string
+          profile_key: string
+          source_key: string
+        }
+        Update: {
+          caption?: string
+          created_at?: string
+          hidden?: boolean
+          id?: string
+          owner_id?: string
+          path?: string
+          profile_key?: string
+          source_key?: string
+        }
+        Relationships: []
       }
       profiles: {
         Row: {
@@ -693,6 +729,33 @@ export type Database = {
           name?: string
           onboarding_complete?: boolean
           updated_at?: string
+        }
+        Relationships: []
+      }
+      seed_post_overrides: {
+        Row: {
+          archived: boolean
+          author_key: string
+          content: string | null
+          deleted: boolean
+          owner_id: string
+          post_key: string
+        }
+        Insert: {
+          archived?: boolean
+          author_key: string
+          content?: string | null
+          deleted?: boolean
+          owner_id: string
+          post_key: string
+        }
+        Update: {
+          archived?: boolean
+          author_key?: string
+          content?: string | null
+          deleted?: boolean
+          owner_id?: string
+          post_key?: string
         }
         Relationships: []
       }
@@ -758,6 +821,14 @@ export type Database = {
         Returns: {
           followers: number
           following: number
+        }[]
+      }
+      public_seed_post_states: {
+        Args: never
+        Returns: {
+          content: string
+          hidden: boolean
+          post_key: string
         }[]
       }
       read_member_notification: {
