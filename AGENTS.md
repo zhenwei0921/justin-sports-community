@@ -10,6 +10,9 @@
 <!-- LOVABLE:END -->
 
 ## Application structure
+- Keep Details album additions and removal overrides in dedicated profile-album records, separate from posts; editing an album must never publish or mutate existing posts.
+- Keep archived posts owner-readable but excluded from public reads and media signing; private archive fetches must authorize the requested personal or managed profile.
+- Keep illustrative posts immutable in a browser-safe seed module and apply server-authorized overrides for explicit management actions; existing content remains unchanged until its owner acts.
 - Keep Lin Yu AI in a single user-keyed root chat provider and server-authorized cloud history, independent of managed identities; this synchronizes popup/Inbox without sharing private conversations.
 - Use AI Elements with the gateway Responses SDK and authenticated streaming routes; persist terminal access blocks and require explicit team-enquiry submission so AI cannot forge management contact.
 - Keep account validation browser-safe, account persistence in authenticated server functions, and a single root session provider; private preferences stay separate from public profile fields and managed identities are server-authorized.
