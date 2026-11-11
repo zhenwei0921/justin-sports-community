@@ -6,6 +6,7 @@ import { useAccount } from '@/components/account-provider';
 import { listCloudPosts, createPost } from '@/lib/posts.functions';
 import { supabase } from '@/integrations/supabase/client';
 import { getPublicProfile } from '@/lib/public-profile.functions';
+import { seedPostStates } from './post-management.functions';
 import { programmePhotos } from '@/lib/programme-photos';
 import linYuHome from '@/assets/lin-yu-home-7.jpg';
 import brandLogo from '@/assets/justin-logo.jpg.asset.json';
@@ -14,7 +15,7 @@ import type { CommunityCategory, PostTag } from '@/lib/community';
 import type { Region } from '@/lib/catalog';
 
 export type Member = { id: string; name: string; handle: string; badge: string; bio: string; clubs: ClubId[]; avatar: string; sessions: number; followers: number; following: number };
-export type Post = { id: string; memberId: string; sport: ClubId; image?: string; photos?: string[]; text: string; time: string; likes: number; category?: CommunityCategory; region?: Region; video?: string; audio?: string; audioName?: string; tags?: PostTag[]; createdAt?: number; local?: boolean; cloud?: boolean; commentCount?: number };
+export type Post = { id: string; memberId: string; sport: ClubId; image?: string; photos?: string[]; text: string; time: string; likes: number; category?: CommunityCategory; region?: Region; video?: string; audio?: string; audioName?: string; tags?: PostTag[]; createdAt?: number; local?: boolean; cloud?: boolean; commentCount?: number; archived?: boolean };
 
 const p = programmePhotos as Record<ClubId, [string, string, string, string]>;
 export const members: Member[] = [
@@ -40,6 +41,8 @@ export function useCommunity() {
   const loadPosts = useServerFn(listCloudPosts);
   const publish = useServerFn(createPost);
   const cloud = useQuery({ queryKey: ['cloud-posts'], queryFn: () => loadPosts(), refetchInterval: 60000 });
+  const loadSeedStates = useServerFn(seedPostStates);
+  const states = useQuery({ queryKey: ['seed-post-states'], queryFn: () => loadSeedStates(), refetchInterval: 60000 });
   const me: Me | null = account ? { name: account.profile.name, sport: (account.preferences.sports[0] ?? 'running') as ClubId } : null;
   const meMember: Member | null = account && user ? { id: user.id, name: account.profile.name, handle: '@member', badge: account.profile.label, bio: account.profile.bio, clubs: account.preferences.sports as ClubId[], avatar: account.avatar, sessions: 0, followers: 0, following: 0 } : null;
   const addPost = async (post: Omit<Post, 'id' | 'memberId' | 'time' | 'likes'>) => {
@@ -73,5 +76,6 @@ export function useCommunity() {
   const brand=managed.data?.find(p=>p?.id==='justin-sports');
   if(brand && !displayMembers.some(m=>m.id===brand.id))displayMembers.push(brand);
   const allMembers = [...(meMember ? [meMember] : []), ...displayMembers, ...cloudMembers];
-  return { me, meMember, posts: [...cloudPosts, ...seedPosts], error: cloud.error?.message, allMembers, addPost, findMember: (id: string) => allMembers.find(m => m.id === id) };
+  const visibleSeeds = states.isSuccess ? seedPosts.flatMap(p => { const state = states.data.find(s => s.post_key === p.id); return state?.hidden ? [] : [{ ...p, text: state?.content ?? p.text }]; }) : [];
+  return { me, meMember, posts: [...cloudPosts, ...visibleSeeds], error: cloud.error?.message || states.error?.message, allMembers, addPost, findMember: (id: string) => allMembers.find(m => m.id === id) };
 }
