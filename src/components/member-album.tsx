@@ -18,7 +18,7 @@ function dedupe(photos: Slide[]): Slide[] {
   return Array.from(new Map(photos.map((s) => [s.src, s])).values());
 }
 
-function memberGroups(member: Member, posts: Post[]): Group[] {
+export function memberGroups(member: Member, posts: Post[]): Group[] {
   if (member.id === 'lin-yu') return albumGroups.filter((g) => g.slides.length);
   return clubs
     .map((c) => ({
