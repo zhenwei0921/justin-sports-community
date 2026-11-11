@@ -5,6 +5,8 @@ import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { cloudPostSchema, commentSchema, followSchema, likeSchema, validatePostPhotoPath, validatePostMediaPath } from '@/lib/posts';
 import type { Database } from '@/integrations/supabase/types';
 import type { PostTag } from '@/lib/community';
+import { postManagementSchema } from './profile-management';
+import { seedPosts } from './seed-posts';
 
 function publicClient() {
   const url = process.env['SUPABASE_URL'];
@@ -29,7 +31,7 @@ export type CloudPost = {
 
 export const listCloudPosts = createServerFn({ method: 'GET' }).handler(async (): Promise<CloudPost[]> => {
   const client = publicClient();
-  const result = await client.from('posts').select('id,author_id,author_key,sport,category,region,content,photos,video_path,audio_path,audio_name,tags,created_at').order('created_at', { ascending: false }).limit(60);
+  const result = await client.from('posts').select('id,author_id,author_key,sport,category,region,content,photos,video_path,audio_path,audio_name,tags,created_at').eq('archived', false).order('created_at', { ascending: false }).limit(60);
   if (result.error) throw new Error('Community posts could not be loaded.');
   const posts = result.data ?? [];
   if (!posts.length) return [];
