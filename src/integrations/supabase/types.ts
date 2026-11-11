@@ -732,6 +732,21 @@ export type Database = {
         }
         Relationships: []
       }
+      saved_seed_posts: {
+        Row: {
+          post_key: string
+          user_id: string
+        }
+        Insert: {
+          post_key: string
+          user_id: string
+        }
+        Update: {
+          post_key?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       seed_post_overrides: {
         Row: {
           archived: boolean
