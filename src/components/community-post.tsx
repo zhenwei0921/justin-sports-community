@@ -15,6 +15,7 @@ import { eventOffer, merchantOffers, type Offer } from '@/lib/phase-two';
 import { useCommunityText, useDeviceState, type PostInteraction } from '@/lib/community';
 import { useAccount } from '@/components/account-provider';
 import type { Member, Post } from '@/lib/members';
+import { PostSettings } from './post-settings';
 
 export function postPhotos(post: Post) { return post.photos?.length ? post.photos : post.image ? [post.image] : []; }
 export function Avatar({ member, size = 44 }: { member: Member; size?: number }) {
@@ -25,7 +26,7 @@ export function PostAuthor({ member }: { member: Member }) {
   const content = <><Avatar member={member} size={30} /><strong>{member.name}</strong></>;
   return merchant ? <Link className="plaza-author" to="/merchants/$id" params={{ id: member.id }}>{content}</Link> : <Link className="plaza-author" to="/members/$id" params={{ id: member.id }}>{content}</Link>;
 }
-export function PostCard({ post, member, compact = false }: { post: Post; member: Member; compact?: boolean }) {
+export function PostCard({ post, member, compact = false, onChanged }: { post: Post; member: Member; compact?: boolean; onChanged?: () => void }) {
   const t = useCommunityText();
   const { requireAccount, account } = useAccount();
   const [interaction, setInteraction] = useDeviceState<PostInteraction>(`justin-post-actions-${post.id}`, {});
@@ -38,7 +39,7 @@ export function PostCard({ post, member, compact = false }: { post: Post; member
   const comments = useQuery({ queryKey: ['post-comments', post.id], queryFn: () => loadComments({ data: { postId: post.id } }), enabled: !!post.cloud && commentsOpen });
   const [actionBusy, setActionBusy] = useState(false);
   const liked = post.cloud ? social.liked.includes(post.id) : !!interaction.liked;
-  const saved = post.cloud ? social.saved.includes(post.id) : !!interaction.saved;
+  const saved = social.saved.includes(post.id);
   const [openPhoto, setOpenPhoto] = useState<number | null>(null);
   const [details, setDetails] = useState(false);
   const [shareMessage, setShareMessage] = useState('');
@@ -50,7 +51,7 @@ export function PostCard({ post, member, compact = false }: { post: Post; member
   async function react(kind: 'like' | 'save') {
     if (!requireAccount() || actionBusy) return;
     const active = !(kind === 'like' ? liked : saved);
-    if (!post.cloud) { update({ ...interaction, [kind === 'like' ? 'liked' : 'saved']: active }); return; }
+    if (!post.cloud && kind === 'like') { update({ ...interaction, liked: active }); return; }
     setActionBusy(true); setActionError('');
     try { await social.change(kind, post.id, active); }
     catch (e) { setActionError(e instanceof Error ? e.message : 'Please try again.'); }
@@ -80,6 +81,7 @@ export function PostCard({ post, member, compact = false }: { post: Post; member
     <Button variant="ghost" size="icon" title={t('Comments')} aria-label={t('Comments')} onClick={() => { if (requireAccount()) setCommentsOpen(true); }}><MessageCircle size={18} /></Button>
     <Button variant="ghost" size="icon" title={t('Share')} aria-label={t('Share')} onClick={share}><Share2 size={18} /></Button>
     <Button variant="ghost" size="icon" title={t('Save')} aria-label={t('Save')} aria-pressed={saved} className={saved ? 'is-saved' : ''} disabled={actionBusy} onClick={() => void react('save')}><Bookmark size={18} fill={saved ? 'currentColor' : 'none'} /></Button>
+    <PostSettings post={post} saved={saved} onSave={() => void react('save')} onChanged={onChanged} />
   </div>;
   const tags = <div className="post-tags">{post.tags?.map(tag => {
     if (tag.kind === 'merchant') { const merchant = findMerchant(tag.id); return merchant ? <Button key={tag.id} variant="link" asChild><Link to="/merchants/$id" params={{ id: tag.id }}>{merchant.name}<ArrowUpRight size={14} /></Link></Button> : null; }

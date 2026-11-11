@@ -1,0 +1,34 @@
+import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useServerFn } from '@tanstack/react-start';
+import { MoreHorizontal, Pencil, Bookmark, Archive, Trash2, RotateCcw } from 'lucide-react';
+import { Button } from './ui/button';
+import { Textarea } from './ui/textarea';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from './ui/dialog';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from './ui/dropdown-menu';
+import { useAccount } from './account-provider';
+import { managePost } from '@/lib/post-management.functions';
+import { canManagePost } from '@/lib/profile-management';
+import type { Post } from '@/lib/members';
+
+export function PostSettings({ post, saved, onSave, onChanged }: { post: Post; saved: boolean; onSave: () => void; onChanged?: () => void }) {
+  const { user, account } = useAccount(); const client = useQueryClient(); const change = useServerFn(managePost);
+  const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null); const [text, setText] = useState(post.text); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
+  const authorKey = post.cloud || post.memberId === 'lin-yu' ? post.memberId : 'justin-sports';
+  if (!canManagePost(authorKey, user?.id, account?.identities.map(i => i.id) ?? [])) return null;
+  async function submit(action: 'edit' | 'archive' | 'restore' | 'delete') {
+    setBusy(true); setError('');
+    try { await change({ data: { postId: post.id, action, ...(action === 'edit' ? { text } : {}) } });
+      await Promise.all(['cloud-posts','seed-post-states','archived-posts'].map(key => client.invalidateQueries({ queryKey: [key] })));
+      setDialog(null); onChanged?.();
+    } catch(e) { setError(e instanceof Error ? e.message : 'Could not update post.'); } finally { setBusy(false); }
+  }
+  return <><DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" title="Post settings" aria-label="Post settings" disabled={busy}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
+    <DropdownMenuItem onSelect={() => { setText(post.text); setDialog('edit'); }}><Pencil />Edit caption</DropdownMenuItem>
+    <DropdownMenuItem onSelect={onSave}><Bookmark />{saved ? 'Unsave' : 'Save'}</DropdownMenuItem>
+    <DropdownMenuItem onSelect={() => void submit(post.archived ? 'restore' : 'archive')}>{post.archived ? <RotateCcw /> : <Archive />}{post.archived ? 'Show on profile' : 'Archive'}</DropdownMenuItem>
+    <DropdownMenuItem className="text-destructive" onSelect={() => setDialog('delete')}><Trash2 />Delete</DropdownMenuItem>
+  </DropdownMenuContent></DropdownMenu>{error && <p role="alert" className="text-destructive">{error}</p>}
+    <Dialog open={!!dialog} onOpenChange={open => { if (!open && !busy) setDialog(null); }}><DialogContent><DialogTitle>{dialog === 'edit' ? 'Edit caption' : 'Delete post?'}</DialogTitle><DialogDescription>{dialog === 'edit' ? 'Caption' : 'This post will be removed from your profile and Community.'}</DialogDescription>{dialog === 'edit' && <Textarea aria-label="Edit caption" rows={5} maxLength={1500} value={text} onChange={e => setText(e.target.value)} />}{error && <p role="alert" className="text-destructive">{error}</p>}<div className="flex gap-3"><Button variant={dialog === 'delete' ? 'destructive' : 'sport'} disabled={busy} onClick={() => void submit(dialog === 'delete' ? 'delete' : 'edit')}>{dialog === 'delete' ? 'Delete' : 'Save changes'}</Button><Button variant="outline" disabled={busy} onClick={() => setDialog(null)}>Cancel</Button></div></DialogContent></Dialog>
+  </>;
+}

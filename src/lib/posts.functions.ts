@@ -5,6 +5,7 @@ import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { cloudPostSchema, commentSchema, followSchema, likeSchema, validatePostPhotoPath, validatePostMediaPath } from '@/lib/posts';
 import type { Database } from '@/integrations/supabase/types';
 import type { PostTag } from '@/lib/community';
+import { seedPosts } from './seed-posts';
 
 function publicClient() {
   const url = process.env['SUPABASE_URL'];
@@ -29,7 +30,7 @@ export type CloudPost = {
 
 export const listCloudPosts = createServerFn({ method: 'GET' }).handler(async (): Promise<CloudPost[]> => {
   const client = publicClient();
-  const result = await client.from('posts').select('id,author_id,author_key,sport,category,region,content,photos,video_path,audio_path,audio_name,tags,created_at').order('created_at', { ascending: false }).limit(60);
+  const result = await client.from('posts').select('id,author_id,author_key,sport,category,region,content,photos,video_path,audio_path,audio_name,tags,created_at').eq('archived', false).order('created_at', { ascending: false }).limit(60);
   if (result.error) throw new Error('Community posts could not be loaded.');
   const posts = result.data ?? [];
   if (!posts.length) return [];
@@ -98,6 +99,13 @@ export const toggleSave = createServerFn({ method: 'POST' }).middleware([require
   return { success: true };
 });
 
+export const toggleSeedSave = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => z.object({ postId: z.string().min(1).max(100), active: z.boolean() }).parse(i)).handler(async ({ data, context }) => {
+  if (!seedPosts.some(p => p.id === data.postId)) throw new Error('Post not found.');
+  const result = data.active ? await context.supabase.from('saved_seed_posts').upsert({ user_id: context.userId, post_key: data.postId }) : await context.supabase.from('saved_seed_posts').delete().eq('user_id', context.userId).eq('post_key', data.postId);
+  if (result.error) throw new Error('Could not save this post.');
+  return { success: true };
+});
+
 export const toggleFollow = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => followSchema.parse(input)).handler(async ({ data, context }) => {
   const result = data.active
     ? await context.supabase.from('follows').upsert({ follower_id: context.userId, followed_key: data.key })
@@ -107,13 +115,14 @@ export const toggleFollow = createServerFn({ method: 'POST' }).middleware([requi
 });
 
 export const getMyPostState = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
-  const [likes, saves, follows] = await Promise.all([
+  const [likes, saves, follows, seedSaves] = await Promise.all([
     context.supabase.from('post_likes').select('post_id').eq('user_id', context.userId),
     context.supabase.from('post_saves').select('post_id').eq('user_id', context.userId),
     context.supabase.from('follows').select('followed_key').eq('follower_id', context.userId),
+    context.supabase.from('saved_seed_posts').select('post_key').eq('user_id', context.userId),
   ]);
-  if (likes.error || saves.error || follows.error) throw new Error('Your activity could not be loaded.');
-  return { liked: (likes.data ?? []).map(l => l.post_id), saved: (saves.data ?? []).map(s => s.post_id), followed: (follows.data ?? []).map(f => f.followed_key) };
+  if (likes.error || saves.error || follows.error || seedSaves.error) throw new Error('Your activity could not be loaded.');
+  return { liked: (likes.data ?? []).map(l => l.post_id), saved: [...(saves.data ?? []).map(s => s.post_id), ...(seedSaves.data ?? []).map(s => s.post_key)], followed: (follows.data ?? []).map(f => f.followed_key) };
 });
 
 export const addComment = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => commentSchema.parse(input)).handler(async ({ data, context }) => {

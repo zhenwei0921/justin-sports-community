@@ -1,10 +1,13 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { listArchivedPosts } from '@/lib/post-management.functions';
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { useServerFn } from '@tanstack/react-start';
 import { openChat } from '@/lib/inbox.functions';
 import { getPublicProfile } from '@/lib/public-profile.functions';
 import { useAccount } from '@/components/account-provider';
-import { ArrowLeft, Rows3, CalendarDays, Users, Film, MessageCircle, UserPlus, Info } from 'lucide-react';
+import { ArrowLeft, Rows3, CalendarDays, Users, Film, MessageCircle, UserPlus, Info, MoreHorizontal, Bookmark, Archive } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Avatar, PostCard, postPhotos } from '@/components/community-post';
@@ -37,7 +40,7 @@ function MemberProfile({ id }: { id: string }) {
   const navigate=useNavigate();
   const t = useCommunityText(); const pt = usePhaseTwoText();
   const { findMember, posts } = useCommunity();
-  const [view, setView] = useState<'feed' | 'event' | 'clubs' | 'entertainment' | 'saved'>('feed');
+  const [view, setView] = useState<'feed' | 'event' | 'clubs' | 'entertainment' | 'saved' | 'archive'>('feed');
   const [openPost, setOpenPost] = useState<Post | null>(null);
   const { followed, saved, change } = useSocial();
   const counts = useFollowCounts(id);
@@ -51,6 +54,9 @@ function MemberProfile({ id }: { id: string }) {
   const example = findMember(id);
   const member = publicMember ? { ...publicMember, ...(example ? { clubs:example.clubs, handle:example.handle, sessions:example.sessions, followers:example.followers, following:example.following, avatar:publicMember.avatar || example.avatar } : {}) } : example;
   const ownProfile = id === user?.id || !!account?.identities.some(i=>i.id===id);
+  const loadArchive = useServerFn(listArchivedPosts);
+  const archive = useQuery({ queryKey: ['archived-posts', user?.id, id], queryFn: () => loadArchive({ data: { profileKey: id } }), enabled: !!user && ownProfile && view === 'archive' });
+  const archivedPosts = (archive.data ?? []) as Post[];
   const back = <Button variant="sportOutline" asChild><Link to="/community"><ArrowLeft />{t('Back to community')}</Link></Button>;
   if (!member) return <section className="section site-container profile-page"><h1 className="section-heading">{t('MEMBER NOT FOUND.')}</h1>{back}</section>;
   const mine = posts.filter(p => p.memberId === member.id);
@@ -75,9 +81,11 @@ function MemberProfile({ id }: { id: string }) {
     </div></header>
     <div className="profile-tabs" role="tablist" aria-label={member.name}>{tabs.map(({ id: tab, label, Icon }) => <Button key={tab} variant="ghost" role="tab" aria-selected={view === tab} className={view === tab ? 'is-active' : ''} onClick={() => setView(tab)}><Icon size={18} />{t(label)}</Button>)}
 
-      {ownProfile && <Button variant="ghost" role="tab" aria-selected={view === 'saved'} onClick={() => setView('saved')}>{t('Saved')}</Button>}
+      {ownProfile && <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost"><MoreHorizontal />{t('More')}</Button></DropdownMenuTrigger><DropdownMenuContent align="end"><DropdownMenuItem onSelect={() => setView('archive')}><Archive />{t('Archive')}</DropdownMenuItem><DropdownMenuItem onSelect={() => setView('saved')}><Bookmark />{t('Saved')}</DropdownMenuItem></DropdownMenuContent></DropdownMenu>}
     </div>
     <div className="profile-tab-content">
+      {(view === 'saved' || view === 'archive') && <div className="flex items-center gap-3 mb-4"><Button variant="ghost" size="icon" title="Back to feed" aria-label="Back to feed" onClick={() => setView('feed')}><ArrowLeft /></Button><h2 className="text-xl font-bold">{view === 'archive' ? t('Archive') : t('Saved')}</h2></div>}
+      {view === 'archive' && (archive.isPending ? <p role="status">Loading…</p> : archive.error ? <p role="alert" className="text-destructive">{archive.error.message}</p> : archivedPosts.length ? <div className="plaza-matrix">{archivedPosts.map(p => <PostCard key={p.id} post={p} member={findMember(p.memberId) ?? member} compact />)}</div> : <p className="text-muted-foreground">No archived posts yet.</p>)}
       {view === 'saved' && (posts.some(p => saved.includes(p.id)) ? <div className="plaza-matrix">{posts.filter(p => saved.includes(p.id)).map(p => { const author = findMember(p.memberId); return author ? <PostCard key={p.id} post={p} member={author} compact /> : null; })}</div> : <p>{t('No saved posts yet.')}</p>)}
       {view === 'feed' && (mine.length ? <div className="profile-grid">{mine.map(p => { const photos = postPhotos(p); return <Button key={p.id} variant="ghost" className="profile-grid-item" onClick={() => setOpenPost(p)} aria-label={p.text}>{photos[0] ? <img src={photos[0]} alt={p.text} loading="lazy" /> : <span className="profile-text-tile">{p.text}</span>}{photos.length > 1 && <span className="profile-grid-count">{photos.length}</span>}{p.video && <Film className="profile-grid-count" size={22} />}</Button>; })}</div> : <p className="text-muted-foreground">{t('No posts yet.')}</p>)}
       {view === 'event' && (events.length ? <div className="program-grid">{events.map(e => <article className="program-item" key={e.id}>{e.image && <img className="program-photo" src={e.image} alt={pt(e.title)} />}<h3>{pt(e.title)}</h3><p>{e.date} · {e.place}</p><Button variant="outline" onClick={() => setOffer(eventOffer(e))}>{pt('View details')}</Button></article>)}</div> : <p className="text-muted-foreground">{t('No events yet.')}</p>)}
@@ -85,7 +93,7 @@ function MemberProfile({ id }: { id: string }) {
       {view === 'entertainment' && id === LIN_YU_MUSIC_MEMBER_ID && <MemberMusic />}
       {view === 'entertainment' && (entertainment.length ? <div className="plaza-matrix">{entertainment.map(p => <PostCard key={p.id} post={p} member={member} compact />)}</div> : <p className="text-muted-foreground">{t('No entertainment yet.')}</p>)}
     </div>
-    <Dialog open={!!openPost} onOpenChange={open => { if (!open) setOpenPost(null); }}><DialogContent className="phase-dialog profile-post-dialog"><DialogTitle>{member.name}</DialogTitle><DialogDescription>{t('Feed')}</DialogDescription>{openPost && <PostCard post={openPost} member={member} />}</DialogContent></Dialog>
+    <Dialog open={!!openPost} onOpenChange={open => { if (!open) setOpenPost(null); }}><DialogContent className="phase-dialog profile-post-dialog"><DialogTitle>{member.name}</DialogTitle><DialogDescription>{t('Feed')}</DialogDescription>{openPost && <PostCard post={openPost} member={member} onChanged={() => setOpenPost(null)} />}</DialogContent></Dialog>
     <QuickCheckout offer={offer} onClose={() => setOffer(null)} />
   </section>;
 }

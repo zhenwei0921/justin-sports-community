@@ -1,4 +1,5 @@
 # Website roadmap
+- [ ] Current request: independent Details album add/remove (no publishing or changes to existing Lin Yu posts); post caption editing, save, archive/restore and delete; profile More with Saved and Archive; authenticated verification.
 - [x] Inbox opens a dedicated club community page; the community name links to its merchant page, merchant Our Community opens group chat, and Forum supports secure photos with enlarged viewing. Verified signed-in navigation, photo upload/read-back after reload, enlargement, mobile layout and visitor gate; 17 relevant tests passed. Independent-account photo privacy checks remain with Phase 4 testing.
 - [x] Phase 1: homepage actions, sport carousel, About Us, Lin Yu framing and bilingual sport pages; navigation and mobile layout verified.
 - [x] Phase 2: follow attached markdown for merchant offers/membership, demo checkout, group-chat placeholder and Arena cross-filters/activity hosting (device-only preview until Phase 4 login).
