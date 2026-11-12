@@ -31,13 +31,13 @@ export const managePost = createServerFn({ method: 'POST' }).middleware([require
   }
   if (seed) {
     const result = await context.supabase.from('seed_post_overrides').upsert({ post_key: seed.id, owner_id: context.userId, author_key: authorKey,
-      ...(data.action === 'edit' ? { content: data.text } : data.action === 'delete' ? { deleted: true } : { archived: data.action === 'archive' }),
+      ...(data.action === 'edit' ? { content: data.text ?? '' } : data.action === 'delete' ? { deleted: true } : { archived: data.action === 'archive' }),
     });
     if (result.error) throw new Error('Post could not be updated.');
   } else {
     const result = data.action === 'delete'
       ? await context.supabase.from('posts').delete().eq('id', data.postId).eq('author_id', context.userId).select('id').single()
-      : await context.supabase.from('posts').update(data.action === 'edit' ? { content: data.text } : { archived: data.action === 'archive' }).eq('id', data.postId).eq('author_id', context.userId).select('id').single();
+      : await context.supabase.from('posts').update(data.action === 'edit' ? { content: data.text ?? '' } : { archived: data.action === 'archive' }).eq('id', data.postId).eq('author_id', context.userId).select('id').single();
     if (result.error) throw new Error('Post could not be updated.');
   }
   return { success: true };
