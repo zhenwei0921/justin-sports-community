@@ -11,7 +11,7 @@ import { managePost } from '@/lib/post-management.functions';
 import { canManagePost } from '@/lib/profile-management';
 import type { Post } from '@/lib/members';
 
-export function PostSettings({ post, saved, onSave, onChanged }: { post: Post; saved: boolean; onSave: () => void; onChanged?: () => void }) {
+export function PostSettings({ post, saved, onSave, onChanged }: { post: Post; saved: boolean; onSave: () => void; onChanged?: (() => void) | undefined }) {
   const { user, account } = useAccount(); const client = useQueryClient(); const change = useServerFn(managePost);
   const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null); const [text, setText] = useState(post.text); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   const authorKey = post.cloud || post.memberId === 'lin-yu' ? post.memberId : 'justin-sports';
