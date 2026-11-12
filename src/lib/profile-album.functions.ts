@@ -34,7 +34,8 @@ export const changeProfileAlbum = createServerFn({ method: 'POST' }).middleware(
   }
   const row: Database['public']['Tables']['profile_album_items']['Insert'] = {
     owner_id: context.userId, profile_key: data.profileKey, source_key: data.sourceKey, hidden: data.hidden,
-    ...(data.path ? { path: data.path, caption: data.caption } : {}),
+    ...(data.path ? { path: data.path } : {}),
+    ...(data.caption !== undefined ? { caption: data.caption } : {}),
   };
   const result = await context.supabase.from('profile_album_items').upsert(row, { onConflict: 'profile_key,source_key' });
   if (result.error) throw new Error('Album could not be saved.');
