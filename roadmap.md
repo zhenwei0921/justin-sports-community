@@ -1,7 +1,5 @@
 # Website roadmap
-- [ ] Visible Restore button on archived posts (returns to profile and Community).
-- [ ] Clear permanent-delete confirmation dialog before deleting a post.
-- [ ] Add/edit captions on Details album photos without publishing posts.
+- [x] Restore button on archived posts, permanent-delete confirmation, and Details album photo captions (album-only, not published). Verified signed-in on mobile; 8 profile management tests passed.
 - [x] Details album add/remove (separate from posts), post settings (edit caption, save, archive/restore, delete) and profile More with Archive and Saved. Signed-in archive → Archive view → restore, Saved view and album add/remove after reload verified; 96 tests passed. Lin Yu posts were not modified.
 - [x] Inbox opens a dedicated club community page; the community name links to its merchant page, merchant Our Community opens group chat, and Forum supports secure photos with enlarged viewing. Verified signed-in navigation, photo upload/read-back after reload, enlargement, mobile layout and visitor gate; 17 relevant tests passed. Independent-account photo privacy checks remain with Phase 4 testing.
 - [x] Phase 1: homepage actions, sport carousel, About Us, Lin Yu framing and bilingual sport pages; navigation and mobile layout verified.
