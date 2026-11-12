@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { listArchivedPosts } from '@/lib/post-management.functions';
+import { RestorePostButton } from '@/components/post-settings';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { useServerFn } from '@tanstack/react-start';
 import { openChat } from '@/lib/inbox.functions';
@@ -85,7 +86,7 @@ function MemberProfile({ id }: { id: string }) {
     </div>
     <div className="profile-tab-content">
       {(view === 'saved' || view === 'archive') && <div className="flex items-center gap-3 mb-4"><Button variant="ghost" size="icon" title="Back to feed" aria-label="Back to feed" onClick={() => setView('feed')}><ArrowLeft /></Button><h2 className="text-xl font-bold">{view === 'archive' ? t('Archive') : t('Saved')}</h2></div>}
-      {view === 'archive' && (archive.isPending ? <p role="status">Loading…</p> : archive.error ? <p role="alert" className="text-destructive">{archive.error.message}</p> : archivedPosts.length ? <div className="plaza-matrix">{archivedPosts.map(p => <PostCard key={p.id} post={p} member={findMember(p.memberId) ?? member} compact />)}</div> : <p className="text-muted-foreground">No archived posts yet.</p>)}
+      {view === 'archive' && (archive.isPending ? <p role="status">Loading…</p> : archive.error ? <p role="alert" className="text-destructive">{archive.error.message}</p> : archivedPosts.length ? <div className="plaza-matrix">{archivedPosts.map(p => <div key={p.id}><PostCard post={p} member={findMember(p.memberId) ?? member} compact /><RestorePostButton post={p} /></div>)}</div> : <p className="text-muted-foreground">No archived posts yet.</p>)}
       {view === 'saved' && (posts.some(p => saved.includes(p.id)) ? <div className="plaza-matrix">{posts.filter(p => saved.includes(p.id)).map(p => { const author = findMember(p.memberId); return author ? <PostCard key={p.id} post={p} member={author} compact /> : null; })}</div> : <p>{t('No saved posts yet.')}</p>)}
       {view === 'feed' && (mine.length ? <div className="profile-grid">{mine.map(p => { const photos = postPhotos(p); return <Button key={p.id} variant="ghost" className="profile-grid-item" onClick={() => setOpenPost(p)} aria-label={p.text}>{photos[0] ? <img src={photos[0]} alt={p.text} loading="lazy" /> : <span className="profile-text-tile">{p.text}</span>}{photos.length > 1 && <span className="profile-grid-count">{photos.length}</span>}{p.video && <Film className="profile-grid-count" size={22} />}</Button>; })}</div> : <p className="text-muted-foreground">{t('No posts yet.')}</p>)}
       {view === 'event' && (events.length ? <div className="program-grid">{events.map(e => <article className="program-item" key={e.id}>{e.image && <img className="program-photo" src={e.image} alt={pt(e.title)} />}<h3>{pt(e.title)}</h3><p>{e.date} · {e.place}</p><Button variant="outline" onClick={() => setOffer(eventOffer(e))}>{pt('View details')}</Button></article>)}</div> : <p className="text-muted-foreground">{t('No events yet.')}</p>)}
