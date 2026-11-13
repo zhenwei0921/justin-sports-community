@@ -42,3 +42,4 @@
 - Member-created clubs use namespaced cloud IDs and the existing merchant leaf page; public loaders return display fields while community actions remain authenticated and owner-authorized.
 - Dedicated community leaves share ClubChat and link back to merchant profiles; Inbox and merchant community actions point to them so conversations have stable standalone URLs.
 - Forum photos use owner-and-club-scoped private storage paths validated in the server and database; sign referenced images only through authenticated forum reads to preserve membership privacy.
+- The JustIn Sports profile derives its Clubs/Academies tabs and the private /manage console from the shared catalogue's official entities; console access requires the active justin-sports identity and edits reuse the authorized post-management functions.
