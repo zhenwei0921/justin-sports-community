@@ -75,3 +75,9 @@ export function rankByInterest<T extends { sport: string; region: Region }>(item
   const score = (x: T) => (interests.sports?.includes(x.sport) ? 2 : 0) + (interests.region === x.region ? 1 : 0);
   return [...items].sort((a, b) => score(b) - score(a));
 }
+
+// Official JustIn Sports entities shown on the brand profile and its Manage Console.
+export const officialClubs = merchants.filter(m => m.official && m.kind === 'club');
+export const officialAcademies = merchants.filter(m => m.official && m.kind === 'academy');
+export const isOfficialMerchant = (id?: string) => !!id && merchants.some(m => m.id === id && m.official);
+export const officialEvents = arenaEvents.filter(e => isOfficialMerchant(e.merchantId));

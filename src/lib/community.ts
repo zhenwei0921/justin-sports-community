@@ -42,6 +42,7 @@ export function useDeviceState<T>(key: string, initial: T) {
   return [value, update] as const;
 }
 const words: Record<string, string> = {
+  'Academies': '学院', 'No academies yet.': '暂无学院。', 'Manage': '管理',
   'Publish': '发布', 'Saved': '收藏', 'No saved posts yet.': '暂时没有收藏。', 'Loading…': '加载中…', 'Could not publish. Please try again.': '无法发布，请重试。',
   'Community': '广场', 'Following': '关注', 'Explore': '探索', 'Nearby': '同城', 'For you': '为你推荐',
   'Training': '训练', 'Nutrition': '营养饮食', 'Gear Review': '装备评测', 'Recovery': '身体恢复', 'Lifestyle': '运动生活', 'AI Ambassador': 'AI 代言人',
