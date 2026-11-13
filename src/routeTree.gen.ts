@@ -25,6 +25,7 @@ import { Route as StoreRouteImport } from './routes/store'
 import { Route as TaekwondoRouteImport } from './routes/taekwondo'
 import { Route as AuthenticatedInboxRouteImport } from './routes/_authenticated/inbox'
 import { Route as AuthenticatedLinYuChatRouteImport } from './routes/_authenticated/lin-yu-chat'
+import { Route as AuthenticatedManageRouteImport } from './routes/_authenticated/manage'
 import { Route as AuthenticatedMyProfileRouteImport } from './routes/_authenticated/my-profile'
 import { Route as CommunitiesIdRouteImport } from './routes/communities.$id'
 import { Route as CommunityVideosRouteImport } from './routes/community_.videos'
@@ -116,6 +117,11 @@ const AuthenticatedLinYuChatRoute = AuthenticatedLinYuChatRouteImport.update({
   path: '/lin-yu-chat',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedManageRoute = AuthenticatedManageRouteImport.update({
+  id: '/manage',
+  path: '/manage',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedMyProfileRoute = AuthenticatedMyProfileRouteImport.update({
   id: '/my-profile',
   path: '/my-profile',
@@ -188,6 +194,7 @@ export interface FileRoutesByFullPath {
   '/taekwondo': typeof TaekwondoRouteWithChildren
   '/inbox': typeof AuthenticatedInboxRoute
   '/lin-yu-chat': typeof AuthenticatedLinYuChatRoute
+  '/manage': typeof AuthenticatedManageRoute
   '/my-profile': typeof AuthenticatedMyProfileRoute
   '/communities/$id': typeof CommunitiesIdRoute
   '/community/videos': typeof CommunityVideosRoute
@@ -215,6 +222,7 @@ export interface FileRoutesByTo {
   '/store': typeof StoreRoute
   '/inbox': typeof AuthenticatedInboxRoute
   '/lin-yu-chat': typeof AuthenticatedLinYuChatRoute
+  '/manage': typeof AuthenticatedManageRoute
   '/my-profile': typeof AuthenticatedMyProfileRoute
   '/communities/$id': typeof CommunitiesIdRoute
   '/community/videos': typeof CommunityVideosRoute
@@ -245,6 +253,7 @@ export interface FileRoutesById {
   '/taekwondo': typeof TaekwondoRouteWithChildren
   '/_authenticated/inbox': typeof AuthenticatedInboxRoute
   '/_authenticated/lin-yu-chat': typeof AuthenticatedLinYuChatRoute
+  '/_authenticated/manage': typeof AuthenticatedManageRoute
   '/_authenticated/my-profile': typeof AuthenticatedMyProfileRoute
   '/communities/$id': typeof CommunitiesIdRoute
   '/community_/videos': typeof CommunityVideosRoute
@@ -275,6 +284,7 @@ export interface FileRouteTypes {
     | '/taekwondo'
     | '/inbox'
     | '/lin-yu-chat'
+    | '/manage'
     | '/my-profile'
     | '/communities/$id'
     | '/community/videos'
@@ -302,6 +312,7 @@ export interface FileRouteTypes {
     | '/store'
     | '/inbox'
     | '/lin-yu-chat'
+    | '/manage'
     | '/my-profile'
     | '/communities/$id'
     | '/community/videos'
@@ -331,6 +342,7 @@ export interface FileRouteTypes {
     | '/taekwondo'
     | '/_authenticated/inbox'
     | '/_authenticated/lin-yu-chat'
+    | '/_authenticated/manage'
     | '/_authenticated/my-profile'
     | '/communities/$id'
     | '/community_/videos'
@@ -483,6 +495,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedLinYuChatRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/manage': {
+      id: '/_authenticated/manage'
+      path: '/manage'
+      fullPath: '/manage'
+      preLoaderRoute: typeof AuthenticatedManageRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/my-profile': {
       id: '/_authenticated/my-profile'
       path: '/my-profile'
@@ -566,12 +585,14 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedInboxRoute: typeof AuthenticatedInboxRoute
   AuthenticatedLinYuChatRoute: typeof AuthenticatedLinYuChatRoute
+  AuthenticatedManageRoute: typeof AuthenticatedManageRoute
   AuthenticatedMyProfileRoute: typeof AuthenticatedMyProfileRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedInboxRoute: AuthenticatedInboxRoute,
   AuthenticatedLinYuChatRoute: AuthenticatedLinYuChatRoute,
+  AuthenticatedManageRoute: AuthenticatedManageRoute,
   AuthenticatedMyProfileRoute: AuthenticatedMyProfileRoute,
 }
 
