@@ -9,9 +9,9 @@ import { PostCard } from '@/components/community-post';
 import { RestorePostButton } from '@/components/post-settings';
 import { QuickCheckout } from '@/components/quick-checkout';
 import { canManageSite } from '@/lib/account';
-import { officialAcademies, officialClubs, officialEvents, sportName, findMerchant, type Merchant } from '@/lib/catalog';
+import { officialAcademies, officialClubs, officialEvents, sportName, findMerchant, isOfficialMerchant, type Merchant } from '@/lib/catalog';
 import { eventOffer, type Offer } from '@/lib/phase-two';
-import { useCommunity, type Post } from '@/lib/members';
+import { useCommunity, type Member, type Post } from '@/lib/members';
 import { listArchivedPosts } from '@/lib/post-management.functions';
 import { useLang } from '@/lib/i18n';
 
@@ -45,8 +45,13 @@ function ManageConsole() {
   if (!owns) return <section className="section site-container"><h1 className="section-heading">{txt('MANAGE CONSOLE', '管理后台')}</h1><p className="text-muted-foreground mb-4">{txt('Only JustIn Sports administrators can open this console.', '只有 JustIn Sports 管理员可以进入此后台。')}</p><Button variant="sportOutline" asChild><Link to="/community"><ArrowLeft />{txt('Back to community', '返回社群')}</Link></Button></section>;
   if (!allowed) return <section className="section site-container"><h1 className="section-heading">{txt('MANAGE CONSOLE', '管理后台')}</h1><p className="text-muted-foreground mb-4">{txt('Switch to the JustIn Sports identity to manage official content.', '请切换至 JustIn Sports 身份以管理官方内容。')}</p><Button variant="sport" onClick={() => void switchIdentity('justin-sports')}><ShieldCheck />{txt('Use JustIn Sports', '切换至 JustIn Sports')}</Button></section>;
 
-  const brand = findMember('justin-sports');
-  const brandPosts = posts.filter(p => p.memberId === 'justin-sports');
+  const author = (id: string): Member | undefined => {
+    const member = findMember(id); if (member) return member;
+    const m = findMerchant(id);
+    return m ? { id, name: m.name, handle: `@${id}`, badge: m.kind === 'academy' ? 'Academy' : 'club', bio: m.bio, clubs: [], avatar: m.image ?? '', sessions: 0, followers: m.followers, following: 0 } : undefined;
+  };
+  const ownsPost = (p: Post) => p.memberId === 'justin-sports' || isOfficialMerchant(p.memberId);
+  const brandPosts = posts.filter(ownsPost);
   const archived = (archive.data ?? []) as Post[];
   const sections = [
     { id: 'entities', label: txt('Clubs & Academies', '俱乐部与学院'), Icon: Users, count: officialClubs.length + officialAcademies.length },
@@ -91,9 +96,9 @@ function ManageConsole() {
       {section === 'content' && <>
         <h2 className="font-display text-3xl mb-2">{txt('Published posts', '已发布帖子')}</h2>
         <p className="text-muted-foreground mb-4">{txt('Use ⋯ on a post to edit its caption, archive or delete it.', '点击帖子的 ⋯ 可编辑文字、归档或删除。')}</p>
-        {brandPosts.length && brand ? <div className="plaza-matrix mb-10">{brandPosts.map(p => <PostCard key={p.id} post={p} member={brand} compact />)}</div> : <p className="text-muted-foreground mb-10">{txt('No posts yet.', '暂无帖子。')}</p>}
+        {brandPosts.length ? <div className="plaza-matrix mb-10">{brandPosts.map(p => { const m = author(p.memberId); return m ? <PostCard key={p.id} post={p} member={m} compact /> : null; })}</div> : <p className="text-muted-foreground mb-10">{txt('No posts yet.', '暂无帖子。')}</p>}
         <h2 className="font-display text-3xl mb-4">{txt('Archived', '已归档')}</h2>
-        {archive.isPending ? <p role="status">{txt('Loading…', '加载中…')}</p> : archive.error ? <p role="alert" className="text-destructive">{archive.error.message}</p> : archived.length && brand ? <div className="plaza-matrix">{archived.map(p => <div key={p.id}><PostCard post={p} member={brand} compact /><RestorePostButton post={p} /></div>)}</div> : <p className="text-muted-foreground">{txt('No archived posts.', '暂无归档帖子。')}</p>}
+        {archive.isPending ? <p role="status">{txt('Loading…', '加载中…')}</p> : archive.error ? <p role="alert" className="text-destructive">{archive.error.message}</p> : archived.length ? <div className="plaza-matrix">{archived.map(p => { const m = author(p.memberId); return m ? <div key={p.id}><PostCard post={p} member={m} compact /><RestorePostButton post={p} /></div> : null; })}</div> : <p className="text-muted-foreground">{txt('No archived posts.', '暂无归档帖子。')}</p>}
       </>}
     </div>
     <QuickCheckout offer={offer} onClose={() => setOffer(null)} />
