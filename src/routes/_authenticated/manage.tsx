@@ -1,0 +1,101 @@
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useServerFn } from '@tanstack/react-start';
+import { ArrowLeft, ArrowUpRight, CalendarDays, GraduationCap, MessageCircle, Rows3, ShieldCheck, Users } from 'lucide-react';
+import { useAccount } from '@/components/account-provider';
+import { Button } from '@/components/ui/button';
+import { PostCard } from '@/components/community-post';
+import { RestorePostButton } from '@/components/post-settings';
+import { QuickCheckout } from '@/components/quick-checkout';
+import { canManageSite } from '@/lib/account';
+import { officialAcademies, officialClubs, officialEvents, sportName, findMerchant, type Merchant } from '@/lib/catalog';
+import { eventOffer, type Offer } from '@/lib/phase-two';
+import { useCommunity, type Post } from '@/lib/members';
+import { listArchivedPosts } from '@/lib/post-management.functions';
+import { useLang } from '@/lib/i18n';
+
+export const Route = createFileRoute('/_authenticated/manage')({
+  head: () => ({ meta: [
+    { title: 'Manage Console | JustIn Sports' },
+    { name: 'description', content: 'Private JustIn Sports console for official clubs, academies, Arena events and content.' },
+    { property: 'og:title', content: 'Manage Console | JustIn Sports' },
+    { property: 'og:description', content: 'Manage official JustIn Sports clubs, academies, events and posts.' },
+    { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' },
+    { name: 'robots', content: 'noindex' },
+  ] }),
+  component: ManageConsole,
+});
+
+type Section = 'entities' | 'events' | 'content';
+
+function ManageConsole() {
+  const { account, identity, switchIdentity, loading } = useAccount();
+  const { lang } = useLang();
+  const txt = (en: string, zh: string) => lang === 'zh' ? zh : en;
+  const owns = !!account?.identities.some(i => i.id === 'justin-sports');
+  const allowed = canManageSite(identity, owns);
+  const [section, setSection] = useState<Section>('entities');
+  const [offer, setOffer] = useState<Offer | null>(null);
+  const { posts, findMember } = useCommunity();
+  const loadArchive = useServerFn(listArchivedPosts);
+  const archive = useQuery({ queryKey: ['archived-posts', 'manage', 'justin-sports'], queryFn: () => loadArchive({ data: { profileKey: 'justin-sports' } }), enabled: allowed && section === 'content' });
+
+  if (loading) return <section className="section site-container"><p role="status">{txt('Loading…', '加载中…')}</p></section>;
+  if (!owns) return <section className="section site-container"><h1 className="section-heading">{txt('MANAGE CONSOLE', '管理后台')}</h1><p className="text-muted-foreground mb-4">{txt('Only JustIn Sports administrators can open this console.', '只有 JustIn Sports 管理员可以进入此后台。')}</p><Button variant="sportOutline" asChild><Link to="/community"><ArrowLeft />{txt('Back to community', '返回社群')}</Link></Button></section>;
+  if (!allowed) return <section className="section site-container"><h1 className="section-heading">{txt('MANAGE CONSOLE', '管理后台')}</h1><p className="text-muted-foreground mb-4">{txt('Switch to the JustIn Sports identity to manage official content.', '请切换至 JustIn Sports 身份以管理官方内容。')}</p><Button variant="sport" onClick={() => void switchIdentity('justin-sports')}><ShieldCheck />{txt('Use JustIn Sports', '切换至 JustIn Sports')}</Button></section>;
+
+  const brand = findMember('justin-sports');
+  const brandPosts = posts.filter(p => p.memberId === 'justin-sports');
+  const archived = (archive.data ?? []) as Post[];
+  const sections = [
+    { id: 'entities', label: txt('Clubs & Academies', '俱乐部与学院'), Icon: Users, count: officialClubs.length + officialAcademies.length },
+    { id: 'events', label: txt('Arena Events', '运动广场活动'), Icon: CalendarDays, count: officialEvents.length },
+    { id: 'content', label: txt('Content', '内容'), Icon: Rows3, count: brandPosts.length },
+  ] as const;
+  const entityRow = (m: Merchant) => <article key={m.id} className="program-item">
+    {m.image && <img className="program-photo" src={m.image} alt={m.name} loading="lazy" />}
+    <p className="section-label">{sportName(m.sport)} · {m.region}</p>
+    <h3>{m.name}</h3>
+    <p className="text-muted-foreground">{m.followers.toLocaleString()} {txt('followers', '粉丝')} · {m.hours}</p>
+    <div className="phase-actions mt-3">
+      <Button variant="outline" size="sm" asChild><Link to="/merchants/$id" params={{ id: m.id }}><ArrowUpRight size={16} />{txt('Page', '主页')}</Link></Button>
+      <Button variant="sport" size="sm" asChild><Link to="/communities/$id" params={{ id: m.id }}><MessageCircle size={16} />{txt('Community & approvals', '社群与审核')}</Link></Button>
+    </div>
+  </article>;
+
+  return <section className="section site-container profile-page">
+    <Button variant="sportOutline" asChild><Link to="/members/$id" params={{ id: 'justin-sports' }}><ArrowLeft />{txt('Back to profile', '返回主页')}</Link></Button>
+    <header className="mt-6 mb-6">
+      <p className="section-label flex items-center gap-2"><ShieldCheck size={16} />{txt('Private · JustIn Sports only', '私密 · 仅限 JustIn Sports')}</p>
+      <h1 className="section-heading">{txt('MANAGE CONSOLE', '管理后台')}</h1>
+    </header>
+    <div className="profile-tabs" role="tablist" aria-label={txt('Manage Console', '管理后台')}>
+      {sections.map(({ id, label, Icon, count }) => <Button key={id} variant="ghost" role="tab" aria-selected={section === id} className={section === id ? 'is-active' : ''} onClick={() => setSection(id)}><Icon size={18} />{label} <span className="text-muted-foreground">({count})</span></Button>)}
+    </div>
+    <div className="profile-tab-content">
+      {section === 'entities' && <>
+        <h2 className="font-display text-3xl mb-4 flex items-center gap-2"><Users />{txt('Clubs', '俱乐部')}</h2>
+        <div className="program-grid mb-10">{officialClubs.map(entityRow)}</div>
+        <h2 className="font-display text-3xl mb-4 flex items-center gap-2"><GraduationCap />{txt('Academies', '学院')}</h2>
+        <div className="program-grid">{officialAcademies.map(entityRow)}</div>
+      </>}
+      {section === 'events' && <div className="program-grid">{officialEvents.map(e => <article key={e.id} className="program-item">
+        {e.image && <img className="program-photo" src={e.image} alt={e.title} loading="lazy" />}
+        <p className="section-label">{e.kind} · {sportName(e.sport)}</p>
+        <h3>{e.title}</h3>
+        <p>{e.date} · {e.place}</p>
+        <p className="text-muted-foreground">{findMerchant(e.merchantId ?? '')?.name} · {e.price ? `RM ${e.price}` : txt('Free', '免费')} · {e.spots} {txt('places', '个名额')}</p>
+        <Button variant="outline" size="sm" className="mt-3" onClick={() => setOffer(eventOffer(e))}>{txt('View details', '查看详情')}</Button>
+      </article>)}</div>}
+      {section === 'content' && <>
+        <h2 className="font-display text-3xl mb-2">{txt('Published posts', '已发布帖子')}</h2>
+        <p className="text-muted-foreground mb-4">{txt('Use ⋯ on a post to edit its caption, archive or delete it.', '点击帖子的 ⋯ 可编辑文字、归档或删除。')}</p>
+        {brandPosts.length && brand ? <div className="plaza-matrix mb-10">{brandPosts.map(p => <PostCard key={p.id} post={p} member={brand} compact />)}</div> : <p className="text-muted-foreground mb-10">{txt('No posts yet.', '暂无帖子。')}</p>}
+        <h2 className="font-display text-3xl mb-4">{txt('Archived', '已归档')}</h2>
+        {archive.isPending ? <p role="status">{txt('Loading…', '加载中…')}</p> : archive.error ? <p role="alert" className="text-destructive">{archive.error.message}</p> : archived.length && brand ? <div className="plaza-matrix">{archived.map(p => <div key={p.id}><PostCard post={p} member={brand} compact /><RestorePostButton post={p} /></div>)}</div> : <p className="text-muted-foreground">{txt('No archived posts.', '暂无归档帖子。')}</p>}
+      </>}
+    </div>
+    <QuickCheckout offer={offer} onClose={() => setOffer(null)} />
+  </section>;
+}
