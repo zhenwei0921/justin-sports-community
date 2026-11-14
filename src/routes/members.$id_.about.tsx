@@ -14,6 +14,8 @@ import { useCommunityText } from '@/lib/community';
 import brandVideo from '@/assets/lin-yu-hero-video.mp4.asset.json';
 import { getPublicProfile } from '@/lib/public-profile.functions';
 import { albumGroups } from '@/components/lin-yu-album';
+import { ProfileDetailsPanel } from '@/components/profile-details';
+import { detailKindFor } from '@/lib/profile-details';
 export const Route = createFileRoute('/members/$id_/about')({
   loader: ({ params }) => getPublicProfile({ data: { id: params.id } }),
   head: ({ params }) => ({ meta: [
@@ -29,7 +31,7 @@ function MemberAbout() {
   const publicMember=Route.useLoaderData();const example=findMember(id);
   const member = publicMember ? { ...publicMember, ...(example ? {clubs:example.clubs,avatar:publicMember.avatar || example.avatar}: {}) } : example;
   if (!member) return <section className="section site-container"><h1>{t('MEMBER NOT FOUND.')}</h1></section>;
-  return <section className="section site-container member-about"><Button variant="outline" asChild><Link to="/members/$id" params={{ id }}><ArrowLeft />{member.name}</Link></Button><p className="section-label">{t('Details')}</p><h1 className="section-heading">{member.name}</h1><AboutBlock id={id} bio={member.bio} />{id === 'lin-yu' && <video className="member-about-cover" src={brandVideo.url} poster={albumGroups[0]?.slides[0]?.src} controls playsInline preload="none" />}<ProfileAlbumEditor key={id} member={member} posts={posts.filter(p => p.memberId === id)} /></section>;
+  return <section className="section site-container member-about"><Button variant="outline" asChild><Link to="/members/$id" params={{ id }}><ArrowLeft />{member.name}</Link></Button><p className="section-label">{t('Details')}</p><h1 className="section-heading">{member.name}</h1><AboutBlock id={id} bio={member.bio} /><DetailsSection id={id} label={member.badge} />{id === 'lin-yu' && <video className="member-about-cover" src={brandVideo.url} poster={albumGroups[0]?.slides[0]?.src} controls playsInline preload="none" />}<ProfileAlbumEditor key={id} member={member} posts={posts.filter(p => p.memberId === id)} /></section>;
 }
 
 function AboutBlock({ id, bio }: { id: string; bio: string }) {
@@ -40,4 +42,11 @@ function AboutBlock({ id, bio }: { id: string; bio: string }) {
   async function submit() { setBusy(true); setError(''); try { await save({ data: { id, bio: text } }); await client.invalidateQueries(); await router.invalidate(); setEdit(false); } catch (e) { setError(e instanceof Error ? e.message : 'Could not save.'); } finally { setBusy(false); } }
   return <div className="mt-4"><div className="flex flex-wrap items-center gap-3"><h2 className="text-xl font-bold">{t('About')}</h2>{own && !edit && <Button variant="outline" size="sm" onClick={() => { setText(bio); setEdit(true); }}><Pencil />{t('Edit')}</Button>}</div>
     {edit ? <div className="mt-3 grid gap-3 max-w-2xl"><Textarea aria-label="About" value={text} maxLength={1500} rows={6} onChange={e => setText(e.target.value)} />{error && <p role="alert" className="text-destructive">{error}</p>}<div className="flex flex-wrap gap-3"><Button variant="sport" disabled={busy} onClick={() => void submit()}>{busy ? <Loader2 className="animate-spin" /> : <Check />}{t('Save')}</Button><Button variant="ghost" onClick={() => setEdit(false)}>{t('Cancel')}</Button></div></div> : <p>{t(bio)}</p>}</div>;
+}
+
+function DetailsSection({ id, label }: { id: string; label: string }) {
+  const { user, account, identity } = useAccount();
+  const own = !!user && (identity || user.id) === id && (id === user.id || !!account?.identities.some(i => i.id === id));
+  const kind = detailKindFor(id === 'justin-sports' ? 'club' : label);
+  return <ProfileDetailsPanel key={`${id}-${kind}`} id={id} kind={kind} own={own} />;
 }
