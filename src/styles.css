@@ -671,3 +671,13 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .club-chat-list { display: flex; flex-direction: column; gap: 0.5rem; max-height: 50vh; overflow-y: auto; padding-right: 0.25rem; }
 .club-chat-form { display: flex; gap: 0.5rem; }
 .club-chat-form input { flex: 1; min-width: 0; border: 1px solid var(--border); background: var(--background); color: var(--foreground); border-radius: 0.5rem; padding: 0.5rem 0.75rem; }
+.stat-list { display:grid; gap:4px; max-height:60vh; overflow-y:auto; }
+.stat-list li > a, .stat-list li > button { display:flex; width:100%; height:auto; align-items:center; justify-content:flex-start; gap:12px; padding:8px; border-radius:var(--radius); text-align:left; }
+.stat-list li > a:hover, .stat-list li > a:focus-visible { background:var(--secondary); }
+.stat-list span { display:grid; min-width:0; }
+.stat-list strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.stat-list small { color:var(--muted-foreground); font-size:.8rem; text-transform:capitalize; }
+.profile-stat-button { all:unset; cursor:pointer; display:inline-flex; flex-direction:column; align-items:inherit; border-radius:6px; }
+.profile-stat-button:focus-visible { outline:2px solid var(--primary); outline-offset:3px; }
+.profile-stat-button:hover strong { color:var(--primary); }
+.profile-social .profile-stat-button { flex-direction:row; gap:4px; }
