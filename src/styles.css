@@ -548,6 +548,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .chat-row { display:flex; align-items:flex-end; gap:8px; }
 .chat-row.outgoing { justify-content:flex-end; }
 .chat-row .inbox-message { margin:0; }
+.chat-sender { font-size:12px; margin-bottom:2px; }
 .plaza-actions { display:flex; align-items:center; gap:4px; margin-top:8px; color:var(--muted-foreground); }
 .plaza-actions button:first-child { margin-right:auto; padding-left:0; }
 .plaza-actions button:last-child { padding-right:0; }
