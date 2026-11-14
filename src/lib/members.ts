@@ -3,7 +3,7 @@ export { seedPosts } from '@/lib/seed-posts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { useAccount } from '@/components/account-provider';
-import { listCloudPosts, createPost } from '@/lib/posts.functions';
+import { listCloudPosts, createPost, seedLikeCounts } from '@/lib/posts.functions';
 import { supabase } from '@/integrations/supabase/client';
 import { getPublicProfile } from '@/lib/public-profile.functions';
 import { seedPostStates } from './post-management.functions';
@@ -43,6 +43,8 @@ export function useCommunity() {
   const cloud = useQuery({ queryKey: ['cloud-posts'], queryFn: () => loadPosts(), refetchInterval: 60000 });
   const loadSeedStates = useServerFn(seedPostStates);
   const states = useQuery({ queryKey: ['seed-post-states'], queryFn: () => loadSeedStates(), refetchInterval: 60000 });
+  const loadSeedLikes = useServerFn(seedLikeCounts);
+  const seedLikes = useQuery({ queryKey: ['seed-like-counts'], queryFn: () => loadSeedLikes(), refetchInterval: 60000 });
   const me: Me | null = account ? { name: account.profile.name, sport: (account.preferences.sports[0] ?? 'running') as ClubId } : null;
   const meMember: Member | null = account && user ? { id: user.id, name: account.profile.name, handle: '@member', badge: account.profile.label, bio: account.profile.bio, clubs: account.preferences.sports as ClubId[], avatar: account.avatar, sessions: 0, followers: 0, following: 0 } : null;
   const addPost = async (post: Omit<Post, 'id' | 'memberId' | 'time' | 'likes'>) => {
@@ -76,6 +78,6 @@ export function useCommunity() {
   const brand=managed.data?.find(p=>p?.id==='justin-sports');
   if(brand && !displayMembers.some(m=>m.id===brand.id))displayMembers.push(brand);
   const allMembers = [...(meMember ? [meMember] : []), ...displayMembers, ...cloudMembers];
-  const visibleSeeds = states.isSuccess ? seedPosts.flatMap(p => { const state = states.data.find(s => s.post_key === p.id); return state?.hidden ? [] : [{ ...p, text: state?.content ?? p.text }]; }) : [];
+  const visibleSeeds = states.isSuccess ? seedPosts.flatMap(p => { const state = states.data.find(s => s.post_key === p.id); return state?.hidden ? [] : [{ ...p, text: state?.content ?? p.text, likes: seedLikes.data?.[p.id] ?? 0 }]; }) : [];
   return { me, meMember, posts: [...cloudPosts, ...visibleSeeds], error: cloud.error?.message || states.error?.message, allMembers, addPost, findMember: (id: string) => allMembers.find(m => m.id === id) };
 }

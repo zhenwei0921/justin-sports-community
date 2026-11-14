@@ -8,7 +8,7 @@ import { getAccount, authorizeIdentity } from '@/lib/account.functions';
 import { safeReturnPath } from '@/lib/account';
 
 type AccountData = Awaited<ReturnType<typeof getAccount>>;
-type AccountContext = { user: User | null; loading: boolean; account: AccountData | undefined; error: string; identity: string; switchIdentity: (id: string) => Promise<void>; refresh: () => Promise<void>; requireAccount: () => boolean; signOut: () => Promise<void> };
+type AccountContext = { user: User | null; loading: boolean; account: AccountData | undefined; error: string; identity: string; actor: string; switchIdentity: (id: string) => Promise<void>; refresh: () => Promise<void>; requireAccount: () => boolean; signOut: () => Promise<void> };
 const Context = createContext<AccountContext | null>(null);
 export function AccountProvider({ children }: { children: ReactNode }) {
   const [user,setUser] = useState<User | null>(null);
@@ -53,6 +53,6 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     try { const result = await authorize({ data:{ id } }); setIdentity(result.id); }
     catch(e) { setError(e instanceof Error ? e.message : 'Identity unavailable.'); }
   }
-  return <Context.Provider value={{ user,loading:loading || (!!user && query.isPending),account:query.data,error:error || (query.error?.message ?? ''),identity,switchIdentity,refresh,requireAccount,signOut }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ user,loading:loading || (!!user && query.isPending),account:query.data,error:error || (query.error?.message ?? ''),identity,actor:identity || user?.id || '',switchIdentity,refresh,requireAccount,signOut }}>{children}</Context.Provider>;
 }
 export function useAccount() { const value = useContext(Context); if (!value) throw new Error('Account provider is missing.'); return value; }
