@@ -541,6 +541,13 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .plaza-author { display:flex; align-items:center; gap:9px; font-size:12px; min-width:0; padding-block:8px; }
 .plaza-author strong { overflow-wrap:anywhere; }
 .plaza-author .feed-avatar { border:1px solid var(--border); }
+.person-link { display:inline-flex; align-items:center; gap:8px; min-width:0; font-size:13px; }
+.person-link strong { overflow-wrap:anywhere; }
+.person-link:hover strong { text-decoration:underline; }
+.person-link .feed-avatar { border:1px solid var(--border); flex-shrink:0; }
+.chat-row { display:flex; align-items:flex-end; gap:8px; }
+.chat-row.outgoing { justify-content:flex-end; }
+.chat-row .inbox-message { margin:0; }
 .plaza-actions { display:flex; align-items:center; gap:4px; margin-top:8px; color:var(--muted-foreground); }
 .plaza-actions button:first-child { margin-right:auto; padding-left:0; }
 .plaza-actions button:last-child { padding-right:0; }

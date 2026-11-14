@@ -16,6 +16,7 @@ import { useCommunityText, useDeviceState, type PostInteraction } from '@/lib/co
 import { useAccount } from '@/components/account-provider';
 import type { Member, Post } from '@/lib/members';
 import { PostSettings } from './post-settings';
+import { PersonLink } from './person-link';
 
 export function postPhotos(post: Post) { return post.photos?.length ? post.photos : post.image ? [post.image] : []; }
 export function Avatar({ member, size = 44 }: { member: Member; size?: number }) {
@@ -26,9 +27,10 @@ export function PostAuthor({ member }: { member: Member }) {
   const content = <><Avatar member={member} size={30} /><strong>{member.name}</strong></>;
   return merchant ? <Link className="plaza-author" to="/merchants/$id" params={{ id: member.id }}>{content}</Link> : <Link className="plaza-author" to="/members/$id" params={{ id: member.id }}>{content}</Link>;
 }
-export function PostCard({ post, member, compact = false, onChanged }: { post: Post; member: Member; compact?: boolean; onChanged?: () => void }) {
+/** `manage` shows the owner's post settings; only profile pages and the Manage console pass it, never Community. */
+export function PostCard({ post, member, compact = false, onChanged, manage = false }: { post: Post; member: Member; compact?: boolean; onChanged?: () => void; manage?: boolean }) {
   const t = useCommunityText();
-  const { requireAccount, account } = useAccount();
+  const { requireAccount, account, actor } = useAccount();
   const [interaction, setInteraction] = useDeviceState<PostInteraction>(`justin-post-actions-${post.id}`, {});
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [comment, setComment] = useState('');
@@ -38,7 +40,7 @@ export function PostCard({ post, member, compact = false, onChanged }: { post: P
   const loadComments = useServerFn(listComments);
   const comments = useQuery({ queryKey: ['post-comments', post.id], queryFn: () => loadComments({ data: { postId: post.id } }), enabled: !!post.cloud && commentsOpen });
   const [actionBusy, setActionBusy] = useState(false);
-  const liked = post.cloud ? social.liked.includes(post.id) : !!interaction.liked;
+  const liked = social.liked.includes(post.id);
   const saved = social.saved.includes(post.id);
   const [openPhoto, setOpenPhoto] = useState<number | null>(null);
   const [details, setDetails] = useState(false);
@@ -51,7 +53,6 @@ export function PostCard({ post, member, compact = false, onChanged }: { post: P
   async function react(kind: 'like' | 'save') {
     if (!requireAccount() || actionBusy) return;
     const active = !(kind === 'like' ? liked : saved);
-    if (!post.cloud && kind === 'like') { update({ ...interaction, liked: active }); return; }
     setActionBusy(true); setActionError('');
     try { await social.change(kind, post.id, active); }
     catch (e) { setActionError(e instanceof Error ? e.message : 'Please try again.'); }
@@ -62,7 +63,7 @@ export function PostCard({ post, member, compact = false, onChanged }: { post: P
     setActionBusy(true); setActionError('');
     try {
       if (post.cloud) {
-        await submitComment({ data: { postId: post.id, text: comment.trim() } });
+        await submitComment({ data: { postId: post.id, text: comment.trim(), identity: actor } });
         await client.invalidateQueries({ queryKey: ['post-comments', post.id] });
         await client.invalidateQueries({ queryKey: ['cloud-posts'] });
       } else update({ ...interaction, comments: [...interaction.comments ?? [], { name: account.profile.name, text: comment.trim() }] });
@@ -77,11 +78,11 @@ export function PostCard({ post, member, compact = false, onChanged }: { post: P
     catch (error) { if (!(error instanceof Error && error.name === 'AbortError')) setShareMessage(`${t('Copy this link')}: ${url}`); }
   }
   const actions = <div className="plaza-actions">
-    <Button variant="ghost" size="sm" aria-label={t('Like')} aria-pressed={liked} className={liked ? 'is-liked' : ''} disabled={actionBusy} onClick={() => void react('like')}><Heart size={18} fill={liked ? 'currentColor' : 'none'} /><span>{post.likes + (post.cloud ? 0 : Number(liked))}</span></Button>
+    <Button variant="ghost" size="sm" aria-label={t('Like')} aria-pressed={liked} className={liked ? 'is-liked' : ''} disabled={actionBusy} onClick={() => void react('like')}><Heart size={18} fill={liked ? 'currentColor' : 'none'} /><span>{post.likes}</span></Button>
     <Button variant="ghost" size="icon" title={t('Comments')} aria-label={t('Comments')} onClick={() => { if (requireAccount()) setCommentsOpen(true); }}><MessageCircle size={18} /></Button>
     <Button variant="ghost" size="icon" title={t('Share')} aria-label={t('Share')} onClick={share}><Share2 size={18} /></Button>
     <Button variant="ghost" size="icon" title={t('Save')} aria-label={t('Save')} aria-pressed={saved} className={saved ? 'is-saved' : ''} disabled={actionBusy} onClick={() => void react('save')}><Bookmark size={18} fill={saved ? 'currentColor' : 'none'} /></Button>
-    <PostSettings post={post} saved={saved} onSave={() => void react('save')} onChanged={onChanged} />
+    {manage && <PostSettings post={post} saved={saved} onSave={() => void react('save')} onChanged={onChanged} />}
   </div>;
   const tags = <div className="post-tags">{post.tags?.map(tag => {
     if (tag.kind === 'merchant') { const merchant = findMerchant(tag.id); return merchant ? <Button key={tag.id} variant="link" asChild><Link to="/merchants/$id" params={{ id: tag.id }}>{merchant.name}<ArrowUpRight size={14} /></Link></Button> : null; }
@@ -98,7 +99,7 @@ export function PostCard({ post, member, compact = false, onChanged }: { post: P
       {tags}<PostAuthor member={member} />{music}{actions}{shareMessage && <small role="status" className="post-feedback">{shareMessage}</small>}{actionError && <small role="alert">{actionError}</small>}
     </div>
     <Dialog open={details} onOpenChange={setDetails}><DialogContent className="phase-dialog post-detail"><DialogTitle>{member.name}</DialogTitle><DialogDescription>{t(post.category ?? 'Training')} · {t(post.region ?? '')}</DialogDescription><PostAuthor member={member} />{photos.length > 0 && <div className="post-detail-photos">{photos.map((src, i) => <Button key={i} variant="ghost" onClick={() => setOpenPhoto(i)} aria-label={`${t('Open photo')} ${i + 1}`}><img src={src} alt={post.text} /></Button>)}</div>}<p>{t(post.text)}</p>{tags}{music}{actions}</DialogContent></Dialog>
-    <Dialog open={commentsOpen} onOpenChange={setCommentsOpen}><DialogContent className="phase-dialog"><DialogTitle>{t('Comments')}</DialogTitle><DialogDescription>{post.cloud ? member.name : t('Local preview')}</DialogDescription><div className="post-comments">{comments.isFetching && post.cloud && <p role="status">{t('Loading…')}</p>}{(post.cloud ? comments.data : interaction.comments)?.map((c, i) => <p key={i}><strong>{c.name}</strong> {c.text}</p>)}{!(post.cloud ? comments.data?.length : interaction.comments?.length) && <p>{t('No comments yet.')}</p>}</div>{(actionError || comments.error) && <p role="alert">{actionError || comments.error?.message}</p>}<form className="phase-form" onSubmit={e => { e.preventDefault(); void commentSubmit(); }}><Input aria-label={t('Write a comment…')} placeholder={t('Write a comment…')} required maxLength={500} value={comment} onChange={e => setComment(e.target.value)} /><Button type="submit" disabled={actionBusy}>{t('Add comment')}</Button></form></DialogContent></Dialog>
+    <Dialog open={commentsOpen} onOpenChange={setCommentsOpen}><DialogContent className="phase-dialog"><DialogTitle>{t('Comments')}</DialogTitle><DialogDescription>{post.cloud ? member.name : t('Local preview')}</DialogDescription><div className="post-comments">{comments.isFetching && post.cloud && <p role="status">{t('Loading…')}</p>}{post.cloud ? comments.data?.map(c => <div key={c.id} className="post-comment"><PersonLink id={c.key} name={c.name} avatar={c.avatar} size={28} /><p>{c.text}</p></div>) : interaction.comments?.map((c, i) => <p key={i}><strong>{c.name}</strong> {c.text}</p>)}{!(post.cloud ? comments.data?.length : interaction.comments?.length) && <p>{t('No comments yet.')}</p>}</div>{(actionError || comments.error) && <p role="alert">{actionError || comments.error?.message}</p>}<form className="phase-form" onSubmit={e => { e.preventDefault(); void commentSubmit(); }}><Input aria-label={t('Write a comment…')} placeholder={t('Write a comment…')} required maxLength={500} value={comment} onChange={e => setComment(e.target.value)} /><Button type="submit" disabled={actionBusy}>{t('Add comment')}</Button></form></DialogContent></Dialog>
     <PhotoViewer photos={photos.map(src => ({ src, caption: post.text }))} index={openPhoto} onChange={setOpenPhoto} />
     <QuickCheckout offer={offer} onClose={() => setOffer(null)} />
   </article>;
