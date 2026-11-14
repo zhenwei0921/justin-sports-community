@@ -1,8 +1,9 @@
 import { createServerFn } from '@tanstack/react-start';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { cloudPostSchema, commentSchema, followSchema, likeSchema, validatePostPhotoPath, validatePostMediaPath } from '@/lib/posts';
+import { resolvePeople } from '@/lib/identity-display';
+import { cloudPostSchema, commentSchema, followSchema, identityOnlySchema, likeSchema, validatePostPhotoPath, validatePostMediaPath } from '@/lib/posts';
 import type { Database } from '@/integrations/supabase/types';
 import type { PostTag } from '@/lib/community';
 import { seedPosts } from './seed-posts';
@@ -83,63 +84,101 @@ export const createPost = createServerFn({ method: 'POST' }).middleware([require
   return { id: inserted.data.id };
 });
 
+type AuthedClient = SupabaseClient<Database>;
+async function authorizeActor(client: AuthedClient, identity: string) {
+  const r = await client.rpc('can_use_chat_identity', { identity_key: identity });
+  if (r.error || !r.data) throw new Error('This identity is unavailable.');
+}
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export const toggleLike = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => likeSchema.parse(input)).handler(async ({ data, context }) => {
-  const result = data.active
-    ? await context.supabase.from('post_likes').upsert({ post_id: data.postId, user_id: context.userId })
-    : await context.supabase.from('post_likes').delete().eq('post_id', data.postId).eq('user_id', context.userId);
+  const db = context.supabase; await authorizeActor(db, data.identity);
+  const seed = seedPosts.find(p => p.id === data.postId);
+  let result;
+  if (seed) {
+    result = data.active
+      ? await db.from('seed_post_likes').upsert({ post_key: seed.id, author_key: seed.memberId, actor_key: data.identity, user_id: context.userId }, { onConflict: 'post_key,actor_key', ignoreDuplicates: true })
+      : await db.from('seed_post_likes').delete().eq('post_key', seed.id).eq('actor_key', data.identity).eq('user_id', context.userId);
+  } else {
+    if (!UUID.test(data.postId)) throw new Error('Post not found.');
+    result = data.active
+      ? await db.from('post_likes').upsert({ post_id: data.postId, user_id: context.userId, actor_key: data.identity }, { onConflict: 'post_id,actor_key', ignoreDuplicates: true })
+      : await db.from('post_likes').delete().eq('post_id', data.postId).eq('actor_key', data.identity).eq('user_id', context.userId);
+  }
   if (result.error) throw new Error('This could not be saved. Please try again.');
   return { success: true };
 });
 
 export const toggleSave = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => likeSchema.parse(input)).handler(async ({ data, context }) => {
+  const db = context.supabase; await authorizeActor(db, data.identity);
+  if (!UUID.test(data.postId)) throw new Error('Post not found.');
   const result = data.active
-    ? await context.supabase.from('post_saves').upsert({ post_id: data.postId, user_id: context.userId })
-    : await context.supabase.from('post_saves').delete().eq('post_id', data.postId).eq('user_id', context.userId);
+    ? await db.from('post_saves').upsert({ post_id: data.postId, user_id: context.userId, actor_key: data.identity }, { onConflict: 'post_id,actor_key', ignoreDuplicates: true })
+    : await db.from('post_saves').delete().eq('post_id', data.postId).eq('actor_key', data.identity).eq('user_id', context.userId);
   if (result.error) throw new Error('This could not be saved. Please try again.');
   return { success: true };
 });
 
-export const toggleSeedSave = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => z.object({ postId: z.string().min(1).max(100), active: z.boolean() }).parse(i)).handler(async ({ data, context }) => {
+export const toggleSeedSave = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => likeSchema.parse(input)).handler(async ({ data, context }) => {
+  const db = context.supabase; await authorizeActor(db, data.identity);
   if (!seedPosts.some(p => p.id === data.postId)) throw new Error('Post not found.');
-  const result = data.active ? await context.supabase.from('saved_seed_posts').upsert({ user_id: context.userId, post_key: data.postId }) : await context.supabase.from('saved_seed_posts').delete().eq('user_id', context.userId).eq('post_key', data.postId);
+  const result = data.active
+    ? await db.from('saved_seed_posts').upsert({ user_id: context.userId, actor_key: data.identity, post_key: data.postId }, { onConflict: 'actor_key,post_key', ignoreDuplicates: true })
+    : await db.from('saved_seed_posts').delete().eq('actor_key', data.identity).eq('user_id', context.userId).eq('post_key', data.postId);
   if (result.error) throw new Error('Could not save this post.');
   return { success: true };
 });
 
 export const toggleFollow = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => followSchema.parse(input)).handler(async ({ data, context }) => {
+  const db = context.supabase; await authorizeActor(db, data.identity);
   const result = data.active
-    ? await context.supabase.from('follows').upsert({ follower_id: context.userId, followed_key: data.key })
-    : await context.supabase.from('follows').delete().eq('follower_id', context.userId).eq('followed_key', data.key);
+    ? await db.from('follows').upsert({ follower_id: context.userId, follower_key: data.identity, followed_key: data.key }, { onConflict: 'follower_key,followed_key', ignoreDuplicates: true })
+    : await db.from('follows').delete().eq('follower_key', data.identity).eq('follower_id', context.userId).eq('followed_key', data.key);
   if (result.error) throw new Error('This could not be saved. Please try again.');
   return { success: true };
 });
 
-export const getMyPostState = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
-  const [likes, saves, follows, seedSaves] = await Promise.all([
-    context.supabase.from('post_likes').select('post_id').eq('user_id', context.userId),
-    context.supabase.from('post_saves').select('post_id').eq('user_id', context.userId),
-    context.supabase.from('follows').select('followed_key').eq('follower_id', context.userId),
-    context.supabase.from('saved_seed_posts').select('post_key').eq('user_id', context.userId),
+/** Likes, saves and follows of the active identity only — identities on one account never share activity. */
+export const getMyPostState = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => identityOnlySchema.parse(input)).handler(async ({ data, context }) => {
+  const db = context.supabase; await authorizeActor(db, data.identity);
+  const [likes, seedLikes, saves, follows, seedSaves] = await Promise.all([
+    db.from('post_likes').select('post_id').eq('actor_key', data.identity).eq('user_id', context.userId),
+    db.from('seed_post_likes').select('post_key').eq('actor_key', data.identity).eq('user_id', context.userId),
+    db.from('post_saves').select('post_id').eq('actor_key', data.identity),
+    db.from('follows').select('followed_key').eq('follower_key', data.identity).eq('follower_id', context.userId),
+    db.from('saved_seed_posts').select('post_key').eq('actor_key', data.identity),
   ]);
-  if (likes.error || saves.error || follows.error || seedSaves.error) throw new Error('Your activity could not be loaded.');
-  return { liked: (likes.data ?? []).map(l => l.post_id), saved: [...(saves.data ?? []).map(s => s.post_id), ...(seedSaves.data ?? []).map(s => s.post_key)], followed: (follows.data ?? []).map(f => f.followed_key) };
+  if (likes.error || seedLikes.error || saves.error || follows.error || seedSaves.error) throw new Error('Your activity could not be loaded.');
+  return {
+    liked: [...(likes.data ?? []).map(l => l.post_id), ...(seedLikes.data ?? []).map(l => l.post_key)],
+    saved: [...(saves.data ?? []).map(s => s.post_id), ...(seedSaves.data ?? []).map(s => s.post_key)],
+    followed: (follows.data ?? []).map(f => f.followed_key),
+  };
 });
 
 export const addComment = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => commentSchema.parse(input)).handler(async ({ data, context }) => {
-  const result = await context.supabase.from('post_comments').insert({ post_id: data.postId, user_id: context.userId, content: data.text });
+  await authorizeActor(context.supabase, data.identity);
+  const result = await context.supabase.from('post_comments').insert({ post_id: data.postId, user_id: context.userId, actor_key: data.identity, content: data.text });
   if (result.error) throw new Error('Your comment could not be posted. Please try again.');
   return { success: true };
 });
 
 export const listComments = createServerFn({ method: 'GET' }).inputValidator((input: { postId: string }) => z.object({ postId: z.string().uuid() }).parse(input)).handler(async ({ data }) => {
   const client = publicClient();
-  const result = await client.from('post_comments').select('id,content,created_at,user_id').eq('post_id', data.postId).order('created_at').limit(100);
+  const result = await client.from('post_comments').select('id,content,created_at,actor_key').eq('post_id', data.postId).order('created_at').limit(100);
   if (result.error) throw new Error('Comments could not be loaded.');
   const comments = result.data ?? [];
-  const authorIds = [...new Set(comments.map(c => c.user_id))];
-  const authors = authorIds.length ? await client.from('profiles').select('id,name').in('id', authorIds) : { data: [] };
-  const nameById = new Map((authors.data ?? []).map(a => [a.id, a.name]));
-  return comments.map(c => ({ id: c.id, name: nameById.get(c.user_id) ?? 'Member', text: c.content, createdAt: new Date(c.created_at).getTime() }));
+  const people = await resolvePeople(client, comments.map(c => c.actor_key));
+  return comments.map(c => { const p = people.get(c.actor_key); return { id: c.id, key: c.actor_key, name: p?.name || 'Member', avatar: p?.avatar ?? '', text: c.content, createdAt: new Date(c.created_at).getTime() }; });
+});
+
+/** Real like counts for illustrative posts. */
+export const seedLikeCounts = createServerFn({ method: 'GET' }).handler(async () => {
+  const r = await publicClient().from('seed_post_likes').select('post_key').limit(5000);
+  if (r.error) throw new Error('Likes could not be loaded.');
+  const counts: Record<string, number> = {};
+  for (const l of r.data ?? []) counts[l.post_key] = (counts[l.post_key] ?? 0) + 1;
+  return counts;
 });
 
 export const getFollowCounts = createServerFn({ method: 'GET' }).inputValidator((input: { key: string }) => z.object({ key: z.string().min(1).max(100) }).parse(input)).handler(async ({ data }) => {
