@@ -4,7 +4,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { Bell, CheckCheck, Loader2, Mail, MessageCircle, Send, UserRound, ArrowLeft, Plus } from 'lucide-react';
+import { Bell, CheckCheck, Loader2, Mail, MessageCircle, Send, ArrowLeft, Plus } from 'lucide-react';
 import { z } from 'zod';
 import { PersonLink, PersonAvatar } from '@/components/person-link';
 import { findMerchant } from '@/lib/catalog';
