@@ -565,6 +565,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .post-detail-photos img { width:100%; max-height:55dvh; object-fit:contain; }
 .post-detail > p { line-height:1.75; overflow-wrap:anywhere; }
 .post-comments { display:grid; gap:12px; max-height:35dvh; overflow-y:auto; }
+.post-comment { display:grid; gap:4px; }
+.post-comment p { margin:0 0 0 36px; }
 .community-upload-tools { display:flex; gap:12px; flex-wrap:wrap; }
 .community-upload-tools label { position:relative; display:flex; align-items:center; gap:6px; padding:12px; border:1px solid var(--border); border-radius:6px; color:var(--muted-foreground); cursor:pointer; }
 .community-upload-tools input { position:absolute; inset:0; width:100%; opacity:0; cursor:pointer; }
