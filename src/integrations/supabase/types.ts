@@ -95,18 +95,21 @@ export type Database = {
         Row: {
           club_id: string
           joined_at: string
+          member_key: string
           status: string
           user_id: string
         }
         Insert: {
           club_id: string
           joined_at?: string
+          member_key?: string
           status?: string
           user_id: string
         }
         Update: {
           club_id?: string
           joined_at?: string
+          member_key?: string
           status?: string
           user_id?: string
         }
@@ -126,6 +129,7 @@ export type Database = {
           content: string
           created_at: string
           id: string
+          sender_key: string
           user_id: string
         }
         Insert: {
@@ -133,6 +137,7 @@ export type Database = {
           content: string
           created_at?: string
           id?: string
+          sender_key?: string
           user_id: string
         }
         Update: {
@@ -140,6 +145,7 @@ export type Database = {
           content?: string
           created_at?: string
           id?: string
+          sender_key?: string
           user_id?: string
         }
         Relationships: [
@@ -155,6 +161,7 @@ export type Database = {
       club_posts: {
         Row: {
           announcement: boolean
+          author_key: string
           body: string
           club_id: string
           created_at: string
@@ -165,6 +172,7 @@ export type Database = {
         }
         Insert: {
           announcement?: boolean
+          author_key?: string
           body: string
           club_id: string
           created_at?: string
@@ -175,6 +183,7 @@ export type Database = {
         }
         Update: {
           announcement?: boolean
+          author_key?: string
           body?: string
           club_id?: string
           created_at?: string
@@ -323,16 +332,19 @@ export type Database = {
           created_at: string
           followed_key: string
           follower_id: string
+          follower_key: string
         }
         Insert: {
           created_at?: string
           followed_key: string
           follower_id: string
+          follower_key?: string
         }
         Update: {
           created_at?: string
           followed_key?: string
           follower_id?: string
+          follower_key?: string
         }
         Relationships: [
           {
@@ -504,6 +516,7 @@ export type Database = {
       }
       post_comments: {
         Row: {
+          actor_key: string
           content: string
           created_at: string
           id: string
@@ -511,6 +524,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          actor_key?: string
           content: string
           created_at?: string
           id?: string
@@ -518,6 +532,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          actor_key?: string
           content?: string
           created_at?: string
           id?: string
@@ -543,16 +558,19 @@ export type Database = {
       }
       post_likes: {
         Row: {
+          actor_key: string
           created_at: string
           post_id: string
           user_id: string
         }
         Insert: {
+          actor_key?: string
           created_at?: string
           post_id: string
           user_id: string
         }
         Update: {
+          actor_key?: string
           created_at?: string
           post_id?: string
           user_id?: string
@@ -576,16 +594,19 @@ export type Database = {
       }
       post_saves: {
         Row: {
+          actor_key: string
           created_at: string
           post_id: string
           user_id: string
         }
         Insert: {
+          actor_key?: string
           created_at?: string
           post_id: string
           user_id: string
         }
         Update: {
+          actor_key?: string
           created_at?: string
           post_id?: string
           user_id?: string
@@ -758,14 +779,41 @@ export type Database = {
       }
       saved_seed_posts: {
         Row: {
+          actor_key: string
           post_key: string
           user_id: string
         }
         Insert: {
+          actor_key?: string
           post_key: string
           user_id: string
         }
         Update: {
+          actor_key?: string
+          post_key?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      seed_post_likes: {
+        Row: {
+          actor_key: string
+          author_key: string
+          created_at: string
+          post_key: string
+          user_id: string
+        }
+        Insert: {
+          actor_key?: string
+          author_key: string
+          created_at?: string
+          post_key: string
+          user_id?: string
+        }
+        Update: {
+          actor_key?: string
+          author_key?: string
+          created_at?: string
           post_key?: string
           user_id?: string
         }
@@ -834,7 +882,15 @@ export type Database = {
         Returns: boolean
       }
       is_club_manager: { Args: { _club: string }; Returns: boolean }
+      is_club_manager_as: {
+        Args: { _club: string; _key: string }
+        Returns: boolean
+      }
       is_club_member: { Args: { _club: string }; Returns: boolean }
+      is_club_member_as: {
+        Args: { _club: string; _key: string }
+        Returns: boolean
+      }
       is_displayed_managed_avatar: {
         Args: { object_name: string }
         Returns: boolean
@@ -854,6 +910,12 @@ export type Database = {
       open_direct_thread: {
         Args: { recipient: string; sender: string }
         Returns: string
+      }
+      profile_clubs: {
+        Args: { profile_key: string }
+        Returns: {
+          club_id: string
+        }[]
       }
       profile_follow_counts: {
         Args: { profile_key: string }
