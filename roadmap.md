@@ -74,3 +74,8 @@
 - [x] Community 页面（/community）：直接显示双列动态矩阵；旧海报、精神区块和照片墙已按新版要求移除，中英双语。
 - [x] My Profile: show public profile view first, edit via button
 - [ ] Remove duplicate Zhen Wei entry in identity switcher
+
+## Day 1 (Profile Details template + stat lists)
+- [x] Details "sports resume" template: sport/level/home-court/availability tags; person sections (story templates, experience, achievements, gear); venue sections (location & hours, facilities, layout, schedule, prices, coaches, star players, website); per-section "Show on profile"
+- [x] Clickable Followers / Following / Clubs / Sessions lists with avatars linking to profiles; follower numbers now real
+- [ ] Merchant pages (/merchants/$id) reuse the venue template — after Day 4 management rights

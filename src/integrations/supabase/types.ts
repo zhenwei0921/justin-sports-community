@@ -699,6 +699,30 @@ export type Database = {
         }
         Relationships: []
       }
+      profile_details: {
+        Row: {
+          details: Json
+          kind: string
+          owner_id: string
+          profile_key: string
+          updated_at: string
+        }
+        Insert: {
+          details?: Json
+          kind?: string
+          owner_id: string
+          profile_key: string
+          updated_at?: string
+        }
+        Update: {
+          details?: Json
+          kind?: string
+          owner_id?: string
+          profile_key?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_path: string
