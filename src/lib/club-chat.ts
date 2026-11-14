@@ -2,11 +2,15 @@ import { z } from 'zod';
 import { findMerchant } from '@/lib/catalog';
 import { isMemberClubId } from '@/lib/member-clubs';
 
-export const clubIdSchema = z.object({ clubId: z.string().regex(/^[a-z0-9-]{2,80}$/).refine(id => !!findMerchant(id) || isMemberClubId(id), 'Unknown club.') });
+const clubId = z.string().regex(/^[a-z0-9-]{2,80}$/).refine(id => !!findMerchant(id) || isMemberClubId(id), 'Unknown club.');
+/** Every club action names the identity (personal user ID or managed identity) acting in the community. */
+const identity = z.string().trim().min(1).max(100);
+export const clubIdSchema = z.object({ clubId, identity });
+export const identityOnlySchema = z.object({ identity });
 export const clubMessageSchema = clubIdSchema.extend({ content: z.string().trim().min(1).max(2000) });
 export const joinSchema = clubIdSchema.extend({ join: z.boolean() });
 export const clubSettingsSchema = clubIdSchema.extend({ joinMode: z.enum(['open', 'approval']), membersPublic: z.boolean() });
-export const reviewMemberSchema = clubIdSchema.extend({ userId: z.string().uuid(), approve: z.boolean() });
+export const reviewMemberSchema = clubIdSchema.extend({ memberKey: identity, approve: z.boolean() });
 
 export type JoinMode = 'open' | 'approval';
 /** Status a new member receives: managers always join directly; approval clubs put others on a waiting list. */
@@ -15,13 +19,13 @@ export function joinStatus(mode: JoinMode, isManager: boolean): 'approved' | 'pe
 }
 
 export const forumPostSchema = z.object({
-  clubId: clubIdSchema.shape.clubId,
+  clubId, identity,
   title: z.string().trim().min(1).max(120),
   body: z.string().trim().min(1).max(4000),
   announcement: z.boolean().default(false),
   photos: z.array(z.string().max(250)).max(20).default([]),
 });
-export const forumDeleteSchema = z.object({ clubId: clubIdSchema.shape.clubId, postId: z.string().uuid() });
+export const forumDeleteSchema = z.object({ clubId, identity, postId: z.string().uuid() });
 
 export function validForumPhoto(path: string, userId: string, clubId: string): boolean {
   const parts = path.split('/');

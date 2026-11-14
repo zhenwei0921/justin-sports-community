@@ -17,7 +17,7 @@ describe('member-created clubs', () => {
     const id = memberClubId('Neighbourhood Runners', 'abc12345');
     expect(id).toBe('club-neighbourhood-runners-abc12345');
     expect(isMemberClubId(id)).toBe(true);
-    expect(clubIdSchema.safeParse({ clubId: id }).success).toBe(true);
+    expect(clubIdSchema.safeParse({ clubId: id, identity: 'lin-yu' }).success).toBe(true);
     expect(isMemberClubId('justin-running-club')).toBe(false);
   });
 });

@@ -7,14 +7,14 @@ import { Button } from '@/components/ui/button';
 import { Avatar } from '@/components/community-post';
 import { useCommunityText } from '@/lib/community';
 import { usePhaseTwoText } from '@/lib/phase-two';
-import { findMerchant, type ArenaEvent, type Merchant } from '@/lib/catalog';
+import { findMerchant, type ArenaEvent } from '@/lib/catalog';
 import { useCommunity } from '@/lib/members';
-import { getFollowList, type FollowPerson } from '@/lib/follow-list.functions';
+import { getFollowList, type FollowPerson, type ProfileClub } from '@/lib/follow-list.functions';
 
 export type StatKind = 'followers' | 'following' | 'clubs' | 'sessions';
 const titles: Record<StatKind, string> = { followers: 'Followers', following: 'Following', clubs: 'Clubs', sessions: 'Sessions' };
 
-export function ProfileStatList({ kind, profileKey, name, clubs, events, onClose, onEvent }: { kind: StatKind | null; profileKey: string; name: string; clubs: Merchant[]; events: ArenaEvent[]; onClose: () => void; onEvent: (e: ArenaEvent) => void }) {
+export function ProfileStatList({ kind, profileKey, name, clubs, events, onClose, onEvent }: { kind: StatKind | null; profileKey: string; name: string; clubs: ProfileClub[]; events: ArenaEvent[]; onClose: () => void; onEvent: (e: ArenaEvent) => void }) {
   const t = useCommunityText();
   return <Dialog open={!!kind} onOpenChange={open => { if (!open) onClose(); }}>
     <DialogContent className="phase-dialog stat-list-dialog">
@@ -42,7 +42,7 @@ function PeopleList({ profileKey, direction, onClose }: { profileKey: string; di
   })}</ul>;
 }
 
-function ClubList({ clubs, onClose }: { clubs: Merchant[]; onClose: () => void }) {
+function ClubList({ clubs, onClose }: { clubs: ProfileClub[]; onClose: () => void }) {
   const t = useCommunityText();
   if (!clubs.length) return <p className="text-muted-foreground">{t('No clubs yet.')}</p>;
   return <ul className="stat-list">{clubs.map(c => <li key={c.id}><Link to="/merchants/$id" params={{ id: c.id }} onClick={onClose}>{c.image ? <img src={c.image} alt="" className="feed-avatar" style={{ width: 44, height: 44 }} /> : <span className="feed-avatar feed-avatar-initial" style={{ width: 44, height: 44 }}>{c.name.charAt(0)}</span>}<span><strong>{c.name}</strong><small>{t(c.kind === 'academy' ? 'Academy' : 'Club')} · {t(c.region)}</small></span></Link></li>)}</ul>;

@@ -10,17 +10,18 @@ import { useAccount } from '@/components/account-provider';
 import { compressCommunityPhoto } from '@/lib/community-media';
 import { supabase } from '@/integrations/supabase/client';
 import { EnlargablePhoto } from '@/components/photo-viewer';
+import { PersonLink } from '@/components/person-link';
 
 export function ClubForum({ clubId, manager }: { clubId: string; manager: boolean }) {
   const { lang } = useLang();
   const t = (en: string, zh: string) => (lang === 'zh' ? zh : en);
   const qc = useQueryClient();
-  const { user } = useAccount();
+  const { user, actor: identity } = useAccount();
   const input = useRef<HTMLInputElement>(null);
   const [photos, setPhotos] = useState<string[]>([]);
   const load = useServerFn(loadClubForum), create = useServerFn(createForumPost), remove = useServerFn(deleteForumPost);
-  const key = ['club-forum', clubId, user?.id];
-  const forum = useQuery({ queryKey: key, queryFn: () => load({ data: { clubId } }), refetchInterval: 240000 });
+  const key = ['club-forum', clubId, identity];
+  const forum = useQuery({ queryKey: key, queryFn: () => load({ data: { clubId, identity } }), enabled: !!identity, refetchInterval: 240000 });
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [announcement, setAnnouncement] = useState(false);
@@ -56,7 +57,7 @@ export function ClubForum({ clubId, manager }: { clubId: string; manager: boolea
         if (result.error) throw new Error(t('Photo upload failed. Please try again.', '照片上传失败，请重试。'));
         uploaded.push(path);
       }
-      await create({ data: { clubId, title, body, announcement, photos: uploaded } });
+      await create({ data: { clubId, identity, title, body, announcement, photos: uploaded } });
       published = true;
       setTitle(''); setBody(''); setAnnouncement(false); setPhotos([]);
     } finally { if (!published && uploaded.length) await supabase.storage.from('member-media').remove(uploaded); }
@@ -77,11 +78,11 @@ export function ClubForum({ clubId, manager }: { clubId: string; manager: boolea
     {forum.isLoading ? <p>{t('Loading…', '加载中…')}</p> : forum.error ? <p role="alert">{forum.error.message}</p> : forum.data?.length ? <ul className="grid gap-2">{forum.data.map(p => <li key={p.id} className="rounded-md border border-border p-3">
       <div className="flex items-start justify-between gap-2">
         <strong className="flex items-center gap-1">{p.announcement && <Megaphone size={15} className="text-primary" aria-label={t('Announcement', '公告')} />}{p.title}</strong>
-        {p.canDelete && <Button size="icon" variant="ghost" aria-label={t('Delete post', '删除帖子')} disabled={busy} onClick={() => run(() => remove({ data: { clubId, postId: p.id } }))}><Trash2 /></Button>}
+        {p.canDelete && <Button size="icon" variant="ghost" aria-label={t('Delete post', '删除帖子')} disabled={busy} onClick={() => run(() => remove({ data: { clubId, identity, postId: p.id } }))}><Trash2 /></Button>}
       </div>
       <p className="whitespace-pre-wrap text-sm">{p.body}</p>
       {p.photos.length > 0 && <div className="my-3 grid grid-cols-2 sm:grid-cols-3 gap-2">{p.photos.map((src, i) => <EnlargablePhoto key={src} src={src} alt={`${p.title} · ${i + 1}`} photos={p.photos.map(url => ({ src: url, caption: p.title }))} className="aspect-square w-full object-cover rounded-md" />)}</div>}
-      <small className="text-muted-foreground">{p.name} · {new Date(p.createdAt).toLocaleString()}</small>
+      <div className="flex flex-wrap items-center gap-2 text-muted-foreground"><PersonLink id={p.key} name={p.name} avatar={p.avatar} size={28} /><small>· {new Date(p.createdAt).toLocaleString()}</small></div>
     </li>)}</ul> : <p className="text-muted-foreground">{t('No topics yet. Start the first one!', '还没有主题，来发起第一个吧！')}</p>}
   </div>;
 }

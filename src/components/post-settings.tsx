@@ -12,10 +12,11 @@ import { canManagePost } from '@/lib/profile-management';
 import type { Post } from '@/lib/members';
 
 export function PostSettings({ post, saved, onSave, onChanged }: { post: Post; saved: boolean; onSave: () => void; onChanged?: (() => void) | undefined }) {
-  const { user, account } = useAccount(); const client = useQueryClient(); const change = useServerFn(managePost);
+  const { user, actor } = useAccount(); const client = useQueryClient(); const change = useServerFn(managePost);
   const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null); const [text, setText] = useState(post.text); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   const authorKey = post.cloud || post.memberId === 'lin-yu' ? post.memberId : 'justin-sports';
-  if (!canManagePost(authorKey, user?.id, account?.identities.map(i => i.id) ?? [])) return null;
+  // Only the identity in use manages its own posts; other identities on the same account are separate users.
+  if (!user || authorKey !== actor || !canManagePost(authorKey, user.id, [actor])) return null;
   async function submit(action: 'edit' | 'archive' | 'restore' | 'delete') {
     setBusy(true); setError('');
     try { await change({ data: { postId: post.id, action, ...(action === 'edit' ? { text } : {}) } });

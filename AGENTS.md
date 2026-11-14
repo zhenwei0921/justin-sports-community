@@ -27,7 +27,7 @@
 - Share one manual-only photo viewer between page photos and the album; this keeps enlarged browsing stationary and keyboard-accessible.
 - Keep sports content in a browser-safe shared club catalogue and render each sport through its own leaf route; this keeps navigation and programme data consistent.
 - Type ambassador and member photo collections with the shared ClubId and extend the shared album groups for each sport; this keeps new sports available throughout community filters and profiles.
-- Keep illustrative community posts in the existing browser-safe seed catalogue until shared member publishing is implemented; this makes example posts visible consistently without impersonating a signed-in account.
+- Social, club and forum rows carry an identity key (follower/actor/member/sender/author) authorized by can_use_chat_identity; this keeps personal and managed identities on one account as separate users that can notify each other.
 - Share the sports header and footer in the root layout around the outlet; this keeps every community page part of the same website.
 - Express the sports visual system with semantic tokens and reusable classes in the global stylesheet; this keeps the brand consistent across screen sizes.
 - Keep activity photos in a browser-safe shared photo catalogue mapped in programme order; this keeps each image tied to the correct activity.

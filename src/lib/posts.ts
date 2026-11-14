@@ -17,9 +17,12 @@ export const cloudPostSchema = z.object({
 export function validatePostPhotoPath(path: string, userId: string) {
   return path.startsWith(`${userId}/posts/`) && !path.split('/').some(part => part === '..' || part === '.') && /\.(jpe?g|png|webp)$/i.test(path);
 }
-export const commentSchema = z.object({ postId: z.string().uuid(), text: z.string().trim().min(1).max(500) });
-export const followSchema = z.object({ key: z.string().trim().min(1).max(100), active: z.boolean() });
-export const likeSchema = z.object({ postId: z.string().uuid(), active: z.boolean() });
+/** The identity performing a social action: personal user ID or a managed identity key. */
+export const actorSchema = z.string().trim().min(1).max(100);
+export const commentSchema = z.object({ postId: z.string().uuid(), text: z.string().trim().min(1).max(500), identity: actorSchema });
+export const followSchema = z.object({ key: z.string().trim().min(1).max(100), active: z.boolean(), identity: actorSchema }).refine(f => f.key !== f.identity, 'You cannot follow yourself.');
+export const likeSchema = z.object({ postId: z.string().trim().min(1).max(100), active: z.boolean(), identity: actorSchema });
+export const identityOnlySchema = z.object({ identity: actorSchema });
 
 export function validatePostMediaPath(path: string, userId: string, kind: 'video' | 'audio') {
   return path.startsWith(`${userId}/posts/`) && !path.split('/').some(part => part === '..' || part === '.') && (kind === 'video' ? /\.(mp4|webm|mov)$/i : /\.(mp3|m4a|wav|ogg|webm)$/i).test(path);

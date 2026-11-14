@@ -11,8 +11,8 @@ export function MyCommunities() {
   const { lang } = useLang();
   const t = (en: string, zh: string) => (lang === 'zh' ? zh : en);
   const load = useServerFn(loadMyClubs);
-  const { user } = useAccount();
-  const q = useQuery({ queryKey: ['my-clubs', user?.id], queryFn: () => load(), enabled: !!user });
+  const { user, actor } = useAccount();
+  const q = useQuery({ queryKey: ['my-clubs', actor], queryFn: () => load({ data: { identity: actor } }), enabled: !!user && !!actor });
   if (q.isLoading) return <p>{t('Loading…', '加载中…')}</p>;
   if (q.error) return <p role="alert">{q.error.message}</p>;
   const list = q.data ?? [];
