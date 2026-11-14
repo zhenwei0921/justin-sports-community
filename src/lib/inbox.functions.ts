@@ -2,22 +2,13 @@ import { createServerFn } from '@tanstack/react-start';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
+import { resolvePeople } from '@/lib/identity-display';
 import { canReadChat, inboxIdentitySchema, openChatSchema, threadSchema, sendMessageSchema, readMessagesSchema, notificationSchema } from '@/lib/inbox';
 
 type Client = SupabaseClient<Database>;
 async function authorize(client: Client, identity: string) {
   const result = await client.rpc('can_use_chat_identity', { identity_key: identity });
   if (result.error || !result.data) throw new Error('This identity is unavailable.');
-}
-async function names(client: Client, keys: string[]) {
-  const ids = keys.filter(k => /^[0-9a-f-]{36}$/i.test(k));
-  const managedKeys = keys.filter(k => !ids.includes(k));
-  const [personal, managed] = await Promise.all([
-    ids.length ? client.from('profiles').select('id,name').in('id',ids) : Promise.resolve({ data:[],error:null }),
-    managedKeys.length ? client.from('managed_identity_profiles').select('identity_id,name').in('identity_id',managedKeys) : Promise.resolve({data:[],error:null}),
-  ]);
-  if (personal.error || managed.error) throw new Error('Member names could not be loaded.');
-  return new Map([...personal.data ?? [], ...managed.data ?? []].map(p => ['id' in p ? p.id : p.identity_id,p.name]));
 }
 export const loadInbox = createServerFn({ method:'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => inboxIdentitySchema.parse(input)).handler(async ({ data,context }) => {
   const client = context.supabase;
@@ -28,7 +19,7 @@ export const loadInbox = createServerFn({ method:'POST' }).middleware([requireSu
   ]);
   if (threads.error || notices.error) throw new Error('Your Inbox could not be loaded.');
   const keys = (threads.data ?? []).map(t => t.first_key === data.identity ? t.second_key : t.first_key);
-  const byName = await names(client,[...keys,...(notices.data ?? []).map(n => n.actor_key)]);
+  const people = await resolvePeople(client,[...keys,...(notices.data ?? []).map(n => n.actor_key)]);
   const chats = await Promise.all((threads.data ?? []).map(async t => {
     const [last,unread] = await Promise.all([
       client.from('direct_messages').select('content,created_at').eq('thread_id',t.id).order('created_at',{ascending:false}).limit(1).maybeSingle(),
@@ -36,9 +27,9 @@ export const loadInbox = createServerFn({ method:'POST' }).middleware([requireSu
     ]);
     if (last.error || unread.error) throw new Error('Your chats could not be loaded.');
     const key = t.first_key === data.identity ? t.second_key : t.first_key;
-    return { id:t.id,key,name:byName.get(key) ?? 'Member',preview:last.data?.content ?? '',updatedAt:t.updated_at,unread:unread.count ?? 0 };
+    return { id:t.id,key,name:people.get(key)?.name || 'Member',avatar:people.get(key)?.avatar ?? '',preview:last.data?.content ?? '',updatedAt:t.updated_at,unread:unread.count ?? 0 };
   }));
-  return { chats,notifications:(notices.data ?? []).map(n => ({ ...n,actorName:byName.get(n.actor_key) ?? 'Member' })) };
+  return { chats,notifications:(notices.data ?? []).map(n => ({ ...n,actorName:people.get(n.actor_key)?.name || 'Member',actorAvatar:people.get(n.actor_key)?.avatar ?? '' })) };
 });
 export const openChat = createServerFn({ method:'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => openChatSchema.parse(input)).handler(async ({ data,context }) => {
   await authorize(context.supabase,data.identity);
