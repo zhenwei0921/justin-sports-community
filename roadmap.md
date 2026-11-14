@@ -79,3 +79,11 @@
 - [x] Details "sports resume" template: sport/level/home-court/availability tags; person sections (story templates, experience, achievements, gear); venue sections (location & hours, facilities, layout, schedule, prices, coaches, star players, website); per-section "Show on profile"
 - [x] Clickable Followers / Following / Clubs / Sessions lists with avatars linking to profiles; follower numbers now real
 - [ ] Merchant pages (/merchants/$id) reuse the venue template — after Day 4 management rights
+
+## Day 2 (Identity sandbox, real stats, privacy, clickable avatars)
+- [x] Zhen Wei / JustIn Sports / Lin Yu act as separate users for follows, likes, saves, comments, club joins, group chat and forum (Enquiries still shared)
+- [x] Notifications between identities; new kinds: followed member posted, forum post, club join / join request
+- [x] Real stats: profile Clubs = real joined clubs; example-post likes are real shared counts
+- [x] Post settings removed from Community; only on the active identity's own profile posts
+- [x] Avatar + clickable name in group chat, forum, members list, comments and Inbox
+- [ ] Example-post comments are still device-only (cloud posts are real)
