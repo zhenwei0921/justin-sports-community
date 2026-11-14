@@ -49,7 +49,7 @@ export const getFollowList = createServerFn({ method: 'GET' })
     return keys.map(k => { const r = rows.get(k); return { key: k, name: r?.name ?? '', badge: r?.label ?? '', avatar: signed.get(k) ?? '' }; }) as FollowPerson[];
   });
 
-export type ProfileClub = { id: string; name: string; kind: string; region: string; sport: string; image?: string };
+export type ProfileClub = { id: string; name: string; kind: string; region: string; sport: string; image?: string | undefined };
 
 /** Clubs a profile has really joined (approved memberships), resolved to display fields only. */
 export const getProfileClubs = createServerFn({ method: 'GET' })

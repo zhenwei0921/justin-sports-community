@@ -96,9 +96,9 @@ function ManageConsole() {
       {section === 'content' && <>
         <h2 className="font-display text-3xl mb-2">{txt('Published posts', '已发布帖子')}</h2>
         <p className="text-muted-foreground mb-4">{txt('Use ⋯ on a post to edit its caption, archive or delete it.', '点击帖子的 ⋯ 可编辑文字、归档或删除。')}</p>
-        {brandPosts.length ? <div className="plaza-matrix mb-10">{brandPosts.map(p => { const m = author(p.memberId); return m ? <PostCard key={p.id} post={p} member={m} compact /> : null; })}</div> : <p className="text-muted-foreground mb-10">{txt('No posts yet.', '暂无帖子。')}</p>}
+        {brandPosts.length ? <div className="plaza-matrix mb-10">{brandPosts.map(p => { const m = author(p.memberId); return m ? <PostCard key={p.id} post={p} member={m} compact manage /> : null; })}</div> : <p className="text-muted-foreground mb-10">{txt('No posts yet.', '暂无帖子。')}</p>}
         <h2 className="font-display text-3xl mb-4">{txt('Archived', '已归档')}</h2>
-        {archive.isPending ? <p role="status">{txt('Loading…', '加载中…')}</p> : archive.error ? <p role="alert" className="text-destructive">{archive.error.message}</p> : archived.length ? <div className="plaza-matrix">{archived.map(p => { const m = author(p.memberId); return m ? <div key={p.id}><PostCard post={p} member={m} compact /><RestorePostButton post={p} /></div> : null; })}</div> : <p className="text-muted-foreground">{txt('No archived posts.', '暂无归档帖子。')}</p>}
+        {archive.isPending ? <p role="status">{txt('Loading…', '加载中…')}</p> : archive.error ? <p role="alert" className="text-destructive">{archive.error.message}</p> : archived.length ? <div className="plaza-matrix">{archived.map(p => { const m = author(p.memberId); return m ? <div key={p.id}><PostCard post={p} member={m} compact manage /><RestorePostButton post={p} /></div> : null; })}</div> : <p className="text-muted-foreground">{txt('No archived posts.', '暂无归档帖子。')}</p>}
       </>}
     </div>
     <QuickCheckout offer={offer} onClose={() => setOffer(null)} />
