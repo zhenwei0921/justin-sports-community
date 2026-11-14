@@ -21,6 +21,7 @@ import { eventOffer, usePhaseTwoText, type Offer } from '@/lib/phase-two';
 import { useCommunityText } from '@/lib/community';
 import { useSocial, useFollowCounts } from '@/lib/social';
 import { useCommunity, type Post } from '@/lib/members';
+import { ProfileStatList, type StatKind } from '@/components/profile-stat-list';
 
 export const Route = createFileRoute('/members/$id')({
   loader: ({ params }) => getPublicProfile({ data: { id: params.id } }),
@@ -50,6 +51,7 @@ function MemberProfile({ id }: { id: string }) {
   const [chatBusy, setChatBusy] = useState(false);
   const [error, setError] = useState('');
   const [offer, setOffer] = useState<Offer | null>(null);
+  const [statList, setStatList] = useState<StatKind | null>(null);
   const publicMember = Route.useLoaderData();
   const { user, account, identity, switchIdentity, requireAccount } = useAccount();
   const example = findMember(id);
@@ -76,8 +78,8 @@ function MemberProfile({ id }: { id: string }) {
       <p className="section-label">{t(member.badge)}</p><h1 className="section-heading">{member.name}</h1>
       <p className="text-muted-foreground">{member.handle}</p><p className="profile-bio">{t(member.bio)}</p>
       <Button variant="outline" size="sm" className="mb-3" asChild><Link to="/members/$id/about" params={{ id }}><Info size={16} />{t('Details')}</Link></Button>
-      <div className="profile-stats"><span><strong>{mine.length}</strong>{t('Posts')}</span><span><strong>{member.sessions}</strong>{t('Sessions')}</span><span><strong>{member.clubs.length}</strong>{t('Clubs')}</span></div>
-      <div className="profile-social"><p><strong>{counts.data?.following ?? member.following}</strong> {t('Following')}</p><p><strong>{(counts.data?.followers ?? 0) + (example?.followers ?? 0)}</strong> {t('Followers')}</p></div>
+      <div className="profile-stats"><span><strong>{mine.length}</strong>{t('Posts')}</span><button type="button" className="profile-stat-button" onClick={() => setStatList('sessions')}><strong>{events.length}</strong>{t('Sessions')}</button><button type="button" className="profile-stat-button" onClick={() => setStatList('clubs')}><strong>{myClubs.length}</strong>{t('Clubs')}</button></div>
+      <div className="profile-social"><button type="button" className="profile-stat-button" onClick={() => setStatList('following')}><strong>{counts.data?.following ?? 0}</strong> {t('Following')}</button><button type="button" className="profile-stat-button" onClick={() => setStatList('followers')}><strong>{counts.data?.followers ?? 0}</strong> {t('Followers')}</button></div>
       {!ownProfile && id !== 'me' && <div className="phase-actions mt-4"><Button variant={following ? 'outline' : 'sport'} aria-pressed={following} disabled={followBusy} onClick={async () => { if (!requireAccount()) return; setFollowBusy(true); try { await change('follow', id, !following); setError(''); } catch(e) { setError(e instanceof Error ? e.message : 'Please try again.'); } finally { setFollowBusy(false); } }}><UserPlus size={17} />{t(following ? 'Unfollow' : 'Follow')}</Button><Button variant="outline" disabled={chatBusy} onClick={async () => { if (!requireAccount() || !user) return; setChatBusy(true);setError('');try{const result=await startChat({data:{identity:identity||user.id,recipient:id}});await navigate({to:'/inbox',search:{thread:result.id,tab:'messages'}});}catch(e){setError(e instanceof Error?e.message:'Messaging unavailable.');}finally{setChatBusy(false);} }}><MessageCircle size={17} />{t('Message')}</Button></div>}
       {ownProfile && <div className="phase-actions mt-4"><Button variant="sport" onClick={async()=>{await switchIdentity(id);await navigate({to:'/my-profile'});}}>{t('Edit Profile')}</Button>{canManage && <Button variant="outline" onClick={async()=>{await switchIdentity('justin-sports');await navigate({to:'/manage'});}}><Settings2 size={17} />{t('Manage')}</Button>}</div>}
       {publicMember?.location && <p className="text-muted-foreground">{publicMember.location}</p>}
@@ -99,6 +101,7 @@ function MemberProfile({ id }: { id: string }) {
       {view === 'entertainment' && (entertainment.length ? <div className="plaza-matrix">{entertainment.map(p => <PostCard key={p.id} post={p} member={member} compact />)}</div> : <p className="text-muted-foreground">{t('No entertainment yet.')}</p>)}
     </div>
     <Dialog open={!!openPost} onOpenChange={open => { if (!open) setOpenPost(null); }}><DialogContent className="phase-dialog profile-post-dialog"><DialogTitle>{member.name}</DialogTitle><DialogDescription>{t('Feed')}</DialogDescription>{openPost && <PostCard post={openPost} member={member} onChanged={() => setOpenPost(null)} />}</DialogContent></Dialog>
+    <ProfileStatList kind={statList} profileKey={id} name={member.name} clubs={myClubs} events={events} onClose={() => setStatList(null)} onEvent={e => setOffer(eventOffer(e))} />
     <QuickCheckout offer={offer} onClose={() => setOffer(null)} />
   </section>;
 }
