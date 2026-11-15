@@ -141,6 +141,13 @@
       "when": 1794646522655,
       "tag": "0019_identity_sandbox_and_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1794742759584,
+      "tag": "0020_hosted_events",
+      "breakpoints": true
     }
   ]
 }

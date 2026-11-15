@@ -356,6 +356,30 @@ export type Database = {
           },
         ]
       }
+      hosted_events: {
+        Row: {
+          created_at: string
+          details: Json
+          host_key: string
+          id: string
+          owner_id: string
+        }
+        Insert: {
+          created_at?: string
+          details: Json
+          host_key: string
+          id?: string
+          owner_id?: string
+        }
+        Update: {
+          created_at?: string
+          details?: Json
+          host_key?: string
+          id?: string
+          owner_id?: string
+        }
+        Relationships: []
+      }
       managed_identities: {
         Row: {
           id: string
