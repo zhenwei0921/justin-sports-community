@@ -8,7 +8,7 @@ import { useServerFn } from '@tanstack/react-start';
 import { openChat } from '@/lib/inbox.functions';
 import { getPublicProfile } from '@/lib/public-profile.functions';
 import { useAccount } from '@/components/account-provider';
-import { ArrowLeft, Rows3, CalendarDays, Users, Film, MessageCircle, UserPlus, Info, MoreHorizontal, Bookmark, Archive, GraduationCap, Settings2 } from 'lucide-react';
+import { ArrowLeft, Rows3, CalendarDays, Users, Film, MessageCircle, UserPlus, Info, MoreHorizontal, Bookmark, Archive, GraduationCap, Settings2, ShoppingBag } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Avatar, PostCard, postPhotos } from '@/components/community-post';
@@ -24,6 +24,9 @@ import { useCommunity, type Post } from '@/lib/members';
 import { ProfileStatList, type StatKind } from '@/components/profile-stat-list';
 import { getProfileClubs, type ProfileClub } from '@/lib/follow-list.functions';
 import { listHostedEvents } from '@/lib/hosted-events.functions';
+import { listShopProducts } from '@/lib/shop-products.functions';
+import { productOffer } from '@/lib/shop-products';
+import { OfferCard } from '@/components/quick-checkout';
 
 export const Route = createFileRoute('/members/$id')({
   loader: ({ params }) => getPublicProfile({ data: { id: params.id } }),
@@ -44,7 +47,7 @@ function MemberProfile({ id }: { id: string }) {
   const navigate=useNavigate();
   const t = useCommunityText(); const pt = usePhaseTwoText();
   const { findMember, posts } = useCommunity();
-  const [view, setView] = useState<'feed' | 'event' | 'clubs' | 'academies' | 'entertainment' | 'saved' | 'archive'>('feed');
+  const [view, setView] = useState<'feed' | 'event' | 'clubs' | 'academies' | 'entertainment' | 'products' | 'saved' | 'archive'>('feed');
   const [openPostId, setOpenPostId] = useState<string | null>(null);
   const { followed, saved, change } = useSocial();
   const counts = useFollowCounts(id);
@@ -59,6 +62,9 @@ function MemberProfile({ id }: { id: string }) {
   const loadClubs = useServerFn(getProfileClubs);
   const joined = useQuery({ queryKey: ['profile-clubs', id], queryFn: () => loadClubs({ data: { key: id } }) });
   const loadHosted = useServerFn(listHostedEvents);
+  const loadProducts = useServerFn(listShopProducts);
+  const listed = useQuery({ queryKey: ['shop-products'], queryFn: () => loadProducts() });
+  const myProducts = (listed.data ?? []).filter(p => p.sellerKey === id);
   const hosted = useQuery({ queryKey: ['hosted-events'], queryFn: () => loadHosted() });
   const example = findMember(id);
   const member = publicMember ? { ...publicMember, ...(example ? { clubs:example.clubs, handle:example.handle, sessions:example.sessions, followers:example.followers, following:example.following, avatar:publicMember.avatar || example.avatar } : {}) } : example;
@@ -83,7 +89,7 @@ function MemberProfile({ id }: { id: string }) {
   const events = [...myHosted, ...(isBrand ? officialEvents : arenaEvents.filter(e => taggedEvents.includes(e.id) || e.host === member.name))];
   const entityCard = (c: ProfileClub) => <article className="program-item" key={c.id}>{c.image && <img className="program-photo" src={c.image} alt={c.name} loading="lazy" />}<h3>{c.name}</h3><p>{t(clubs.find(s => s.id === c.sport)?.name ?? c.sport)} · {t(c.region)}</p><Button variant="outline" asChild><Link to="/merchants/$id" params={{ id: c.id }}>{pt('View details')}</Link></Button></article>;
   const entertainment = mine.filter(p => p.video || p.audio || p.category === 'AI Ambassador');
-  const tabs = [{ id: 'feed', label: 'Feed', Icon: Rows3 }, { id: 'event', label: 'Event', Icon: CalendarDays }, { id: 'clubs', label: 'Clubs', Icon: Users }, ...(isBrand ? [{ id: 'academies', label: 'Academies', Icon: GraduationCap }] as const : []), { id: 'entertainment', label: 'Entertainment', Icon: Film }] as const;
+  const tabs = [{ id: 'feed', label: 'Feed', Icon: Rows3 }, { id: 'event', label: 'Event', Icon: CalendarDays }, { id: 'clubs', label: 'Clubs', Icon: Users }, ...(isBrand ? [{ id: 'academies', label: 'Academies', Icon: GraduationCap }] as const : []), { id: 'products', label: 'Products', Icon: ShoppingBag }, { id: 'entertainment', label: 'Entertainment', Icon: Film }] as const;
   return <section className="section site-container profile-page">
     {back}
     <header className="profile-head"><Avatar member={member} size={112} /><div>
@@ -109,6 +115,7 @@ function MemberProfile({ id }: { id: string }) {
       {view === 'event' && (events.length ? <div className="program-grid">{events.map(e => <article className="program-item" key={e.id}>{e.image && <img className="program-photo" src={e.image} alt={pt(e.title)} />}<h3>{pt(e.title)}</h3><p>{e.date} · {e.place}</p><Button variant="outline" onClick={() => setOffer(eventOffer(e))}>{pt('View details')}</Button></article>)}</div> : <p className="text-muted-foreground">{t('No events yet.')}</p>)}
       {view === 'clubs' && (myClubs.length ? <div className="program-grid">{myClubs.map(entityCard)}</div> : <p>{t('No clubs yet.')}</p>)}
       {view === 'academies' && (officialAcademies.length ? <div className="program-grid">{officialAcademies.map(entityCard)}</div> : <p>{t('No academies yet.')}</p>)}
+      {view === 'products' && (myProducts.length ? <div className="program-grid">{myProducts.map(p => <OfferCard key={p.id} offer={productOffer(p)} onSelect={setOffer} />)}</div> : <p className="text-muted-foreground">{t('No products yet.')}</p>)}
       {view === 'entertainment' && id === LIN_YU_MUSIC_MEMBER_ID && <MemberMusic />}
       {view === 'entertainment' && (entertainment.length ? <div className="plaza-matrix">{entertainment.map(p => <PostCard key={p.id} post={p} member={member} compact manage={ownProfile} />)}</div> : <p className="text-muted-foreground">{t('No entertainment yet.')}</p>)}
     </div>

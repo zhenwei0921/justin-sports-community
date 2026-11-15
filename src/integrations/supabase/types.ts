@@ -870,6 +870,39 @@ export type Database = {
         }
         Relationships: []
       }
+      shop_products: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          owner_id: string
+          photo_path: string
+          price: number
+          seller_key: string
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string
+          id?: string
+          owner_id?: string
+          photo_path?: string
+          price: number
+          seller_key: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          owner_id?: string
+          photo_path?: string
+          price?: number
+          seller_key?: string
+          title?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
