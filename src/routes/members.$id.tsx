@@ -47,7 +47,7 @@ function MemberProfile({ id }: { id: string }) {
   const navigate=useNavigate();
   const t = useCommunityText(); const pt = usePhaseTwoText();
   const { findMember, posts } = useCommunity();
-  const [view, setView] = useState<'feed' | 'event' | 'clubs' | 'academies' | 'entertainment' | 'saved' | 'archive'>('feed');
+  const [view, setView] = useState<'feed' | 'event' | 'clubs' | 'academies' | 'entertainment' | 'products' | 'saved' | 'archive'>('feed');
   const [openPostId, setOpenPostId] = useState<string | null>(null);
   const { followed, saved, change } = useSocial();
   const counts = useFollowCounts(id);
