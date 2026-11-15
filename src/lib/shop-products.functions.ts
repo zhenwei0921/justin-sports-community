@@ -24,7 +24,7 @@ export const listShopProducts = createServerFn({ method: 'GET' }).handler(async 
   const r = await client.from('shop_products').select('id,seller_key,title,price,description,photo_paths,created_at').order('created_at', { ascending: false }).limit(300);
   if (r.error) throw new Error('Products could not be loaded.');
   return Promise.all((r.data ?? []).map(async row => {
-    const photos = (await Promise.all((row.photo_paths ?? []).map(async path => {
+    const photos = (await Promise.all((row.photo_paths ?? []).map(async (path: string) => {
       const s = await client.storage.from('member-media').createSignedUrl(path, 3600);
       return s.error ? null : { path, url: s.data.signedUrl };
     }))).filter((p): p is { path: string; url: string } => !!p);
