@@ -13,3 +13,9 @@ describe('member store products', () => {
     expect(productOffer({ id: 'a', sellerKey: 'k', title: 'Shirt', price: 40, description: '', image: '', createdAt: '' }).kind).toBe('product');
   });
 });
+
+describe('editing listed products', () => {
+  const edit = productSchema.omit({ photoPath: true });
+  it('accepts an updated price', () => { expect(edit.parse({ title: 'Grip Tape', price: '9' }).price).toBe(9); });
+  it('rejects a negative edited price', () => { expect(edit.safeParse({ title: 'Grip Tape', price: -5 }).success).toBe(false); });
+});
