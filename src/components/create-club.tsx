@@ -31,7 +31,7 @@ export function CreateClub() {
     setBusy(true); setError('');
     try {
       const club = await save({ data: result.data });
-      await Promise.all([cache.invalidateQueries({ queryKey: ['member-clubs'] }), cache.invalidateQueries({ queryKey: ['my-clubs'] })]);
+      await Promise.all([cache.invalidateQueries({ queryKey: ['member-clubs'] }), cache.invalidateQueries({ queryKey: ['my-clubs'] }), cache.invalidateQueries({ queryKey: ['profile-clubs'] })]);
       setOpen(false);
       await navigate({ to: '/merchants/$id', params: { id: club.id } });
     } catch (e) { setError(e instanceof Error ? e.message : t('Please try again.', '请重试。')); }

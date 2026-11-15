@@ -68,7 +68,12 @@ export const getProfileClubs = createServerFn({ method: 'GET' })
     });
     const r = await client.rpc('profile_clubs', { profile_key: data.key });
     if (r.error) throw new Error('Clubs could not be loaded.');
-    const ids: string[] = (r.data ?? []).map((row: { club_id: string }) => row.club_id);
+    const joined: string[] = (r.data ?? []).map((row: { club_id: string }) => row.club_id);
+    // Clubs this profile created always appear on its profile, even before a membership row exists.
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(data.key);
+    const owned = isUuid ? await client.from('member_clubs').select('id').eq('owner_id', data.key).order('created_at', { ascending: false }) : { data: [], error: null };
+    if (owned.error) throw new Error('Clubs could not be loaded.');
+    const ids = [...new Set([...(owned.data ?? []).map((row: { id: string }) => row.id), ...joined])];
     const memberIds = ids.filter(isMemberClubId);
     const created = memberIds.length ? await client.from('member_clubs').select('id,name,kind,region,sport').in('id', memberIds) : { data: [], error: null };
     if (created.error) throw new Error('Clubs could not be loaded.');

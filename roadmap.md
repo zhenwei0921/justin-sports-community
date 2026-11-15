@@ -87,3 +87,7 @@
 - [x] Post settings removed from Community; only on the active identity's own profile posts
 - [x] Avatar + clickable name in group chat, forum, members list, comments and Inbox
 - [ ] Example-post comments are still device-only (cloud posts are real)
+
+## Day 3 (Publish → profile sync)
+- [x] Clubs a member creates appear on their profile Clubs list immediately
+- [ ] Arena events and shop products created by a member appear on their profile (needs cloud storage for events/products)
