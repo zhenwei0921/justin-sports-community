@@ -27,7 +27,7 @@ import { listHostedEvents } from '@/lib/hosted-events.functions';
 import { listShopProducts } from '@/lib/shop-products.functions';
 import { productOffer } from '@/lib/shop-products';
 import { OfferCard } from '@/components/quick-checkout';
-import { ManageProduct } from '@/components/add-product';
+import { ManageProduct, ProductPhotos } from '@/components/add-product';
 
 export const Route = createFileRoute('/members/$id')({
   loader: ({ params }) => getPublicProfile({ data: { id: params.id } }),
@@ -116,7 +116,7 @@ function MemberProfile({ id }: { id: string }) {
       {view === 'event' && (events.length ? <div className="program-grid">{events.map(e => <article className="program-item" key={e.id}>{e.image && <img className="program-photo" src={e.image} alt={pt(e.title)} />}<h3>{pt(e.title)}</h3><p>{e.date} · {e.place}</p><Button variant="outline" onClick={() => setOffer(eventOffer(e))}>{pt('View details')}</Button></article>)}</div> : <p className="text-muted-foreground">{t('No events yet.')}</p>)}
       {view === 'clubs' && (myClubs.length ? <div className="program-grid">{myClubs.map(entityCard)}</div> : <p>{t('No clubs yet.')}</p>)}
       {view === 'academies' && (officialAcademies.length ? <div className="program-grid">{officialAcademies.map(entityCard)}</div> : <p>{t('No academies yet.')}</p>)}
-      {view === 'products' && (myProducts.length ? <div className="program-grid">{myProducts.map(p => <div key={p.id}><OfferCard offer={productOffer(p)} onSelect={setOffer} />{ownProfile && <ManageProduct product={p} />}</div>)}</div> : <p className="text-muted-foreground">{t('No products yet.')}</p>)}
+      {view === 'products' && (myProducts.length ? <div className="program-grid">{myProducts.map(p => <div key={p.id}><OfferCard offer={productOffer(p)} onSelect={setOffer} /><ProductPhotos product={p} />{ownProfile && <ManageProduct product={p} />}</div>)}</div> : <p className="text-muted-foreground">{t('No products yet.')}</p>)}
       {view === 'entertainment' && id === LIN_YU_MUSIC_MEMBER_ID && <MemberMusic />}
       {view === 'entertainment' && (entertainment.length ? <div className="plaza-matrix">{entertainment.map(p => <PostCard key={p.id} post={p} member={member} compact manage={ownProfile} />)}</div> : <p className="text-muted-foreground">{t('No entertainment yet.')}</p>)}
     </div>

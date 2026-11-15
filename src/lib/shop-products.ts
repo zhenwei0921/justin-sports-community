@@ -4,13 +4,15 @@ import type { Offer } from '@/lib/phase-two';
 /** Browser-safe rules for member-listed Store products. */
 export const PRODUCT_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 export const PRODUCT_PHOTO_MAX = 5 * 1024 * 1024;
+export const PRODUCT_PHOTO_LIMIT = 8;
 export const productSchema = z.object({
   title: z.string().trim().min(2, 'Name needs at least 2 characters.').max(80),
   price: z.coerce.number().min(0, 'Price cannot be negative.').max(100000),
   description: z.string().trim().max(1000).default(''),
-  photoPath: z.string().max(200).default(''),
+  photoPaths: z.array(z.string().max(200)).max(PRODUCT_PHOTO_LIMIT, 'Up to 8 photos per product.').default([]),
 });
-export type ShopProduct = { id: string; sellerKey: string; title: string; price: number; description: string; image: string; createdAt: string };
+export type ProductPhoto = { path: string; url: string };
+export type ShopProduct = { id: string; sellerKey: string; title: string; price: number; description: string; image: string; photos: ProductPhoto[]; createdAt: string };
 export const productOffer = (p: ShopProduct): Offer => ({ id: `product-${p.id}`, merchantId: '', title: p.title, description: p.description, price: p.price, image: p.image || undefined, kind: 'product' });
 export function validateProductPhoto(file: File) {
   if (!(PRODUCT_PHOTO_TYPES as readonly string[]).includes(file.type)) throw new Error('Use a JPG, PNG or WebP photo.');
