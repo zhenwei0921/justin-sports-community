@@ -877,6 +877,7 @@ export type Database = {
           id: string
           owner_id: string
           photo_path: string
+          photo_paths: string[]
           price: number
           seller_key: string
           title: string
@@ -887,6 +888,7 @@ export type Database = {
           id?: string
           owner_id?: string
           photo_path?: string
+          photo_paths?: string[]
           price: number
           seller_key: string
           title: string
@@ -897,6 +899,7 @@ export type Database = {
           id?: string
           owner_id?: string
           photo_path?: string
+          photo_paths?: string[]
           price?: number
           seller_key?: string
           title?: string
@@ -1003,6 +1006,10 @@ export type Database = {
       }
       valid_post_media_paths: {
         Args: { audio: string; owner: string; photos: string[]; video: string }
+        Returns: boolean
+      }
+      valid_product_photos: {
+        Args: { _owner: string; _paths: string[] }
         Returns: boolean
       }
     }
