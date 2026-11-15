@@ -1,3 +1,7 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useServerFn } from '@tanstack/react-start';
+import { useAccount } from '@/components/account-provider';
+import { listHostedEvents, publishHostedEvent } from '@/lib/hosted-events.functions';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import { clubs } from '@/lib/clubs';
@@ -50,14 +54,17 @@ export function checkoutTotal(price: number, quantity: number) { return Math.rou
 const EVENT_KEY = 'justin-arena-drafts';
 export function useArenaEvents() {
   const [drafts, setDrafts] = useState<ArenaEvent[]>([]);
+  const { actor } = useAccount();
+  const cache = useQueryClient();
+  const hosted = useQuery({ queryKey: ['hosted-events'], queryFn: () => listHostedEvents() });
+  const publish = useServerFn(publishHostedEvent);
   useEffect(() => { try { const raw: unknown = JSON.parse(localStorage.getItem(EVENT_KEY) ?? '[]'); if (Array.isArray(raw)) setDrafts(raw.filter(x => hostedEventSchema.safeParse(x).success)); } catch { /* empty device store */ } }, []);
-  function addDraft(input: z.input<typeof hostedEventSchema>) {
-    const valid = hostedEventSchema.parse(input);
-    const next: ArenaEvent[] = [{ ...valid, id: `draft-${crypto.randomUUID()}` }, ...drafts];
-    localStorage.setItem(EVENT_KEY, JSON.stringify(next));
-    setDrafts(next);
+  async function addDraft(input: z.input<typeof hostedEventSchema>) {
+    if (!actor) throw new Error('Sign in to host an event.');
+    await publish({ data: { identity: actor, event: hostedEventSchema.parse(input) } });
+    await cache.invalidateQueries({ queryKey: ['hosted-events'] });
   }
-  return { events: [...drafts, ...arenaEvents, ...programmeEvents], addDraft };
+  return { events: [...(hosted.data ?? []), ...drafts, ...arenaEvents, ...programmeEvents], addDraft };
 }
 export { regions };
 

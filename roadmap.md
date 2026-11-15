@@ -90,4 +90,5 @@
 
 ## Day 3 (Publish → profile sync)
 - [x] Clubs a member creates appear on their profile Clubs list immediately
-- [ ] Arena events and shop products created by a member appear on their profile (needs cloud storage for events/products)
+- [x] Arena events hosted by a member are published to the cloud and appear on that identity's profile Sessions/Event tab
+- [ ] Shop products created by a member appear on their profile
