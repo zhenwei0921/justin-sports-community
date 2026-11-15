@@ -38,3 +38,23 @@ export const createShopProduct = createServerFn({ method: 'POST' }).middleware([
     if (r.error) throw new Error('Your product could not be listed. Please try again.');
     return { id: r.data.id };
   });
+
+const editSchema = z.object({ id: z.string().uuid(), product: productSchema.omit({ photoPath: true }) });
+export const updateShopProduct = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => editSchema.parse(i))
+  .handler(async ({ data, context }) => {
+    const p = data.product;
+    const r = await context.supabase.from('shop_products').update({ title: p.title, price: p.price, description: p.description }).eq('id', data.id).eq('owner_id', context.userId).select('id');
+    if (r.error || !r.data?.length) throw new Error('This product could not be updated.');
+    return { ok: true };
+  });
+
+export const deleteShopProduct = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({ id: z.string().uuid() }).parse(i))
+  .handler(async ({ data, context }) => {
+    const r = await context.supabase.from('shop_products').delete().eq('id', data.id).eq('owner_id', context.userId).select('photo_path');
+    if (r.error || !r.data?.length) throw new Error('This product could not be removed.');
+    const path = r.data[0]?.photo_path;
+    if (path) await context.supabase.storage.from('member-media').remove([path]);
+    return { ok: true };
+  });
