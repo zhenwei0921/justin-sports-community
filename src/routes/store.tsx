@@ -8,7 +8,7 @@ import { findMerchant } from '@/lib/catalog';
 import { useCommunityText } from '@/lib/community';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { AddProduct } from '@/components/add-product';
+import { AddProduct, ProductPhotos } from '@/components/add-product';
 import { listShopProducts } from '@/lib/shop-products.functions';
 import { productOffer } from '@/lib/shop-products';
 
@@ -35,7 +35,7 @@ function StorePage() {
       <AddProduct />
       <p className="section-intro">{t('Training shirts, memberships and more from our clubs and academies. Sample prices — no real payments yet.')}</p>
     </div>
-    <div className="program-grid">{(listed.data ?? []).map(p => <div key={p.id}><OfferCard offer={productOffer(p)} onSelect={setOffer} /><Link to="/members/$id" params={{ id: p.sellerKey }} className="text-primary store-merchant">{t('View seller')}<ArrowUpRight size={14} /></Link></div>)}{products.map(o => {
+    <div className="program-grid">{(listed.data ?? []).map(p => <div key={p.id}><OfferCard offer={productOffer(p)} onSelect={setOffer} /><ProductPhotos product={p} /><Link to="/members/$id" params={{ id: p.sellerKey }} className="text-primary store-merchant">{t('View seller')}<ArrowUpRight size={14} /></Link></div>)}{products.map(o => {
       const merchant = findMerchant(o.merchantId);
       return <div key={o.id}>
         <OfferCard offer={o} onSelect={setOffer} />
