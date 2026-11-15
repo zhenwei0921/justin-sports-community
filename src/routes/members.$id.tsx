@@ -23,6 +23,7 @@ import { useSocial, useFollowCounts } from '@/lib/social';
 import { useCommunity, type Post } from '@/lib/members';
 import { ProfileStatList, type StatKind } from '@/components/profile-stat-list';
 import { getProfileClubs, type ProfileClub } from '@/lib/follow-list.functions';
+import { listHostedEvents } from '@/lib/hosted-events.functions';
 
 export const Route = createFileRoute('/members/$id')({
   loader: ({ params }) => getPublicProfile({ data: { id: params.id } }),
@@ -57,6 +58,8 @@ function MemberProfile({ id }: { id: string }) {
   const { user, identity, actor, requireAccount } = useAccount();
   const loadClubs = useServerFn(getProfileClubs);
   const joined = useQuery({ queryKey: ['profile-clubs', id], queryFn: () => loadClubs({ data: { key: id } }) });
+  const loadHosted = useServerFn(listHostedEvents);
+  const hosted = useQuery({ queryKey: ['hosted-events'], queryFn: () => loadHosted() });
   const example = findMember(id);
   const member = publicMember ? { ...publicMember, ...(example ? { clubs:example.clubs, handle:example.handle, sessions:example.sessions, followers:example.followers, following:example.following, avatar:publicMember.avatar || example.avatar } : {}) } : example;
   // Identities are separate users: only the identity currently in use owns this page.
@@ -76,7 +79,8 @@ function MemberProfile({ id }: { id: string }) {
   const joinedClubs = joined.data ?? [];
   const myClubs: ProfileClub[] = isBrand ? [...officialClubs, ...joinedClubs.filter(c => !officialClubs.some(o => o.id === c.id))] : joinedClubs;
   const taggedEvents = mine.flatMap(p => p.tags?.filter(tag => tag.kind === 'event').map(tag => tag.id) ?? []);
-  const events = isBrand ? officialEvents : arenaEvents.filter(e => taggedEvents.includes(e.id) || e.host === member.name);
+  const myHosted = (hosted.data ?? []).filter(e => e.hostKey === id);
+  const events = [...myHosted, ...(isBrand ? officialEvents : arenaEvents.filter(e => taggedEvents.includes(e.id) || e.host === member.name))];
   const entityCard = (c: ProfileClub) => <article className="program-item" key={c.id}>{c.image && <img className="program-photo" src={c.image} alt={c.name} loading="lazy" />}<h3>{c.name}</h3><p>{t(clubs.find(s => s.id === c.sport)?.name ?? c.sport)} · {t(c.region)}</p><Button variant="outline" asChild><Link to="/merchants/$id" params={{ id: c.id }}>{pt('View details')}</Link></Button></article>;
   const entertainment = mine.filter(p => p.video || p.audio || p.category === 'AI Ambassador');
   const tabs = [{ id: 'feed', label: 'Feed', Icon: Rows3 }, { id: 'event', label: 'Event', Icon: CalendarDays }, { id: 'clubs', label: 'Clubs', Icon: Users }, ...(isBrand ? [{ id: 'academies', label: 'Academies', Icon: GraduationCap }] as const : []), { id: 'entertainment', label: 'Entertainment', Icon: Film }] as const;

@@ -14,7 +14,7 @@ export function HostEvent({ onSave }: { onSave: ReturnType<typeof useArenaEvents
   const { requireAccount } = useAccount();
   const [open, setOpen] = useState(false);
   const t = usePhaseTwoText();
-  return <><Button variant="sport" onClick={() => { if (requireAccount()) setOpen(true); }}><CalendarPlus />{t('Host an event')}</Button><Dialog open={open} onOpenChange={setOpen}><DialogContent className="phase-dialog"><DialogTitle>{t('Host an event')}</DialogTitle><DialogDescription>{t('Saved on this device only. Shared publishing starts with member login in Phase 4.')}</DialogDescription>{open && <HostForm onSave={onSave} onClose={() => setOpen(false)} />}</DialogContent></Dialog></>;
+  return <><Button variant="sport" onClick={() => { if (requireAccount()) setOpen(true); }}><CalendarPlus />{t('Host an event')}</Button><Dialog open={open} onOpenChange={setOpen}><DialogContent className="phase-dialog"><DialogTitle>{t('Host an event')}</DialogTitle><DialogDescription>{t('Your event is published to the Arena and appears on your profile.')}</DialogDescription>{open && <HostForm onSave={onSave} onClose={() => setOpen(false)} />}</DialogContent></Dialog></>;
 }
 function HostForm({ onSave, onClose }: { onSave: ReturnType<typeof useArenaEvents>['addDraft']; onClose: () => void }) {
   const t = usePhaseTwoText();
@@ -39,7 +39,7 @@ function HostForm({ onSave, onClose }: { onSave: ReturnType<typeof useArenaEvent
     const data = Object.fromEntries(new FormData(e.currentTarget));
     const result = hostedEventSchema.safeParse({ ...data, image });
     if (!result.success) { setError('Please check the event details.'); return; }
-    try { onSave(result.data); onClose(); } catch { setError('Could not save. Your device storage may be full.'); }
+    onSave(result.data).then(onClose, () => setError('Could not publish your event. Please try again.'));
   }
   return <form className="phase-form" onSubmit={submit}>
     <label>{t('Event title')}<Input name="title" required maxLength={100} /></label>
