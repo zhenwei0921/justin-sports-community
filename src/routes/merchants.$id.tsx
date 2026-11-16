@@ -1,6 +1,7 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { useState } from 'react';
-import { MessageCircle, UserPlus, Check, MapPin } from 'lucide-react';
+import { MessageCircle, UserPlus, Check, MapPin, ShieldCheck } from 'lucide-react';
+import { isManagedPage } from '@/lib/managed-pages';
 import { findMerchant, sportName } from '@/lib/catalog';
 import { merchantOffers, eventOffer, useArenaEvents, usePhaseTwoText, type Offer } from '@/lib/phase-two';
 import { Button } from '@/components/ui/button';
@@ -50,7 +51,8 @@ function MerchantProfile({ id }: { id: string }) {
   const { events: allEvents } = useArenaEvents();
   const social = useSocial();
   const counts = useFollowCounts(id);
-  const { requireAccount } = useAccount();
+  const { requireAccount, identity } = useAccount();
+  const adminView = identity === 'justin-sports' && isManagedPage(id);
   const followed = social.followed.includes(id);
   const [followBusy, setFollowBusy] = useState(false);
   const [error, setError] = useState('');
@@ -64,7 +66,7 @@ function MerchantProfile({ id }: { id: string }) {
   const active = tabs.includes(tab) ? tab : tabs[0];
   async function toggleFollow() { if (!requireAccount() || followBusy) return; setFollowBusy(true); try { await social.change('follow', id, !followed); setError(''); } catch (e) { setError(e instanceof Error ? e.message : 'Please try again.'); } finally { setFollowBusy(false); } }
   return <section className="section site-container merchant-page">
-    <header className="profile-head merchant-head">{m.image && <img src={m.image} alt={m.name} width={112} height={112} className="merchant-avatar" />}<div><p className="section-label">{t(m.kind === 'club' ? 'Club' : 'Academy')} · {t(sportName(m.sport))}</p><h1 className="section-heading">{m.name}</h1><p className="merchant-followers"><strong>{(m.followers + (counts.data?.followers ?? 0)).toLocaleString()}</strong> {t('Followers')}</p><p className="profile-bio">{t(m.bio)}</p><div className="phase-actions"><Button variant={followed ? 'outline' : 'default'} aria-pressed={followed} disabled={followBusy} onClick={toggleFollow}>{followed ? <Check /> : <UserPlus />}{t(followed ? 'Following' : 'Follow')}</Button><Button asChild variant="outline"><Link to="/communities/$id" params={{ id }}><MessageCircle />{t('Our Community')}</Link></Button></div></div></header>
+    <header className="profile-head merchant-head">{m.image && <img src={m.image} alt={m.name} width={112} height={112} className="merchant-avatar" />}<div><p className="section-label">{t(m.kind === 'club' ? 'Club' : 'Academy')} · {t(sportName(m.sport))}</p><h1 className="section-heading">{m.name}</h1><p className="merchant-followers"><strong>{(m.followers + (counts.data?.followers ?? 0)).toLocaleString()}</strong> {t('Followers')}</p><p className="profile-bio">{t(m.bio)}</p><div className="phase-actions">{adminView ? <Button asChild variant="default"><Link to="/manage"><ShieldCheck />{t('Manage page', '管理此页')}</Link></Button> : <Button variant={followed ? 'outline' : 'default'} aria-pressed={followed} disabled={followBusy} onClick={toggleFollow}>{followed ? <Check /> : <UserPlus />}{t(followed ? 'Following' : 'Follow')}</Button>}<Button asChild variant="outline"><Link to="/communities/$id" params={{ id }}><MessageCircle />{t('Our Community')}</Link></Button></div></div></header>
     {error && <p role="alert">{error}</p>}
     <nav className="profile-tabs merchant-tabs" aria-label={t('Club')}>{tabs.map(x => <Button variant="ghost" key={x} className={active === x ? 'is-active' : ''} onClick={() => setTab(x)} aria-pressed={active === x}>{t(x)}</Button>)}</nav>
     {active === 'About' ? <div className="merchant-about"><h2 className="section-heading">{t('About')}</h2><p>{t(m.bio)}</p><h3><MapPin size={18} />{t('Our location')}</h3><p>{m.address}</p><p>{m.hours}</p>{m.image && <img className="about-photo" src={m.image} alt={m.name} />}</div> : <>
