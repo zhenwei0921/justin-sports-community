@@ -70,9 +70,8 @@ export const createPost = createServerFn({ method: 'POST' }).middleware([require
   if (data.video && !validatePostMediaPath(data.video, context.userId, 'video')) throw new Error('Invalid video.');
   if (data.audio && !validatePostMediaPath(data.audio, context.userId, 'audio')) throw new Error('Invalid music.');
   if (data.identity) {
-    const admin = await context.supabase.rpc('has_role', { _user_id: context.userId, _role: 'admin' });
-    const identity = await context.supabase.from('managed_identities').select('id').eq('owner_id', context.userId).eq('id', data.identity).maybeSingle();
-    if (admin.error || !admin.data || identity.error || !identity.data) throw new Error('You cannot publish as this identity.');
+    const allowed = await context.supabase.rpc('can_use_chat_identity', { identity_key: data.identity });
+    if (allowed.error || !allowed.data) throw new Error('You cannot publish as this identity.');
   }
   const media = [...data.photos, data.video, data.audio].filter(Boolean);
   if (media.length) {

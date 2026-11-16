@@ -1,3 +1,4 @@
+import { usePublishAuthor } from '@/lib/publish-as';
 import { seedPosts } from '@/lib/seed-posts';
 export { seedPosts } from '@/lib/seed-posts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -37,6 +38,8 @@ export function useCommunity() {
   const publicProfile=useServerFn(getPublicProfile);
   const managed=useQuery({queryKey:['public-managed-profiles'],queryFn:()=>Promise.all(['justin-sports','lin-yu'].map(id=>publicProfile({data:{id}}))),staleTime:60000});
   const { user, account, identity } = useAccount();
+  const author = usePublishAuthor();
+  const postIdentity = author && author !== user?.id ? author : undefined;
   const client = useQueryClient();
   const loadPosts = useServerFn(listCloudPosts);
   const publish = useServerFn(createPost);
@@ -66,7 +69,7 @@ export function useCommunity() {
       for (const source of post.photos ?? []) photos.push(await upload(source, 'photo'));
       const video = post.video ? await upload(post.video, 'video') : '';
       const audio = post.audio ? await upload(post.audio, 'audio') : '';
-      const result = await publish({ data: { text: post.text, sport: post.sport, category: post.category === 'All' ? 'Lifestyle' : post.category ?? 'Lifestyle', region: post.region ?? '', photos, video, audio, audioName: post.audioName ?? '', tags: post.tags ?? [], ...(identity === 'justin-sports' || identity === 'lin-yu' ? { identity } : {}) } });
+      const result = await publish({ data: { text: post.text, sport: post.sport, category: post.category === 'All' ? 'Lifestyle' : post.category ?? 'Lifestyle', region: post.region ?? '', photos, video, audio, audioName: post.audioName ?? '', tags: post.tags ?? [], ...(postIdentity ? { identity: postIdentity } : {}) } });
       published = true;
       await client.invalidateQueries({ queryKey: ['cloud-posts'] });
       return result;

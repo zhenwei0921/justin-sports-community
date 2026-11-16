@@ -1,3 +1,4 @@
+import { PublishAsSelect } from '@/lib/publish-as';
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { ImagePlus, Film, Music2, X, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -68,7 +69,7 @@ export function CommunityComposer() {
     <Dialog open={open} onOpenChange={setOpen}><DialogContent className="phase-dialog community-composer">
       <DialogTitle>{t('Create post')}</DialogTitle>
       <DialogDescription>{identity === 'lin-yu' || identity === 'justin-sports' ? account?.identities.find(i => i.id === identity)?.name : account?.profile.name}</DialogDescription>
-      <form className="phase-form" onSubmit={submit}>
+      <form className="phase-form" onSubmit={submit}><PublishAsSelect />
         <label>{t('Caption')}<Textarea value={text} onChange={e => setText(e.target.value)} maxLength={1500} rows={4} placeholder={t('Share a moment…')} /></label>
         <div className="phase-form-row"><label>{t('Sport')}<select value={sport} onChange={e => setSport(e.target.value as ClubId)}>{clubs.map(c => <option key={c.id} value={c.id}>{t(c.name)}</option>)}</select></label><label>{t('Category')}<select value={category} onChange={e => setCategory(e.target.value as CommunityCategory)}>{communityCategories.filter(c => c !== 'All').map(c => <option key={c}>{t(c)}</option>)}</select></label></div>
         <label>{t('City')}<select value={city} onChange={e => setCity(e.target.value as Region)}>{regions.map(r => <option key={r} value={r}>{t(r)}</option>)}</select></label>

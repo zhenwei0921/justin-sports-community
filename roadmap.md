@@ -94,3 +94,5 @@
 - [x] Members list Store products (name, price, photo, details); they appear in the Store and on that identity's profile Products tab
 - [x] Day 4 step 1: /manage Managed Pages list (existing members except Zhen Wei/Lin Yu/JustIn Sports, all catalogue clubs/academies); JustIn Sports sees "Manage page" instead of Follow on managed pages.
 - [ ] Day 4 next: per-page editing/publish-remove for managed pages; Publish As selector; managed-page messages/notifications routed to JustIn Sports with page labels.
+- [x] Day 4 step 2: "Publish as" picker (JustIn Sports only) on posts, Arena events and Store products; server authorises managed pages via can_use_chat_identity.
+- [ ] Day 4 remaining: edit managed page profiles; messages/notifications for managed pages routed to JustIn Sports Inbox with page labels; future JustIn-created clubs auto-listed.

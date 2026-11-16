@@ -955,6 +955,7 @@ export type Database = {
         Args: { object_name: string }
         Returns: boolean
       }
+      is_justin_managed_page: { Args: { page_key: string }; Returns: boolean }
       is_published_post_media: {
         Args: { object_name: string }
         Returns: boolean

@@ -1,3 +1,4 @@
+import { usePublishAuthor } from '@/lib/publish-as';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { useAccount } from '@/components/account-provider';
@@ -54,7 +55,7 @@ export function checkoutTotal(price: number, quantity: number) { return Math.rou
 const EVENT_KEY = 'justin-arena-drafts';
 export function useArenaEvents() {
   const [drafts, setDrafts] = useState<ArenaEvent[]>([]);
-  const { actor } = useAccount();
+  const actor = usePublishAuthor();
   const cache = useQueryClient();
   const hosted = useQuery({ queryKey: ['hosted-events'], queryFn: () => listHostedEvents() });
   const publish = useServerFn(publishHostedEvent);
