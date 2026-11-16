@@ -7,6 +7,13 @@ import { inboxKeys, ownInboxKey, pageLabel } from '@/lib/managed-pages';
 import { canReadChat, inboxIdentitySchema, openChatSchema, threadSchema, sendMessageSchema, readMessagesSchema, notificationSchema } from '@/lib/inbox';
 
 type Client = SupabaseClient<Database>;
+const keyList = (identity: string) => `(${inboxKeys(identity).join(',')})`;
+async function threadSide(client: Client, identity: string, threadId: string) {
+  const thread = await client.from('direct_threads').select('first_key,second_key').eq('id',threadId).maybeSingle();
+  const own = thread.data && canReadChat(identity,thread.data.first_key,thread.data.second_key) ? identity : thread.data ? ownInboxKey(identity,thread.data.first_key,thread.data.second_key) : null;
+  if (thread.error || !own) throw new Error('This conversation is private.');
+  return own;
+}
 async function authorize(client: Client, identity: string) {
   const result = await client.rpc('can_use_chat_identity', { identity_key: identity });
   if (result.error || !result.data) throw new Error('This identity is unavailable.');
