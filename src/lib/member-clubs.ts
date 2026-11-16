@@ -19,4 +19,4 @@ export const createClubSchema = z.object({
   hours: z.string().trim().max(120).default(''),
 });
 export type CreateClubInput = z.input<typeof createClubSchema>;
-export type MemberClub = { id: string; name: string; kind: 'club' | 'academy'; sport: string; region: string; bio: string; address: string; hours: string; ownerId: string ownerKey?: string | undefined; };
+export type MemberClub = { id: string; name: string; kind: 'club' | 'academy'; sport: string; region: string; bio: string; address: string; hours: string; ownerId: string; ownerKey?: string | undefined };

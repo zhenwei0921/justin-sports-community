@@ -100,3 +100,5 @@
 - [ ] Day 4 remaining: edit managed page profiles; future JustIn-created clubs auto-listed.
 - [x] Day 4 step 4: JustIn Sports "Edit page" for managed member/club/academy pages (name, headline, bio); edits are public and shown everywhere the page appears; only the JustIn Sports admin can save.
 - [ ] Day 4 remaining: future JustIn-created clubs auto-listed in Managed Pages; managed page photo/avatar editing.
+- [x] Day 4 step 5: clubs record the creating identity; clubs/academies created as JustIn Sports join Managed Pages automatically and show on the creating identity's profile only.
+- [ ] Remaining: managed page photo/avatar editing.
