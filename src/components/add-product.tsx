@@ -1,3 +1,4 @@
+import { PublishAsSelect, usePublishAuthor } from '@/lib/publish-as';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
@@ -36,6 +37,7 @@ export function ProductPhotos({ product }: { product: ShopProduct }) {
 export function AddProduct() {
   const t = useCommunityText();
   const { user, actor, requireAccount } = useAccount();
+  const author = usePublishAuthor();
   const cache = useQueryClient();
   const save = useServerFn(createShopProduct);
   const [open, setOpen] = useState(false);
@@ -52,7 +54,7 @@ export function AddProduct() {
     try {
       if (files.length > PRODUCT_PHOTO_LIMIT) throw new Error('Up to 8 photos per product.');
       paths = await uploadPhotos(user.id, files);
-      await save({ data: { identity: actor, product: { ...parsed.data, photoPaths: paths } } });
+      await save({ data: { identity: author ?? actor, product: { ...parsed.data, photoPaths: paths } } });
       await cache.invalidateQueries({ queryKey: ['shop-products'] });
       setOpen(false); setFiles([]);
     } catch (e) {
@@ -65,7 +67,7 @@ export function AddProduct() {
     <Dialog open={open} onOpenChange={setOpen}><DialogContent className="phase-dialog">
       <DialogTitle>{t('List a product')}</DialogTitle>
       <DialogDescription>{t('Your product appears in the Store and on your profile Products tab.')}</DialogDescription>
-      <form className="grid gap-3" onSubmit={e => { e.preventDefault(); void submit(e.currentTarget); }}>
+      <form className="grid gap-3" onSubmit={e => { e.preventDefault(); void submit(e.currentTarget); }}><PublishAsSelect />
         <label className="grid gap-1">{t('Product name')}<Input name="title" required maxLength={80} /></label>
         <label className="grid gap-1">{t('Price (RM)')}<Input name="price" type="number" min={0} step="0.01" required /></label>
         <label className="grid gap-1">{t('Photos (up to 8)')}<Input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={e => setFiles(Array.from(e.target.files ?? []))} /></label>

@@ -169,6 +169,13 @@
       "when": 1794743533549,
       "tag": "0023_shop_products_multi_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1794816741482,
+      "tag": "0024_justin_managed_pages_publish_as",
+      "breakpoints": true
     }
   ]
 }

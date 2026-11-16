@@ -1,3 +1,4 @@
+import { PublishAsSelect } from '@/lib/publish-as';
 import { useState, type FormEvent } from 'react';
 import { CalendarPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -41,7 +42,7 @@ function HostForm({ onSave, onClose }: { onSave: ReturnType<typeof useArenaEvent
     if (!result.success) { setError('Please check the event details.'); return; }
     onSave(result.data).then(onClose, () => setError('Could not publish your event. Please try again.'));
   }
-  return <form className="phase-form" onSubmit={submit}>
+  return <form className="phase-form" onSubmit={submit}><PublishAsSelect />
     <label>{t('Event title')}<Input name="title" required maxLength={100} /></label>
     <label>{t('Host name')}<Input name="host" required maxLength={80} defaultValue={me?.name ?? ''} /></label>
     <div className="phase-form-row"><label>{t('Activity')}<select name="kind" aria-label={t('Activity')}><option value="activity">{t('Activity')}</option><option value="tournament">{t('Tournament')}</option></select></label><label>{t('Sport')}<select name="sport" aria-label={t('Sport')}>{sports.map(s => <option key={s.id} value={s.id}>{t(s.name)}</option>)}</select></label></div>
