@@ -1,3 +1,5 @@
+import { usePageOverrides, EditManagedPageButton } from '@/components/managed-page-editor';
+import { withPageOverride } from '@/lib/managed-pages';
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { useState } from 'react';
 import { MessageCircle, UserPlus, Check, MapPin } from 'lucide-react';
@@ -59,7 +61,8 @@ function MerchantProfile({ id }: { id: string }) {
   const [error, setError] = useState('');
   const [tab, setTab] = useState('Programmes');
   const [offer, setOffer] = useState<Offer | null>(null);
-  const m = findMerchant(id);
+  const overrides = usePageOverrides();
+  const m = withPageOverride(findMerchant(id), overrides.get(id));
   if (!m) return null;
   const offers = merchantOffers.filter(x => x.merchantId === id);
   const events = allEvents.filter(e => e.merchantId === id && (e.kind === 'activity' || e.kind === 'tournament'));
@@ -67,7 +70,7 @@ function MerchantProfile({ id }: { id: string }) {
   const active = tabs.includes(tab) ? tab : tabs[0];
   async function toggleFollow() { if (!requireAccount() || followBusy) return; setFollowBusy(true); try { await social.change('follow', id, !followed); setError(''); } catch (e) { setError(e instanceof Error ? e.message : 'Please try again.'); } finally { setFollowBusy(false); } }
   return <section className="section site-container merchant-page">
-    <header className="profile-head merchant-head">{m.image && <img src={m.image} alt={m.name} width={112} height={112} className="merchant-avatar" />}<div><p className="section-label">{t(m.kind === 'club' ? 'Club' : 'Academy')} · {t(sportName(m.sport))}</p><h1 className="section-heading">{m.name}</h1><p className="merchant-followers"><strong>{(m.followers + (counts.data?.followers ?? 0)).toLocaleString()}</strong> {t('Followers')}</p><p className="profile-bio">{t(m.bio)}</p><div className="phase-actions">{adminView ? <ManagePageButton variant="default" /> : <Button variant={followed ? 'outline' : 'default'} aria-pressed={followed} disabled={followBusy} onClick={toggleFollow}>{followed ? <Check /> : <UserPlus />}{t(followed ? 'Following' : 'Follow')}</Button>}<Button asChild variant="outline"><Link to="/communities/$id" params={{ id }}><MessageCircle />{t('Our Community')}</Link></Button></div></div></header>
+    <header className="profile-head merchant-head">{m.image && <img src={m.image} alt={m.name} width={112} height={112} className="merchant-avatar" />}<div><p className="section-label">{t(m.kind === 'club' ? 'Club' : 'Academy')} · {t(sportName(m.sport))}</p><h1 className="section-heading">{m.name}</h1><p className="merchant-followers"><strong>{(m.followers + (counts.data?.followers ?? 0)).toLocaleString()}</strong> {t('Followers')}</p><p className="profile-bio">{t(m.bio)}</p><div className="phase-actions">{adminView ? <><ManagePageButton variant="default" /><EditManagedPageButton id={id} showHeadline={false} current={{ name: m.name, headline: '', bio: m.bio }} /></> : <Button variant={followed ? 'outline' : 'default'} aria-pressed={followed} disabled={followBusy} onClick={toggleFollow}>{followed ? <Check /> : <UserPlus />}{t(followed ? 'Following' : 'Follow')}</Button>}<Button asChild variant="outline"><Link to="/communities/$id" params={{ id }}><MessageCircle />{t('Our Community')}</Link></Button></div></div></header>
     {error && <p role="alert">{error}</p>}
     <nav className="profile-tabs merchant-tabs" aria-label={t('Club')}>{tabs.map(x => <Button variant="ghost" key={x} className={active === x ? 'is-active' : ''} onClick={() => setTab(x)} aria-pressed={active === x}>{t(x)}</Button>)}</nav>
     {active === 'About' ? <div className="merchant-about"><h2 className="section-heading">{t('About')}</h2><p>{t(m.bio)}</p><h3><MapPin size={18} />{t('Our location')}</h3><p>{m.address}</p><p>{m.hours}</p>{m.image && <img className="about-photo" src={m.image} alt={m.name} />}</div> : <>

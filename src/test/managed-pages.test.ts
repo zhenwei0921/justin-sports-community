@@ -24,3 +24,17 @@ describe('managed page Inbox routing', () => {
     expect(ownInboxKey('justin-sports', 'lin-yu', 'user-1')).toBeNull();
   });
 });
+
+describe('managed page profile edits', () => {
+  it('limits names to 80 and bios to 1000 characters', async () => {
+    const { pageProfileSchema } = await import('@/lib/managed-pages');
+    expect(pageProfileSchema.safeParse({ name: 'a'.repeat(80), headline: '', bio: 'b'.repeat(1000) }).success).toBe(true);
+    expect(pageProfileSchema.safeParse({ name: 'a'.repeat(81), headline: '', bio: '' }).success).toBe(false);
+    expect(pageProfileSchema.safeParse({ name: '', headline: '', bio: 'b'.repeat(1001) }).success).toBe(false);
+  });
+  it('keeps original text for empty fields', async () => {
+    const { withPageOverride } = await import('@/lib/managed-pages');
+    const page = { name: 'Emma Wong', bio: 'Old bio', badge: 'Black Belt' };
+    expect(withPageOverride(page, { name: '', headline: 'Coach', bio: 'New bio' })).toEqual({ name: 'Emma Wong', bio: 'New bio', badge: 'Coach' });
+  });
+});

@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { merchants } from './catalog';
 import { members } from './members';
 
@@ -24,3 +25,15 @@ export function ownInboxKey(identity: string, first: string, second: string) {
   return isManagedPage(first) ? first : isManagedPage(second) ? second : null;
 }
 export const pageLabel = (identity: string, key: string) => key === identity ? '' : `[${managedPages().find(p => p.id === key)?.name ?? key}] `;
+
+export const pageProfileSchema = z.object({
+  name: z.string().trim().max(80),
+  headline: z.string().trim().max(80),
+  bio: z.string().trim().max(1000),
+});
+export type PageProfile = z.infer<typeof pageProfileSchema>;
+/** Applies JustIn Sports edits to a managed page; empty fields keep the original text. */
+export function withPageOverride<T extends { name: string; bio: string } | undefined | null>(page: T, edit?: PageProfile): T {
+  if (!page || !edit) return page;
+  return { ...page, name: edit.name || page.name, bio: edit.bio || page.bio, ...('badge' in page && edit.headline ? { badge: edit.headline } : {}) } as T;
+}
