@@ -23,7 +23,7 @@ function publicClient() {
 
 /** Cloud-published Arena events; invalid stored rows are skipped rather than shown. */
 export const listHostedEvents = createServerFn({ method: 'GET' }).handler(async (): Promise<HostedEvent[]> => {
-  const r = await publicClient().from('hosted_events').select('id,host_key,details').order('created_at', { ascending: false }).limit(200);
+  const r = await publicClient().from('hosted_events').select('id,host_key,details').eq('published', true).order('created_at', { ascending: false }).limit(200);
   if (r.error) throw new Error('Events could not be loaded.');
   return (r.data ?? []).flatMap(row => {
     const v = hostedEventSchema.safeParse(row.details);
@@ -37,4 +37,22 @@ export const publishHostedEvent = createServerFn({ method: 'POST' }).middleware(
     const r = await context.supabase.from('hosted_events').insert({ owner_id: context.userId, host_key: data.identity, details: data.event }).select('id').single();
     if (r.error) throw new Error('Your event could not be published. Please try again.');
     return { id: `hosted-${r.data.id}` };
+  });
+
+/** Every event the signed-in account hosted, including unpublished ones, for its management views. */
+export const listMyHostedEvents = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const r = await context.supabase.from('hosted_events').select('id,host_key,details,published').eq('owner_id', context.userId).order('created_at', { ascending: false });
+  if (r.error) throw new Error('Events could not be loaded.');
+  return (r.data ?? []).flatMap(row => { const v = hostedEventSchema.safeParse(row.details); return v.success ? [{ ...v.data, id: `hosted-${row.id}`, hostKey: row.host_key, published: row.published }] : []; });
+});
+
+export const manageHostedEvent = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({ id: z.string().regex(/^hosted-[0-9a-f-]{36}$/), action: z.enum(['publish', 'unpublish', 'remove']) }).parse(i))
+  .handler(async ({ data, context }) => {
+    const rowId = data.id.slice('hosted-'.length);
+    const r = data.action === 'remove'
+      ? await context.supabase.from('hosted_events').delete().eq('id', rowId).eq('owner_id', context.userId).select('id').single()
+      : await context.supabase.from('hosted_events').update({ published: data.action === 'publish' }).eq('id', rowId).eq('owner_id', context.userId).select('id').single();
+    if (r.error) throw new Error('You cannot change this event.');
+    return { success: true };
   });

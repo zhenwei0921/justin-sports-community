@@ -1,3 +1,4 @@
+import { useHiddenCatalog } from '@/hooks/use-catalog-states';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { MapPin, Search, ArrowUpRight } from 'lucide-react';
 import { useState } from 'react';
@@ -41,7 +42,8 @@ function Arena() {
   const { lang } = useLang();
   const tab = Route.useSearch().tab ?? 'club';
   const list = tab === 'club' || tab === 'academy' ? null : filterArena(events.filter(e => e.kind === tab), sport, region, query);
-  const merchantList = filterArena(merchants.filter(m => m.kind === tab), sport, region, query);
+  const hidden = useHiddenCatalog();
+  const merchantList = filterArena(merchants.filter(m => m.kind === tab && !hidden.has(m.id)), sport, region, query);
   const communityList = filterArena(memberClubs.filter(m => m.kind === tab), sport, region, query);
   return <section className="section site-container">
     <div className="section-head"><h1 className="section-heading">{t('THE')} <em>{t('ARENA.')}</em></h1><div className="phase-actions flex-wrap"><HostEvent onSave={addDraft} /><CreateClub /></div></div>

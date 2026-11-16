@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { merchants } from './catalog';
+import { arenaEvents, merchants } from './catalog';
 import { members } from './members';
 
 /** Identities with their own separate management; never listed as JustIn Sports managed pages. */
@@ -40,3 +40,11 @@ export function withPageOverride<T extends { name: string; bio: string } | undef
 
 /** Clubs and academies created while using the JustIn Sports identity join its managed pages automatically. */
 export const isJustinCreatedClub = (club: { ownerKey?: string | undefined }) => club.ownerKey === 'justin-sports';
+
+export type CatalogVisibility = 'unpublished' | 'removed';
+export const catalogStateSchema = z.object({ itemKey: z.string().trim().min(1).max(100), kind: z.enum(['club', 'event']), state: z.enum(['published', 'unpublished', 'removed']) });
+/** Catalogue clubs/academies, JustIn-created clubs and catalogue events JustIn Sports may publish, unpublish or remove. */
+export function isManagedCatalogItem(kind: 'club' | 'event', id: string) {
+  if (SEPARATE_IDENTITIES.includes(id)) return false;
+  return kind === 'event' ? arenaEvents.some(e => e.id === id) : merchants.some(m => m.id === id) || /^club-[a-z0-9-]{2,74}$/.test(id);
+}

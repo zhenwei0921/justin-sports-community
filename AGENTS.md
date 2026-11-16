@@ -43,3 +43,5 @@
 - Dedicated community leaves share ClubChat and link back to merchant profiles; Inbox and merchant community actions point to them so conversations have stable standalone URLs.
 - Forum photos use owner-and-club-scoped private storage paths validated in the server and database; sign referenced images only through authenticated forum reads to preserve membership privacy.
 - Derive JustIn Sports Clubs/Academies tabs and /manage from catalogue official entities; /manage needs the justin-sports identity and reuses authorized post management.
+
+- Catalogue clubs/academies/events stay immutable; JustIn Sports publish/unpublish/remove is stored as admin-written visibility records applied to public lists, and hosted Arena events use a published flag with owner-only updates; this keeps seed content intact while hiding managed items site-wide.
