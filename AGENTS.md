@@ -44,4 +44,4 @@
 - Forum photos use owner-and-club-scoped private storage paths validated in the server and database; sign referenced images only through authenticated forum reads to preserve membership privacy.
 - Derive JustIn Sports Clubs/Academies tabs and /manage from catalogue official entities; /manage needs the justin-sports identity and reuses authorized post management.
 
-- Catalogue clubs/academies/events stay immutable; JustIn Sports publish/unpublish/remove is stored as admin-written visibility records applied to public lists, and hosted Arena events use a published flag with owner-only updates; this keeps seed content intact while hiding managed items site-wide.
+- Hide managed catalogue items via admin visibility records and hosted events via an owner-set published flag; seed data stays immutable.
