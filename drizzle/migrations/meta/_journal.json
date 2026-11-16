@@ -176,6 +176,13 @@
       "when": 1794816741482,
       "tag": "0024_justin_managed_pages_publish_as",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1794817247007,
+      "tag": "0025_managed_pages_inbox_routing",
+      "breakpoints": true
     }
   ]
 }
