@@ -38,3 +38,12 @@ describe('managed page profile edits', () => {
     expect(withPageOverride(page, { name: '', headline: 'Coach', bio: 'New bio' })).toEqual({ name: 'Emma Wong', bio: 'New bio', badge: 'Coach' });
   });
 });
+
+describe('JustIn-created clubs', () => {
+  it('joins managed pages only when created as JustIn Sports', async () => {
+    const { isJustinCreatedClub } = await import('@/lib/managed-pages');
+    expect(isJustinCreatedClub({ ownerKey: 'justin-sports' })).toBe(true);
+    expect(isJustinCreatedClub({ ownerKey: '6f1c-user-uuid' })).toBe(false);
+    expect(isJustinCreatedClub({ ownerKey: 'lin-yu' })).toBe(false);
+  });
+});

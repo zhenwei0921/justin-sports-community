@@ -14,7 +14,7 @@ import { createClubSchema } from '@/lib/member-clubs';
 import { createMemberClub } from '@/lib/member-clubs.functions';
 
 export function CreateClub() {
-  const { requireAccount } = useAccount();
+  const { requireAccount, actor } = useAccount();
   const { lang } = useLang();
   const t = (en: string, zh: string) => lang === 'zh' ? zh : en;
   const [open, setOpen] = useState(false);
@@ -30,7 +30,7 @@ export function CreateClub() {
     if (!result.success) { setError(t('Please check the club details.', '请检查社团资料。')); return; }
     setBusy(true); setError('');
     try {
-      const club = await save({ data: result.data });
+      const club = await save({ data: { ...result.data, ...(actor ? { identity: actor } : {}) } });
       await Promise.all([cache.invalidateQueries({ queryKey: ['member-clubs'] }), cache.invalidateQueries({ queryKey: ['my-clubs'] }), cache.invalidateQueries({ queryKey: ['profile-clubs'] })]);
       setOpen(false);
       await navigate({ to: '/merchants/$id', params: { id: club.id } });

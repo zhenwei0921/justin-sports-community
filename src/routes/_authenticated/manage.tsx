@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { ArrowLeft, ArrowUpRight, CalendarDays, GraduationCap, LayoutList, MessageCircle, Rows3, ShieldCheck, Users } from 'lucide-react';
-import { managedPages } from '@/lib/managed-pages';
+import { managedPages, isJustinCreatedClub, type ManagedPage } from '@/lib/managed-pages';
+import { listMemberClubs } from '@/lib/member-clubs.functions';
 import { useAccount } from '@/components/account-provider';
 import { Button } from '@/components/ui/button';
 import { PostCard } from '@/components/community-post';
@@ -40,6 +41,8 @@ function ManageConsole() {
   const [offer, setOffer] = useState<Offer | null>(null);
   const { posts, findMember } = useCommunity();
   const loadArchive = useServerFn(listArchivedPosts);
+  const loadClubs = useServerFn(listMemberClubs);
+  const createdClubs = useQuery({ queryKey: ['member-clubs', 'manage'], queryFn: () => loadClubs(), enabled: allowed });
   const archive = useQuery({ queryKey: ['archived-posts', 'manage', 'justin-sports'], queryFn: () => loadArchive({ data: { profileKey: 'justin-sports' } }), enabled: allowed && section === 'content' });
 
   if (loading) return <section className="section site-container"><p role="status">{txt('Loading…', '加载中…')}</p></section>;
@@ -54,8 +57,9 @@ function ManageConsole() {
   const ownsPost = (p: Post) => p.memberId === 'justin-sports' || isOfficialMerchant(p.memberId);
   const brandPosts = posts.filter(ownsPost);
   const archived = (archive.data ?? []) as Post[];
+  const pages: ManagedPage[] = [...managedPages(), ...(createdClubs.data ?? []).filter(isJustinCreatedClub).map(c => ({ id: c.id, name: c.name, kind: c.kind, detail: c.region }))];
   const sections = [
-    { id: 'pages', label: txt('Managed Pages', '旗下主页'), Icon: LayoutList, count: managedPages().length },
+    { id: 'pages', label: txt('Managed Pages', '旗下主页'), Icon: LayoutList, count: pages.length },
     { id: 'entities', label: txt('Clubs & Academies', '俱乐部与学院'), Icon: Users, count: officialClubs.length + officialAcademies.length },
     { id: 'events', label: txt('Arena Events', '运动广场活动'), Icon: CalendarDays, count: officialEvents.length },
     { id: 'content', label: txt('Content', '内容'), Icon: Rows3, count: brandPosts.length },
@@ -81,7 +85,7 @@ function ManageConsole() {
       {sections.map(({ id, label, Icon, count }) => <Button key={id} variant="ghost" role="tab" aria-selected={section === id} className={section === id ? 'is-active' : ''} onClick={() => setSection(id)}><Icon size={18} />{label} <span className="text-muted-foreground">({count})</span></Button>)}
     </div>
     <div className="profile-tab-content">
-      {section === 'pages' && <ul className="divide-y divide-border border-y border-border">{managedPages().map(p => <li key={p.id} className="flex flex-wrap items-center gap-3 py-3">
+      {section === 'pages' && <ul className="divide-y divide-border border-y border-border">{pages.map(p => <li key={p.id} className="flex flex-wrap items-center gap-3 py-3">
         {p.image ? <img src={p.image} alt="" width={48} height={48} loading="lazy" className="size-12 rounded-full object-cover" /> : <span className="size-12 rounded-full bg-muted" />}
         <div className="min-w-0 flex-1"><p className="font-semibold">{p.name}</p><p className="text-sm text-muted-foreground">{p.kind === 'member' ? txt('Member', '会员') : p.kind === 'club' ? txt('Club', '俱乐部') : txt('Academy', '学院')} · {p.detail}</p></div>
         <Button variant="outline" size="sm" asChild>{p.kind === 'member' ? <Link to="/members/$id" params={{ id: p.id }}><ArrowUpRight size={16} />{txt('Open page', '打开主页')}</Link> : <Link to="/merchants/$id" params={{ id: p.id }}><ArrowUpRight size={16} />{txt('Open page', '打开主页')}</Link>}</Button>

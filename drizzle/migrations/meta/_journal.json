@@ -190,6 +190,13 @@
       "when": 1794817482141,
       "tag": "0026_managed_page_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1794817720433,
+      "tag": "0027_member_clubs_owner_identity",
+      "breakpoints": true
     }
   ]
 }

@@ -9,6 +9,7 @@ export function memberClubId(name: string, suffix: string) {
   return `${MEMBER_CLUB_PREFIX}${slug}-${suffix.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8)}`;
 }
 export const createClubSchema = z.object({
+  identity: z.string().trim().min(1).max(100).optional(),
   name: z.string().trim().min(2).max(80),
   kind: z.enum(['club', 'academy']),
   sport: z.string().refine(s => sports.some(x => x.id === s), 'Choose a sport.'),
@@ -18,4 +19,4 @@ export const createClubSchema = z.object({
   hours: z.string().trim().max(120).default(''),
 });
 export type CreateClubInput = z.input<typeof createClubSchema>;
-export type MemberClub = { id: string; name: string; kind: 'club' | 'academy'; sport: string; region: string; bio: string; address: string; hours: string; ownerId: string };
+export type MemberClub = { id: string; name: string; kind: 'club' | 'academy'; sport: string; region: string; bio: string; address: string; hours: string; ownerId: string; ownerKey?: string | undefined };

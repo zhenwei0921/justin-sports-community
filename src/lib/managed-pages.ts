@@ -37,3 +37,6 @@ export function withPageOverride<T extends { name: string; bio: string } | undef
   if (!page || !edit) return page;
   return { ...page, name: edit.name || page.name, bio: edit.bio || page.bio, ...('badge' in page && edit.headline ? { badge: edit.headline } : {}) } as T;
 }
+
+/** Clubs and academies created while using the JustIn Sports identity join its managed pages automatically. */
+export const isJustinCreatedClub = (club: { ownerKey?: string | undefined }) => club.ownerKey === 'justin-sports';
