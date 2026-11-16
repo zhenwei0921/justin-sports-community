@@ -71,8 +71,8 @@ function MemberProfile({ id }: { id: string }) {
   const loadHosted = useServerFn(listHostedEvents);
   const catalogStates = useCatalogStates();
   const loadMine = useServerFn(listMyHostedEvents);
-  const mine = useQuery({ queryKey: ['hosted-events', 'mine'], queryFn: () => loadMine(), enabled: !!user });
-  const manageable = (mine.data ?? []).filter(e => e.hostKey === id);
+  const ownedEvents = useQuery({ queryKey: ['hosted-events', 'mine'], queryFn: () => loadMine(), enabled: !!user });
+  const manageable = (ownedEvents.data ?? []).filter(e => e.hostKey === id);
   const loadProducts = useServerFn(listShopProducts);
   const listed = useQuery({ queryKey: ['shop-products'], queryFn: () => loadProducts() });
   const myProducts = (listed.data ?? []).filter(p => p.sellerKey === id);
