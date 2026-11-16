@@ -30,7 +30,7 @@ export const loadClubChat = createServerFn({ method: 'POST' }).middleware([requi
   if (mine.error || settings.error) throw new Error('Club could not be loaded.');
   const joinMode = (settings.data?.join_mode ?? 'open') as 'open' | 'approval';
   const membersPublic = settings.data?.members_public ?? true;
-  const status = (mine.data?.status ?? null) as 'approved' | 'pending' | null;
+  const status = (mine.data?.status ?? (manager ? 'approved' : null)) as 'approved' | 'pending' | null;
   const base = { status, manager, joinMode, membersPublic, members: 0, messages: [] as Msg[], people: [] as Person[] };
   if (status !== 'approved' && !manager) return base;
   const [rows, msgs] = await Promise.all([
