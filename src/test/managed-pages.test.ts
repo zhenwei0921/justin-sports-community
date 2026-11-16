@@ -13,3 +13,14 @@ describe('JustIn Sports managed pages', () => {
     expect(managedPages().every(p => !p.id.startsWith('mc-'))).toBe(true);
   });
 });
+
+describe('managed page Inbox routing', () => {
+  it('JustIn Sports reads managed page conversations, others do not', async () => {
+    const { inboxKeys, ownInboxKey } = await import('@/lib/managed-pages');
+    expect(inboxKeys('justin-sports')).toContain('emma-wong');
+    expect(inboxKeys('lin-yu')).toEqual(['lin-yu']);
+    expect(ownInboxKey('justin-sports', 'emma-wong', 'user-1')).toBe('emma-wong');
+    expect(ownInboxKey('lin-yu', 'emma-wong', 'user-1')).toBeNull();
+    expect(ownInboxKey('justin-sports', 'lin-yu', 'user-1')).toBeNull();
+  });
+});

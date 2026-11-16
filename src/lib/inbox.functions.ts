@@ -3,9 +3,17 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { resolvePeople } from '@/lib/identity-display';
+import { inboxKeys, ownInboxKey, pageLabel } from '@/lib/managed-pages';
 import { canReadChat, inboxIdentitySchema, openChatSchema, threadSchema, sendMessageSchema, readMessagesSchema, notificationSchema } from '@/lib/inbox';
 
 type Client = SupabaseClient<Database>;
+const keyList = (identity: string) => `(${inboxKeys(identity).join(',')})`;
+async function threadSide(client: Client, identity: string, threadId: string) {
+  const thread = await client.from('direct_threads').select('first_key,second_key').eq('id',threadId).maybeSingle();
+  const own = thread.data && canReadChat(identity,thread.data.first_key,thread.data.second_key) ? identity : thread.data ? ownInboxKey(identity,thread.data.first_key,thread.data.second_key) : null;
+  if (thread.error || !own) throw new Error('This conversation is private.');
+  return own;
+}
 async function authorize(client: Client, identity: string) {
   const result = await client.rpc('can_use_chat_identity', { identity_key: identity });
   if (result.error || !result.data) throw new Error('This identity is unavailable.');
@@ -14,22 +22,23 @@ export const loadInbox = createServerFn({ method:'POST' }).middleware([requireSu
   const client = context.supabase;
   await authorize(client,data.identity);
   const [threads, notices] = await Promise.all([
-    client.from('direct_threads').select('id,first_key,second_key,updated_at').or(`first_key.eq.${data.identity},second_key.eq.${data.identity}`).order('updated_at',{ ascending:false }).limit(100),
-    client.from('member_notifications').select('id,actor_key,kind,target_id,created_at,read_at').eq('recipient_key',data.identity).neq('kind','message').order('created_at',{ascending:false}).limit(100),
+    client.from('direct_threads').select('id,first_key,second_key,updated_at').or(`first_key.in.${keyList(data.identity)},second_key.in.${keyList(data.identity)}`).order('updated_at',{ ascending:false }).limit(100),
+    client.from('member_notifications').select('id,recipient_key,actor_key,kind,target_id,created_at,read_at').in('recipient_key',inboxKeys(data.identity)).neq('kind','message').order('created_at',{ascending:false}).limit(100),
   ]);
   if (threads.error || notices.error) throw new Error('Your Inbox could not be loaded.');
-  const keys = (threads.data ?? []).map(t => t.first_key === data.identity ? t.second_key : t.first_key);
+  const side = (t: { first_key: string; second_key: string }) => ownInboxKey(data.identity,t.first_key,t.second_key) ?? data.identity;
+  const keys = (threads.data ?? []).map(t => t.first_key === side(t) ? t.second_key : t.first_key);
   const people = await resolvePeople(client,[...keys,...(notices.data ?? []).map(n => n.actor_key)]);
   const chats = await Promise.all((threads.data ?? []).map(async t => {
     const [last,unread] = await Promise.all([
       client.from('direct_messages').select('content,created_at').eq('thread_id',t.id).order('created_at',{ascending:false}).limit(1).maybeSingle(),
-      client.from('direct_messages').select('id',{ count:'exact',head:true }).eq('thread_id',t.id).neq('sender_key',data.identity).is('read_at',null),
+      client.from('direct_messages').select('id',{ count:'exact',head:true }).eq('thread_id',t.id).neq('sender_key',side(t)).is('read_at',null),
     ]);
     if (last.error || unread.error) throw new Error('Your chats could not be loaded.');
-    const key = t.first_key === data.identity ? t.second_key : t.first_key;
-    return { id:t.id,key,name:people.get(key)?.name || 'Member',avatar:people.get(key)?.avatar ?? '',preview:last.data?.content ?? '',updatedAt:t.updated_at,unread:unread.count ?? 0 };
+    const own = side(t); const key = t.first_key === own ? t.second_key : t.first_key;
+    return { id:t.id,key,name:pageLabel(data.identity,own)+(people.get(key)?.name || 'Member'),avatar:people.get(key)?.avatar ?? '',preview:last.data?.content ?? '',updatedAt:t.updated_at,unread:unread.count ?? 0 };
   }));
-  return { chats,notifications:(notices.data ?? []).map(n => ({ ...n,actorName:people.get(n.actor_key)?.name || 'Member',actorAvatar:people.get(n.actor_key)?.avatar ?? '' })) };
+  return { chats,notifications:(notices.data ?? []).map(n => ({ ...n,actorName:pageLabel(data.identity,n.recipient_key)+(people.get(n.actor_key)?.name || 'Member'),actorAvatar:people.get(n.actor_key)?.avatar ?? '' })) };
 });
 export const openChat = createServerFn({ method:'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => openChatSchema.parse(input)).handler(async ({ data,context }) => {
   await authorize(context.supabase,data.identity);
@@ -39,32 +48,33 @@ export const openChat = createServerFn({ method:'POST' }).middleware([requireSup
 });
 export const loadMessages = createServerFn({ method:'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => threadSchema.parse(input)).handler(async ({ data,context }) => {
   await authorize(context.supabase,data.identity);
-  const thread = await context.supabase.from('direct_threads').select('first_key,second_key').eq('id',data.threadId).maybeSingle();
-  if (thread.error || !thread.data || !canReadChat(data.identity,thread.data.first_key,thread.data.second_key)) throw new Error('This conversation is private.');
+  const own = await threadSide(context.supabase,data.identity,data.threadId);
   const result = await context.supabase.from('direct_messages').select('id,sender_key,content,created_at,read_at').eq('thread_id',data.threadId).order('created_at',{ascending:false}).limit(200);
   if (result.error) throw new Error('Messages could not be loaded.');
-  return (result.data ?? []).reverse();
+  return (result.data ?? []).map(m => ({ ...m, sender_key: m.sender_key === own ? data.identity : m.sender_key })).reverse();
 });
 export const sendMessage = createServerFn({ method:'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => sendMessageSchema.parse(input)).handler(async ({ data,context }) => {
   await authorize(context.supabase,data.identity);
-  const thread = await context.supabase.from('direct_threads').select('first_key,second_key').eq('id',data.threadId).maybeSingle();
-  if (thread.error || !thread.data || !canReadChat(data.identity,thread.data.first_key,thread.data.second_key)) throw new Error('This conversation is private.');
-  const result = await context.supabase.from('direct_messages').insert({ thread_id:data.threadId,sender_key:data.identity,sender_user:context.userId,content:data.text }).select('id').single();
+  const own = await threadSide(context.supabase,data.identity,data.threadId);
+  const result = await context.supabase.from('direct_messages').insert({ thread_id:data.threadId,sender_key:own,sender_user:context.userId,content:data.text }).select('id').single();
   if (result.error) throw new Error('Your message could not be sent. Please try again.');
   return { id:result.data.id };
 });
 export const markChatRead = createServerFn({ method:'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => readMessagesSchema.parse(input)).handler(async ({data,context}) => {
-  const result = await context.supabase.rpc('mark_visible_direct_messages_read',{thread:data.threadId,identity_key:data.identity,message_ids:data.messageIds});
+  const own = await threadSide(context.supabase,data.identity,data.threadId);
+  const result = await context.supabase.rpc('mark_visible_direct_messages_read',{thread:data.threadId,identity_key:own,message_ids:data.messageIds});
   if (result.error) throw new Error('Read status could not be saved.');
   return { success:true };
 });
 export const markNotificationsRead = createServerFn({ method:'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => inboxIdentitySchema.parse(input)).handler(async ({ data,context }) => {
-  const result = await context.supabase.rpc('read_member_notifications',{ identity_key:data.identity });
-  if (result.error) throw new Error('Notifications could not be updated.');
+  const results = await Promise.all(inboxKeys(data.identity).map(key => context.supabase.rpc('read_member_notifications',{ identity_key:key })));
+  if (results.some(r => r.error)) throw new Error('Notifications could not be updated.');
   return { success:true };
 });
 export const markNotificationRead = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(input => notificationSchema.parse(input)).handler(async ({data,context}) => {
-  const result = await context.supabase.rpc('read_member_notification',{identity_key:data.identity,notification_id:data.notificationId});
+  const notice = await context.supabase.from('member_notifications').select('recipient_key').eq('id',data.notificationId).maybeSingle();
+  const key = notice.data && inboxKeys(data.identity).includes(notice.data.recipient_key) ? notice.data.recipient_key : data.identity;
+  const result = await context.supabase.rpc('read_member_notification',{identity_key:key,notification_id:data.notificationId});
   if(result.error) throw new Error('Notification could not be updated.');
   return {success:true};
 });
@@ -72,13 +82,13 @@ export const inboxUnreadCount = createServerFn({ method:'POST' }).middleware([re
   await authorize(context.supabase,data.identity);
   const client=context.supabase;
   const [threads,notices]=await Promise.all([
-    client.from('direct_threads').select('id').or(`first_key.eq.${data.identity},second_key.eq.${data.identity}`),
-    client.from('member_notifications').select('id',{count:'exact',head:true}).eq('recipient_key',data.identity).neq('kind','message').is('read_at',null),
+    client.from('direct_threads').select('id').or(`first_key.in.${keyList(data.identity)},second_key.in.${keyList(data.identity)}`),
+    client.from('member_notifications').select('id',{count:'exact',head:true}).in('recipient_key',inboxKeys(data.identity)).neq('kind','message').is('read_at',null),
   ]);
   if(threads.error||notices.error) throw new Error('Notifications unavailable.');
   const ids=(threads.data ?? []).map(t=>t.id);
   if(!ids.length) return notices.count ?? 0;
-  const unread=await client.from('direct_messages').select('id',{count:'exact',head:true}).in('thread_id',ids).neq('sender_key',data.identity).is('read_at',null);
+  const unread=await client.from('direct_messages').select('id',{count:'exact',head:true}).in('thread_id',ids).not('sender_key','in',keyList(data.identity)).is('read_at',null);
   if(unread.error) throw new Error('Messages unavailable.');
   return (notices.count ?? 0)+(unread.count ?? 0);
 });

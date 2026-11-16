@@ -941,6 +941,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      identity_owner: { Args: { identity_key: string }; Returns: string }
       is_club_manager: { Args: { _club: string }; Returns: boolean }
       is_club_manager_as: {
         Args: { _club: string; _key: string }

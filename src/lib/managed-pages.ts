@@ -14,3 +14,13 @@ export const managedPages = (): ManagedPage[] => cache ??= [
 ];
 
 export const isManagedPage = (id?: string) => !!id && managedPages().some(p => p.id === id);
+
+/** Inbox keys an identity reads: JustIn Sports also receives every managed page's messages and notifications. */
+export const inboxKeys = (identity: string) => identity === 'justin-sports' ? [identity, ...managedPages().map(p => p.id)] : [identity];
+/** Which side of a conversation the identity speaks for, or null when it may not read it. */
+export function ownInboxKey(identity: string, first: string, second: string) {
+  if (first === identity || second === identity) return identity;
+  if (identity !== 'justin-sports') return null;
+  return isManagedPage(first) ? first : isManagedPage(second) ? second : null;
+}
+export const pageLabel = (identity: string, key: string) => key === identity ? '' : `[${managedPages().find(p => p.id === key)?.name ?? key}] `;
