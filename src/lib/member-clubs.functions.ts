@@ -13,9 +13,9 @@ function publicClient() {
     h.set('apikey', key); return fetch(input, { ...init, headers: h });
   } } });
 }
-type Row = { id: string; name: string; kind: string; sport: string; region: string; bio: string; address: string; hours: string; owner_id: string };
-const toClub = (r: Row): MemberClub => ({ id: r.id, name: r.name, kind: r.kind as MemberClub['kind'], sport: r.sport, region: r.region, bio: r.bio, address: r.address, hours: r.hours, ownerId: r.owner_id });
-const cols = 'id,name,kind,sport,region,bio,address,hours,owner_id';
+type Row = { id: string; name: string; kind: string; sport: string; region: string; bio: string; address: string; hours: string; owner_id: string; owner_key: string | null };
+const toClub = (r: Row): MemberClub => ({ id: r.id, name: r.name, kind: r.kind as MemberClub['kind'], sport: r.sport, region: r.region, bio: r.bio, address: r.address, hours: r.hours, ownerId: r.owner_id, ownerKey: r.owner_key ?? r.owner_id });
+const cols = 'id,name,kind,sport,region,bio,address,hours,owner_id,owner_key';
 
 export const listMemberClubs = createServerFn({ method: 'GET' }).handler(async () => {
   const r = await publicClient().from('member_clubs').select(cols).order('created_at', { ascending: false }).limit(200);
@@ -32,7 +32,8 @@ export const getMemberClub = createServerFn({ method: 'GET' }).inputValidator((i
 
 export const createMemberClub = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => createClubSchema.parse(i)).handler(async ({ data, context }) => {
   const id = memberClubId(data.name, crypto.randomUUID());
-  const r = await context.supabase.from('member_clubs').insert({ id, owner_id: context.userId, ...data });
+  const { identity, ...club } = data;
+  const r = await context.supabase.from('member_clubs').insert({ id, owner_id: context.userId, owner_key: identity ?? context.userId, ...club });
   if (r.error) throw new Error('Your club could not be created. Please try again.');
   return { id };
 });
