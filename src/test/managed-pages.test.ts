@@ -10,6 +10,6 @@ describe('JustIn Sports managed pages', () => {
   });
   it('never includes clubs created by independent users', () => {
     expect(isManagedPage('mc-1234-my-club')).toBe(false);
-    expect(managedPages.every(p => !p.id.startsWith('mc-'))).toBe(true);
+    expect(managedPages().every(p => !p.id.startsWith('mc-'))).toBe(true);
   });
 });

@@ -7,9 +7,10 @@ export const SEPARATE_IDENTITIES = ['justin-sports', 'lin-yu', 'zhen-wei'];
 export type ManagedPage = { id: string; name: string; kind: 'member' | 'club' | 'academy'; image?: string | undefined; detail: string };
 
 /** Existing platform pages managed by JustIn Sports. Pages created by independent users are never included. */
-export const managedPages: ManagedPage[] = [
+let cache: ManagedPage[] | null = null;
+export const managedPages = (): ManagedPage[] => cache ??= [
   ...members.filter(m => !SEPARATE_IDENTITIES.includes(m.id)).map(m => ({ id: m.id, name: m.name, kind: 'member' as const, image: m.avatar, detail: m.badge })),
   ...merchants.map(m => ({ id: m.id, name: m.name, kind: m.kind, image: m.image, detail: m.region })),
 ];
 
-export const isManagedPage = (id?: string) => !!id && managedPages.some(p => p.id === id);
+export const isManagedPage = (id?: string) => !!id && managedPages().some(p => p.id === id);

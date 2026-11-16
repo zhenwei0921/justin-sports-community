@@ -23,7 +23,7 @@ export function PublishAsSelect() {
   return <label className="grid gap-1 text-sm font-semibold">{lang === 'zh' ? '发布身份' : 'Publish as'}
     <select className="h-10 rounded-md border border-input bg-background px-3 text-sm font-normal" value={as ?? ''} onChange={e => setChosen(e.target.value || null)}>
       <option value="">JustIn Sports</option>
-      {managedPages.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+      {managedPages().map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
     </select>
   </label>;
 }

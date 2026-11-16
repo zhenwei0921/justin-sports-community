@@ -55,7 +55,7 @@ function ManageConsole() {
   const brandPosts = posts.filter(ownsPost);
   const archived = (archive.data ?? []) as Post[];
   const sections = [
-    { id: 'pages', label: txt('Managed Pages', '旗下主页'), Icon: LayoutList, count: managedPages.length },
+    { id: 'pages', label: txt('Managed Pages', '旗下主页'), Icon: LayoutList, count: managedPages().length },
     { id: 'entities', label: txt('Clubs & Academies', '俱乐部与学院'), Icon: Users, count: officialClubs.length + officialAcademies.length },
     { id: 'events', label: txt('Arena Events', '运动广场活动'), Icon: CalendarDays, count: officialEvents.length },
     { id: 'content', label: txt('Content', '内容'), Icon: Rows3, count: brandPosts.length },
@@ -81,7 +81,7 @@ function ManageConsole() {
       {sections.map(({ id, label, Icon, count }) => <Button key={id} variant="ghost" role="tab" aria-selected={section === id} className={section === id ? 'is-active' : ''} onClick={() => setSection(id)}><Icon size={18} />{label} <span className="text-muted-foreground">({count})</span></Button>)}
     </div>
     <div className="profile-tab-content">
-      {section === 'pages' && <ul className="divide-y divide-border border-y border-border">{managedPages.map(p => <li key={p.id} className="flex flex-wrap items-center gap-3 py-3">
+      {section === 'pages' && <ul className="divide-y divide-border border-y border-border">{managedPages().map(p => <li key={p.id} className="flex flex-wrap items-center gap-3 py-3">
         {p.image ? <img src={p.image} alt="" width={48} height={48} loading="lazy" className="size-12 rounded-full object-cover" /> : <span className="size-12 rounded-full bg-muted" />}
         <div className="min-w-0 flex-1"><p className="font-semibold">{p.name}</p><p className="text-sm text-muted-foreground">{p.kind === 'member' ? txt('Member', '会员') : p.kind === 'club' ? txt('Club', '俱乐部') : txt('Academy', '学院')} · {p.detail}</p></div>
         <Button variant="outline" size="sm" asChild>{p.kind === 'member' ? <Link to="/members/$id" params={{ id: p.id }}><ArrowUpRight size={16} />{txt('Open page', '打开主页')}</Link> : <Link to="/merchants/$id" params={{ id: p.id }}><ArrowUpRight size={16} />{txt('Open page', '打开主页')}</Link>}</Button>
