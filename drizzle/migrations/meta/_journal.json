@@ -204,6 +204,13 @@
       "when": 1794818211908,
       "tag": "0028_manage_publish_states",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1794819163850,
+      "tag": "0029_justin_sports_club_manager",
+      "breakpoints": true
     }
   ]
 }
