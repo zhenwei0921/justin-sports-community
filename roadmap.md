@@ -98,3 +98,5 @@
 - [ ] Day 4 remaining: edit managed page profiles; messages/notifications for managed pages routed to JustIn Sports Inbox with page labels; future JustIn-created clubs auto-listed.
 - [x] Day 4 step 3: messages and like/comment/follow notifications for managed pages reach the JustIn Sports Inbox, prefixed with the page name; JustIn Sports replies as that page.
 - [ ] Day 4 remaining: edit managed page profiles; future JustIn-created clubs auto-listed.
+- [x] Day 4 step 4: JustIn Sports "Edit page" for managed member/club/academy pages (name, headline, bio); edits are public and shown everywhere the page appears; only the JustIn Sports admin can save.
+- [ ] Day 4 remaining: future JustIn-created clubs auto-listed in Managed Pages; managed page photo/avatar editing.
