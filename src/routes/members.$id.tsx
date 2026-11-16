@@ -1,3 +1,5 @@
+import { isManagedPage } from '@/lib/managed-pages';
+import { ManagePageButton } from '@/components/manage-page-button';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -71,6 +73,7 @@ function MemberProfile({ id }: { id: string }) {
   const member = publicMember ? { ...publicMember, ...(example ? { clubs:example.clubs, handle:example.handle, sessions:example.sessions, followers:example.followers, following:example.following, avatar:publicMember.avatar || example.avatar } : {}) } : example;
   // Identities are separate users: only the identity currently in use owns this page.
   const ownProfile = !!actor && id === actor;
+  const adminView = identity === 'justin-sports' && isManagedPage(id);
   const loadArchive = useServerFn(listArchivedPosts);
   const archive = useQuery({ queryKey: ['archived-posts', user?.id, id], queryFn: () => loadArchive({ data: { profileKey: id } }), enabled: !!user && ownProfile && view === 'archive' });
   const archivedPosts = (archive.data ?? []) as Post[];
@@ -99,7 +102,8 @@ function MemberProfile({ id }: { id: string }) {
       <Button variant="outline" size="sm" className="mb-3" asChild><Link to="/members/$id/about" params={{ id }}><Info size={16} />{t('Details')}</Link></Button>
       <div className="profile-stats"><span><strong>{mine.length}</strong>{t('Posts')}</span><button type="button" className="profile-stat-button" onClick={() => setStatList('sessions')}><strong>{events.length}</strong>{t('Sessions')}</button><button type="button" className="profile-stat-button" onClick={() => setStatList('clubs')}><strong>{myClubs.length}</strong>{t('Clubs')}</button></div>
       <div className="profile-social"><button type="button" className="profile-stat-button" onClick={() => setStatList('following')}><strong>{counts.data?.following ?? 0}</strong> {t('Following')}</button><button type="button" className="profile-stat-button" onClick={() => setStatList('followers')}><strong>{counts.data?.followers ?? 0}</strong> {t('Followers')}</button></div>
-      {!ownProfile && id !== 'me' && <div className="phase-actions mt-4"><Button variant={following ? 'outline' : 'sport'} aria-pressed={following} disabled={followBusy} onClick={async () => { if (!requireAccount()) return; setFollowBusy(true); try { await change('follow', id, !following); setError(''); } catch(e) { setError(e instanceof Error ? e.message : 'Please try again.'); } finally { setFollowBusy(false); } }}><UserPlus size={17} />{t(following ? 'Unfollow' : 'Follow')}</Button><Button variant="outline" disabled={chatBusy} onClick={async () => { if (!requireAccount() || !user) return; setChatBusy(true);setError('');try{const result=await startChat({data:{identity:identity||user.id,recipient:id}});await navigate({to:'/inbox',search:{thread:result.id,tab:'messages'}});}catch(e){setError(e instanceof Error?e.message:'Messaging unavailable.');}finally{setChatBusy(false);} }}><MessageCircle size={17} />{t('Message')}</Button></div>}
+      {adminView && <div className="phase-actions mt-4"><ManagePageButton /></div>}
+      {!ownProfile && !adminView && id !== 'me' && <div className="phase-actions mt-4"><Button variant={following ? 'outline' : 'sport'} aria-pressed={following} disabled={followBusy} onClick={async () => { if (!requireAccount()) return; setFollowBusy(true); try { await change('follow', id, !following); setError(''); } catch(e) { setError(e instanceof Error ? e.message : 'Please try again.'); } finally { setFollowBusy(false); } }}><UserPlus size={17} />{t(following ? 'Unfollow' : 'Follow')}</Button><Button variant="outline" disabled={chatBusy} onClick={async () => { if (!requireAccount() || !user) return; setChatBusy(true);setError('');try{const result=await startChat({data:{identity:identity||user.id,recipient:id}});await navigate({to:'/inbox',search:{thread:result.id,tab:'messages'}});}catch(e){setError(e instanceof Error?e.message:'Messaging unavailable.');}finally{setChatBusy(false);} }}><MessageCircle size={17} />{t('Message')}</Button></div>}
       {ownProfile && <div className="phase-actions mt-4"><Button variant="sport" onClick={()=>void navigate({to:'/my-profile'})}>{t('Edit Profile')}</Button>{canManage && <Button variant="outline" onClick={()=>void navigate({to:'/manage'})}><Settings2 size={17} />{t('Manage')}</Button>}</div>}
       {publicMember?.location && <p className="text-muted-foreground">{publicMember.location}</p>}
       {error && <p role="alert">{error}</p>}
