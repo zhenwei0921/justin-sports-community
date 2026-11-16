@@ -476,6 +476,7 @@ export type Database = {
           kind: string
           name: string
           owner_id: string
+          owner_key: string | null
           region: string
           sport: string
         }
@@ -488,6 +489,7 @@ export type Database = {
           kind: string
           name: string
           owner_id: string
+          owner_key?: string | null
           region: string
           sport: string
         }
@@ -500,6 +502,7 @@ export type Database = {
           kind?: string
           name?: string
           owner_id?: string
+          owner_key?: string | null
           region?: string
           sport?: string
         }
