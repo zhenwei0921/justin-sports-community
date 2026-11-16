@@ -22,10 +22,10 @@ describe('Shared member posts', () => {
     expect(validatePostMediaPath('owner/posts/song.mp3', 'owner', 'audio')).toBe(true);
     expect(validatePostMediaPath('owner/posts/song.mp3', 'owner', 'video')).toBe(false);
   });
-  it('limits publishing identity to JustIn Sports and Lin Yu', () => {
+  it('passes managed page identities to the server for authorisation', () => {
     expect(cloudPostSchema.safeParse({ ...post, text: 'Club update', identity: 'justin-sports' }).success).toBe(true);
-    expect(cloudPostSchema.safeParse({ ...post, text: 'Club update', identity: 'lin-yu' }).success).toBe(true);
-    expect(cloudPostSchema.safeParse({ ...post, text: 'Club update', identity: 'another-member' }).success).toBe(false);
+    expect(cloudPostSchema.safeParse({ ...post, text: 'Club update', identity: 'emma-wong' }).success).toBe(true);
+    expect(cloudPostSchema.safeParse({ ...post, text: 'Club update', identity: '' }).success).toBe(false);
   });
   it('rejects empty comments', () => {
     expect(commentSchema.safeParse({ postId: '6c5e1b9b-7601-4082-bec9-384ea9fdbb57', text: ' ' }).success).toBe(false);
