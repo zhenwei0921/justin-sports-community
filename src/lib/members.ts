@@ -69,7 +69,7 @@ export function useCommunity() {
       for (const source of post.photos ?? []) photos.push(await upload(source, 'photo'));
       const video = post.video ? await upload(post.video, 'video') : '';
       const audio = post.audio ? await upload(post.audio, 'audio') : '';
-      const result = await publish({ data: { text: post.text, sport: post.sport, category: post.category === 'All' ? 'Lifestyle' : post.category ?? 'Lifestyle', region: post.region ?? '', photos, video, audio, audioName: post.audioName ?? '', tags: post.tags ?? [], ...(postIdentity === 'justin-sports' || postIdentity === 'lin-yu' ? { identity: postIdentity } : {}) } });
+      const result = await publish({ data: { text: post.text, sport: post.sport, category: post.category === 'All' ? 'Lifestyle' : post.category ?? 'Lifestyle', region: post.region ?? '', photos, video, audio, audioName: post.audioName ?? '', tags: post.tags ?? [], ...(postIdentity ? { identity: postIdentity } : {}) } });
       published = true;
       await client.invalidateQueries({ queryKey: ['cloud-posts'] });
       return result;
