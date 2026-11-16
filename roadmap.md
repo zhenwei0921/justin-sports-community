@@ -96,3 +96,5 @@
 - [ ] Day 4 next: per-page editing/publish-remove for managed pages; Publish As selector; managed-page messages/notifications routed to JustIn Sports with page labels.
 - [x] Day 4 step 2: "Publish as" picker (JustIn Sports only) on posts, Arena events and Store products; server authorises managed pages via can_use_chat_identity.
 - [ ] Day 4 remaining: edit managed page profiles; messages/notifications for managed pages routed to JustIn Sports Inbox with page labels; future JustIn-created clubs auto-listed.
+- [x] Day 4 step 3: messages and like/comment/follow notifications for managed pages reach the JustIn Sports Inbox, prefixed with the page name; JustIn Sports replies as that page.
+- [ ] Day 4 remaining: edit managed page profiles; future JustIn-created clubs auto-listed.
