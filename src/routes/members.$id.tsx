@@ -29,7 +29,7 @@ import { useSocial, useFollowCounts } from '@/lib/social';
 import { useCommunity, type Post } from '@/lib/members';
 import { ProfileStatList, type StatKind } from '@/components/profile-stat-list';
 import { getProfileClubs, type ProfileClub } from '@/lib/follow-list.functions';
-import { listHostedEvents } from '@/lib/hosted-events.functions';
+import { listHostedEvents, listMyHostedEvents } from '@/lib/hosted-events.functions';
 import { listShopProducts } from '@/lib/shop-products.functions';
 import { productOffer } from '@/lib/shop-products';
 import { OfferCard } from '@/components/quick-checkout';
@@ -70,6 +70,9 @@ function MemberProfile({ id }: { id: string }) {
   const joined = useQuery({ queryKey: ['profile-clubs', id], queryFn: () => loadClubs({ data: { key: id } }) });
   const loadHosted = useServerFn(listHostedEvents);
   const catalogStates = useCatalogStates();
+  const loadMine = useServerFn(listMyHostedEvents);
+  const mine = useQuery({ queryKey: ['hosted-events', 'mine'], queryFn: () => loadMine(), enabled: !!user });
+  const manageable = (mine.data ?? []).filter(e => e.hostKey === id);
   const loadProducts = useServerFn(listShopProducts);
   const listed = useQuery({ queryKey: ['shop-products'], queryFn: () => loadProducts() });
   const myProducts = (listed.data ?? []).filter(p => p.sellerKey === id);
@@ -94,7 +97,7 @@ function MemberProfile({ id }: { id: string }) {
   const canManage = isBrand && identity === 'justin-sports';
   // Clubs are real approved memberships; JustIn Sports also lists the official clubs it runs.
   const joinedClubs = joined.data ?? [];
-  const myClubs: ProfileClub[] = isBrand ? [...officialClubs, ...joinedClubs.filter(c => !officialClubs.some(o => o.id === c.id))] : joinedClubs;
+  const myClubs: ProfileClub[] = isBrand ? [...officialClubs, ...joinedClubs.filter(c => !officialClubs.some(o => o.id === c.id))].filter(c => !catalogStates.has(c.id)) : joinedClubs;
   const taggedEvents = mine.flatMap(p => p.tags?.filter(tag => tag.kind === 'event').map(tag => tag.id) ?? []);
   const myHosted = (hosted.data ?? []).filter(e => e.hostKey === id);
   const events = [...myHosted, ...(isBrand ? officialEvents : arenaEvents.filter(e => taggedEvents.includes(e.id) || e.host === member.name))].filter(e => !catalogStates.has(e.id));
@@ -125,7 +128,7 @@ function MemberProfile({ id }: { id: string }) {
       {view === 'saved' && (posts.some(p => saved.includes(p.id)) ? <div className="plaza-matrix">{posts.filter(p => saved.includes(p.id)).map(p => { const author = findMember(p.memberId); return author ? <PostCard key={p.id} post={p} member={author} compact /> : null; })}</div> : <p>{t('No saved posts yet.')}</p>)}
       {view === 'feed' && (mine.length ? <div className="profile-grid">{mine.map(p => { const photos = postPhotos(p); return <Button key={p.id} variant="ghost" className="profile-grid-item" onClick={() => setOpenPostId(p.id)} aria-label={p.text}>{photos[0] ? <img src={photos[0]} alt={p.text} loading="lazy" /> : <span className="profile-text-tile">{p.text}</span>}{photos.length > 1 && <span className="profile-grid-count">{photos.length}</span>}{p.video && <Film className="profile-grid-count" size={22} />}</Button>; })}</div> : <p className="text-muted-foreground">{t('No posts yet.')}</p>)}
       {view === 'event' && (events.length ? <div className="program-grid">{events.map(e => <article className="program-item" key={e.id}>{e.image && <img className="program-photo" src={e.image} alt={pt(e.title)} />}<h3>{pt(e.title)}</h3><p>{e.date} · {e.place}</p><Button variant="outline" onClick={() => setOffer(eventOffer(e))}>{pt('View details')}</Button></article>)}</div> : <p className="text-muted-foreground">{t('No events yet.')}</p>)}
-      {view === 'event' && (ownProfile || adminView) && myHosted.length > 0 && <div className="mt-6"><p className="section-label mb-2">Manage events</p><ul className="divide-y divide-border border-y border-border">{myHosted.map(e => <li key={e.id} className="py-3"><p className="font-semibold">{e.title}</p><HostedEventActions id={e.id} published /></li>)}</ul></div>}
+      {view === 'event' && (ownProfile || adminView) && manageable.length > 0 && <div className="mt-6"><p className="section-label mb-2">Manage events</p><ul className="divide-y divide-border border-y border-border">{manageable.map(e => <li key={e.id} className="py-3"><p className="font-semibold">{e.title}</p><HostedEventActions id={e.id} published={e.published} /></li>)}</ul></div>}
       {view === 'clubs' && (myClubs.length ? <div className="program-grid">{myClubs.map(entityCard)}</div> : <p>{t('No clubs yet.')}</p>)}
       {view === 'academies' && (officialAcademies.length ? <div className="program-grid">{officialAcademies.map(entityCard)}</div> : <p>{t('No academies yet.')}</p>)}
       {view === 'products' && (myProducts.length ? <div className="program-grid">{myProducts.map(p => <div key={p.id}><OfferCard offer={productOffer(p)} onSelect={setOffer} /><ProductPhotos product={p} />{ownProfile && <ManageProduct product={p} />}</div>)}</div> : <p className="text-muted-foreground">{t('No products yet.')}</p>)}
