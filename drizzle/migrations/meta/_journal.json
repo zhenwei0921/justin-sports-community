@@ -183,6 +183,13 @@
       "when": 1794817247007,
       "tag": "0025_managed_pages_inbox_routing",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1794817482141,
+      "tag": "0026_managed_page_profiles",
+      "breakpoints": true
     }
   ]
 }

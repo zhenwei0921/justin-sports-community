@@ -1,3 +1,5 @@
+import { usePageOverrides } from '@/components/managed-page-editor';
+import { withPageOverride } from '@/lib/managed-pages';
 import { usePublishAuthor } from '@/lib/publish-as';
 import { seedPosts } from '@/lib/seed-posts';
 export { seedPosts } from '@/lib/seed-posts';
@@ -38,6 +40,7 @@ export function useCommunity() {
   const publicProfile=useServerFn(getPublicProfile);
   const managed=useQuery({queryKey:['public-managed-profiles'],queryFn:()=>Promise.all(['justin-sports','lin-yu'].map(id=>publicProfile({data:{id}}))),staleTime:60000});
   const { user, account, identity } = useAccount();
+  const overrides = usePageOverrides();
   const author = usePublishAuthor();
   const postIdentity = author && author !== user?.id ? author : undefined;
   const client = useQueryClient();
@@ -82,5 +85,5 @@ export function useCommunity() {
   if(brand && !displayMembers.some(m=>m.id===brand.id))displayMembers.push(brand);
   const allMembers = [...(meMember ? [meMember] : []), ...displayMembers, ...cloudMembers];
   const visibleSeeds = states.isSuccess ? seedPosts.flatMap(p => { const state = states.data.find(s => s.post_key === p.id); return state?.hidden ? [] : [{ ...p, text: state?.content ?? p.text, likes: seedLikes.data?.[p.id] ?? 0 }]; }) : [];
-  return { me, meMember, posts: [...cloudPosts, ...visibleSeeds], error: cloud.error?.message || states.error?.message, allMembers, addPost, findMember: (id: string) => allMembers.find(m => m.id === id) };
+  return { me, meMember, posts: [...cloudPosts, ...visibleSeeds], error: cloud.error?.message || states.error?.message, allMembers, addPost, findMember: (id: string) => withPageOverride(allMembers.find(m => m.id === id), overrides.get(id)) };
 }
