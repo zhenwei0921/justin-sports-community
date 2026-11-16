@@ -1,5 +1,5 @@
 import { isManagedPage } from '@/lib/managed-pages';
-import { ShieldCheck } from 'lucide-react';
+import { ManagePageButton } from '@/components/manage-page-button';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -102,7 +102,7 @@ function MemberProfile({ id }: { id: string }) {
       <Button variant="outline" size="sm" className="mb-3" asChild><Link to="/members/$id/about" params={{ id }}><Info size={16} />{t('Details')}</Link></Button>
       <div className="profile-stats"><span><strong>{mine.length}</strong>{t('Posts')}</span><button type="button" className="profile-stat-button" onClick={() => setStatList('sessions')}><strong>{events.length}</strong>{t('Sessions')}</button><button type="button" className="profile-stat-button" onClick={() => setStatList('clubs')}><strong>{myClubs.length}</strong>{t('Clubs')}</button></div>
       <div className="profile-social"><button type="button" className="profile-stat-button" onClick={() => setStatList('following')}><strong>{counts.data?.following ?? 0}</strong> {t('Following')}</button><button type="button" className="profile-stat-button" onClick={() => setStatList('followers')}><strong>{counts.data?.followers ?? 0}</strong> {t('Followers')}</button></div>
-      {adminView && <div className="phase-actions mt-4"><Button variant="sport" asChild><Link to="/manage"><ShieldCheck size={17} />{pt('Manage page', '管理此页')}</Link></Button></div>}
+      {adminView && <div className="phase-actions mt-4"><ManagePageButton /></div>}
       {!ownProfile && !adminView && id !== 'me' && <div className="phase-actions mt-4"><Button variant={following ? 'outline' : 'sport'} aria-pressed={following} disabled={followBusy} onClick={async () => { if (!requireAccount()) return; setFollowBusy(true); try { await change('follow', id, !following); setError(''); } catch(e) { setError(e instanceof Error ? e.message : 'Please try again.'); } finally { setFollowBusy(false); } }}><UserPlus size={17} />{t(following ? 'Unfollow' : 'Follow')}</Button><Button variant="outline" disabled={chatBusy} onClick={async () => { if (!requireAccount() || !user) return; setChatBusy(true);setError('');try{const result=await startChat({data:{identity:identity||user.id,recipient:id}});await navigate({to:'/inbox',search:{thread:result.id,tab:'messages'}});}catch(e){setError(e instanceof Error?e.message:'Messaging unavailable.');}finally{setChatBusy(false);} }}><MessageCircle size={17} />{t('Message')}</Button></div>}
       {ownProfile && <div className="phase-actions mt-4"><Button variant="sport" onClick={()=>void navigate({to:'/my-profile'})}>{t('Edit Profile')}</Button>{canManage && <Button variant="outline" onClick={()=>void navigate({to:'/manage'})}><Settings2 size={17} />{t('Manage')}</Button>}</div>}
       {publicMember?.location && <p className="text-muted-foreground">{publicMember.location}</p>}

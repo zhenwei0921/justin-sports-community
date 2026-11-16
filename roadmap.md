@@ -92,3 +92,5 @@
 - [x] Clubs a member creates appear on their profile Clubs list immediately
 - [x] Arena events hosted by a member are published to the cloud and appear on that identity's profile Sessions/Event tab
 - [x] Members list Store products (name, price, photo, details); they appear in the Store and on that identity's profile Products tab
+- [x] Day 4 step 1: /manage Managed Pages list (existing members except Zhen Wei/Lin Yu/JustIn Sports, all catalogue clubs/academies); JustIn Sports sees "Manage page" instead of Follow on managed pages.
+- [ ] Day 4 next: per-page editing/publish-remove for managed pages; Publish As selector; managed-page messages/notifications routed to JustIn Sports with page labels.
