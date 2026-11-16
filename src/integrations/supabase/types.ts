@@ -439,6 +439,33 @@ export type Database = {
           },
         ]
       }
+      managed_page_profiles: {
+        Row: {
+          bio: string
+          headline: string
+          name: string
+          page_key: string
+          updated_at: string
+          updated_by: string
+        }
+        Insert: {
+          bio?: string
+          headline?: string
+          name?: string
+          page_key: string
+          updated_at?: string
+          updated_by?: string
+        }
+        Update: {
+          bio?: string
+          headline?: string
+          name?: string
+          page_key?: string
+          updated_at?: string
+          updated_by?: string
+        }
+        Relationships: []
+      }
       member_clubs: {
         Row: {
           address: string
