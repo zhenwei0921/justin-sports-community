@@ -91,6 +91,30 @@ export type Database = {
           },
         ]
       }
+      catalog_item_states: {
+        Row: {
+          item_key: string
+          kind: string
+          state: string
+          updated_at: string
+          updated_by: string
+        }
+        Insert: {
+          item_key: string
+          kind: string
+          state: string
+          updated_at?: string
+          updated_by: string
+        }
+        Update: {
+          item_key?: string
+          kind?: string
+          state?: string
+          updated_at?: string
+          updated_by?: string
+        }
+        Relationships: []
+      }
       club_members: {
         Row: {
           club_id: string
@@ -363,6 +387,7 @@ export type Database = {
           host_key: string
           id: string
           owner_id: string
+          published: boolean
         }
         Insert: {
           created_at?: string
@@ -370,6 +395,7 @@ export type Database = {
           host_key: string
           id?: string
           owner_id?: string
+          published?: boolean
         }
         Update: {
           created_at?: string
@@ -377,6 +403,7 @@ export type Database = {
           host_key?: string
           id?: string
           owner_id?: string
+          published?: boolean
         }
         Relationships: []
       }

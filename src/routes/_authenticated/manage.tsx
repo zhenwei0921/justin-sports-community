@@ -3,8 +3,11 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { ArrowLeft, ArrowUpRight, CalendarDays, GraduationCap, LayoutList, MessageCircle, Rows3, ShieldCheck, Users } from 'lucide-react';
-import { managedPages, isJustinCreatedClub, type ManagedPage } from '@/lib/managed-pages';
+import { managedPages, isManagedPage, isJustinCreatedClub, type ManagedPage } from '@/lib/managed-pages';
 import { listMemberClubs } from '@/lib/member-clubs.functions';
+import { listMyHostedEvents } from '@/lib/hosted-events.functions';
+import { CatalogActions, HostedEventActions } from '@/components/manage-actions';
+import { useCatalogStates } from '@/hooks/use-catalog-states';
 import { useAccount } from '@/components/account-provider';
 import { Button } from '@/components/ui/button';
 import { PostCard } from '@/components/community-post';
@@ -44,6 +47,9 @@ function ManageConsole() {
   const loadClubs = useServerFn(listMemberClubs);
   const createdClubs = useQuery({ queryKey: ['member-clubs', 'manage'], queryFn: () => loadClubs(), enabled: allowed });
   const archive = useQuery({ queryKey: ['archived-posts', 'manage', 'justin-sports'], queryFn: () => loadArchive({ data: { profileKey: 'justin-sports' } }), enabled: allowed && section === 'content' });
+  const states = useCatalogStates();
+  const loadMyEvents = useServerFn(listMyHostedEvents);
+  const myEvents = useQuery({ queryKey: ['hosted-events', 'manage'], queryFn: () => loadMyEvents(), enabled: allowed && section === 'events' });
 
   if (loading) return <section className="section site-container"><p role="status">{txt('Loading…', '加载中…')}</p></section>;
   if (!owns) return <section className="section site-container"><h1 className="section-heading">{txt('MANAGE CONSOLE', '管理后台')}</h1><p className="text-muted-foreground mb-4">{txt('Only JustIn Sports administrators can open this console.', '只有 JustIn Sports 管理员可以进入此后台。')}</p><Button variant="sportOutline" asChild><Link to="/community"><ArrowLeft />{txt('Back to community', '返回社群')}</Link></Button></section>;
@@ -54,10 +60,10 @@ function ManageConsole() {
     const m = findMerchant(id);
     return m ? { id, name: m.name, handle: `@${id}`, badge: m.kind === 'academy' ? 'Academy' : 'club', bio: m.bio, clubs: [], avatar: m.image ?? '', sessions: 0, followers: m.followers, following: 0 } : undefined;
   };
-  const ownsPost = (p: Post) => p.memberId === 'justin-sports' || isOfficialMerchant(p.memberId);
+  const ownsPost = (p: Post) => p.memberId === 'justin-sports' || isOfficialMerchant(p.memberId) || isManagedPage(p.memberId);
   const brandPosts = posts.filter(ownsPost);
   const archived = (archive.data ?? []) as Post[];
-  const pages: ManagedPage[] = [...managedPages(), ...(createdClubs.data ?? []).filter(isJustinCreatedClub).map(c => ({ id: c.id, name: c.name, kind: c.kind, detail: c.region }))];
+  const pages: ManagedPage[] = [...managedPages(), ...(createdClubs.data ?? []).filter(isJustinCreatedClub).map(c => ({ id: c.id, name: c.name, kind: c.kind, detail: c.region }))].filter(p => states.get(p.id) !== 'removed');
   const sections = [
     { id: 'pages', label: txt('Managed Pages', '旗下主页'), Icon: LayoutList, count: pages.length },
     { id: 'entities', label: txt('Clubs & Academies', '俱乐部与学院'), Icon: Users, count: officialClubs.length + officialAcademies.length },
@@ -73,6 +79,7 @@ function ManageConsole() {
       <Button variant="outline" size="sm" asChild><Link to="/merchants/$id" params={{ id: m.id }}><ArrowUpRight size={16} />{txt('Page', '主页')}</Link></Button>
       <Button variant="sport" size="sm" asChild><Link to="/communities/$id" params={{ id: m.id }}><MessageCircle size={16} />{txt('Community & approvals', '社群与审核')}</Link></Button>
     </div>
+    <CatalogActions id={m.id} kind="club" state={states.get(m.id)} />
   </article>;
 
   return <section className="section site-container profile-page">
@@ -90,24 +97,26 @@ function ManageConsole() {
         <div className="min-w-0 flex-1"><p className="font-semibold">{p.name}</p><p className="text-sm text-muted-foreground">{p.kind === 'member' ? txt('Member', '会员') : p.kind === 'club' ? txt('Club', '俱乐部') : txt('Academy', '学院')} · {p.detail}</p></div>
         <Button variant="outline" size="sm" asChild>{p.kind === 'member' ? <Link to="/members/$id" params={{ id: p.id }}><ArrowUpRight size={16} />{txt('Open page', '打开主页')}</Link> : <Link to="/merchants/$id" params={{ id: p.id }}><ArrowUpRight size={16} />{txt('Open page', '打开主页')}</Link>}</Button>
         {p.kind !== 'member' && <Button variant="sport" size="sm" asChild><Link to="/communities/$id" params={{ id: p.id }}><MessageCircle size={16} />{txt('Community', '社群')}</Link></Button>}
+        {p.kind !== 'member' && <div className="w-full"><CatalogActions id={p.id} kind="club" state={states.get(p.id)} /></div>}
       </li>)}</ul>}
       {section === 'entities' && <>
         <h2 className="font-display text-3xl mb-4 flex items-center gap-2"><Users />{txt('Clubs', '俱乐部')}</h2>
-        <div className="program-grid mb-10">{officialClubs.map(entityRow)}</div>
+        <div className="program-grid mb-10">{officialClubs.filter(m => states.get(m.id) !== 'removed').map(entityRow)}</div>
         <h2 className="font-display text-3xl mb-4 flex items-center gap-2"><GraduationCap />{txt('Academies', '学院')}</h2>
-        <div className="program-grid">{officialAcademies.map(entityRow)}</div>
+        <div className="program-grid">{officialAcademies.filter(m => states.get(m.id) !== 'removed').map(entityRow)}</div>
       </>}
-      {section === 'events' && <div className="program-grid">{officialEvents.map(e => <article key={e.id} className="program-item">
+      {section === 'events' && <><h2 className="font-display text-3xl mb-4">{txt('Hosted events', '发布的活动')}</h2>{myEvents.isPending ? <p role="status">{txt('Loading…', '加载中…')}</p> : myEvents.error ? <p role="alert" className="text-destructive">{myEvents.error.message}</p> : (myEvents.data ?? []).filter(e => e.hostKey === 'justin-sports' || isManagedPage(e.hostKey)).length ? <ul className="divide-y divide-border border-y border-border mb-10">{(myEvents.data ?? []).filter(e => e.hostKey === 'justin-sports' || isManagedPage(e.hostKey)).map(e => <li key={e.id} className="py-3"><p className="font-semibold">{e.title}</p><p className="text-sm text-muted-foreground">{managedPages().find(p => p.id === e.hostKey)?.name ?? 'JustIn Sports'} · {e.date}</p><HostedEventActions id={e.id} published={e.published} /></li>)}</ul> : <p className="text-muted-foreground mb-10">{txt('No hosted events yet.', '暂无发布的活动。')}</p>}<h2 className="font-display text-3xl mb-4">{txt('Official events', '官方活动')}</h2><div className="program-grid">{officialEvents.filter(e => states.get(e.id) !== 'removed').map(e => <article key={e.id} className="program-item">
         {e.image && <img className="program-photo" src={e.image} alt={e.title} loading="lazy" />}
         <p className="section-label">{e.kind} · {sportName(e.sport)}</p>
         <h3>{e.title}</h3>
         <p>{e.date} · {e.place}</p>
         <p className="text-muted-foreground">{findMerchant(e.merchantId ?? '')?.name} · {e.price ? `RM ${e.price}` : txt('Free', '免费')} · {e.spots} {txt('places', '个名额')}</p>
         <Button variant="outline" size="sm" className="mt-3" onClick={() => setOffer(eventOffer(e))}>{txt('View details', '查看详情')}</Button>
-      </article>)}</div>}
+        <CatalogActions id={e.id} kind="event" state={states.get(e.id)} />
+      </article>)}</div></>}
       {section === 'content' && <>
         <h2 className="font-display text-3xl mb-2">{txt('Published posts', '已发布帖子')}</h2>
-        <p className="text-muted-foreground mb-4">{txt('Use ⋯ on a post to edit its caption, archive or delete it.', '点击帖子的 ⋯ 可编辑文字、归档或删除。')}</p>
+        <p className="text-muted-foreground mb-4">{txt('Use ⋯ on a post to edit it, unpublish it (Archive) or remove it (Delete). Unpublished posts are listed below with Restore.', '点击帖子的 ⋯ 可编辑、下架（归档）或移除（删除）。已下架的帖子在下方，可点 Restore 重新发布。')}</p>
         {brandPosts.length ? <div className="plaza-matrix mb-10">{brandPosts.map(p => { const m = author(p.memberId); return m ? <PostCard key={p.id} post={p} member={m} compact manage /> : null; })}</div> : <p className="text-muted-foreground mb-10">{txt('No posts yet.', '暂无帖子。')}</p>}
         <h2 className="font-display text-3xl mb-4">{txt('Archived', '已归档')}</h2>
         {archive.isPending ? <p role="status">{txt('Loading…', '加载中…')}</p> : archive.error ? <p role="alert" className="text-destructive">{archive.error.message}</p> : archived.length ? <div className="plaza-matrix">{archived.map(p => { const m = author(p.memberId); return m ? <div key={p.id}><PostCard post={p} member={m} compact manage /><RestorePostButton post={p} /></div> : null; })}</div> : <p className="text-muted-foreground">{txt('No archived posts.', '暂无归档帖子。')}</p>}

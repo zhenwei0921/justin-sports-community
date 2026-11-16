@@ -1,3 +1,4 @@
+import { inboxKeys, isManagedPage } from './managed-pages';
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
@@ -25,7 +26,7 @@ export const managePost = createServerFn({ method: 'POST' }).middleware([require
   if (authorKey !== context.userId) {
     const [role, identity] = await Promise.all([
       context.supabase.rpc('has_role', { _user_id: context.userId, _role: 'admin' }),
-      context.supabase.from('managed_identities').select('id').eq('id', authorKey).eq('owner_id', context.userId).maybeSingle(),
+      context.supabase.from('managed_identities').select('id').eq('id', isManagedPage(authorKey) ? 'justin-sports' : authorKey).eq('owner_id', context.userId).maybeSingle(),
     ]);
     if (role.error || !role.data || identity.error || !identity.data) throw new Error('You cannot change this post.');
   }
@@ -52,8 +53,8 @@ export const listArchivedPosts = createServerFn({ method: 'POST' }).middleware([
     if (!role.data || role.error || !identity.data || identity.error) throw new Error('This archive is private.');
   }
   const [cloud, seeds] = await Promise.all([
-    context.supabase.from('posts').select('*').eq('author_id', context.userId).eq('author_key', data.profileKey).eq('archived', true).order('created_at', { ascending: false }),
-    context.supabase.from('seed_post_overrides').select('*').eq('owner_id', context.userId).eq('author_key', data.profileKey).eq('archived', true).eq('deleted', false),
+    context.supabase.from('posts').select('*').eq('author_id', context.userId).in('author_key', inboxKeys(data.profileKey)).eq('archived', true).order('created_at', { ascending: false }),
+    context.supabase.from('seed_post_overrides').select('*').eq('owner_id', context.userId).in('author_key', inboxKeys(data.profileKey)).eq('archived', true).eq('deleted', false),
   ]);
   if (cloud.error || seeds.error) throw new Error('Archive could not be loaded.');
   const paths = (cloud.data ?? []).flatMap(p => [...p.photos, p.video_path, p.audio_path].filter(Boolean));
