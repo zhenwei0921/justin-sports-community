@@ -102,3 +102,6 @@
 - [ ] Day 4 remaining: future JustIn-created clubs auto-listed in Managed Pages; managed page photo/avatar editing.
 - [x] Day 4 step 5: clubs record the creating identity; clubs/academies created as JustIn Sports join Managed Pages automatically and show on the creating identity's profile only.
 - [ ] Remaining: managed page photo/avatar editing.
+
+- [x] Day 5 step 1: private chat attachments (photo, video, audio, file up to 25 MB) with server-checked paths and signed links.
+- [ ] Day 5 next: in-app voice recording, group-chat attachments, video cover posters + two-stage playback, forum interactions and member roles.

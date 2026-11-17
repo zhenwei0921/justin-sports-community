@@ -4,7 +4,7 @@ import type { Database } from '@/integrations/supabase/types';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { resolvePeople } from '@/lib/identity-display';
 import { inboxKeys, ownInboxKey, pageLabel } from '@/lib/managed-pages';
-import { canReadChat, inboxIdentitySchema, openChatSchema, threadSchema, sendMessageSchema, readMessagesSchema, notificationSchema } from '@/lib/inbox';
+import { canReadChat, inboxIdentitySchema, openChatSchema, threadSchema, sendMessageSchema, readMessagesSchema, notificationSchema, validChatAttachmentPath } from '@/lib/inbox';
 
 type Client = SupabaseClient<Database>;
 const keyList = (identity: string) => `(${inboxKeys(identity).join(',')})`;
@@ -49,14 +49,25 @@ export const openChat = createServerFn({ method:'POST' }).middleware([requireSup
 export const loadMessages = createServerFn({ method:'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => threadSchema.parse(input)).handler(async ({ data,context }) => {
   await authorize(context.supabase,data.identity);
   const own = await threadSide(context.supabase,data.identity,data.threadId);
-  const result = await context.supabase.from('direct_messages').select('id,sender_key,content,created_at,read_at').eq('thread_id',data.threadId).order('created_at',{ascending:false}).limit(200);
+  const result = await context.supabase.from('direct_messages').select('id,sender_key,content,created_at,read_at,attachment_path,attachment_kind,attachment_name').eq('thread_id',data.threadId).order('created_at',{ascending:false}).limit(200);
   if (result.error) throw new Error('Messages could not be loaded.');
-  return (result.data ?? []).map(m => ({ ...m, sender_key: m.sender_key === own ? data.identity : m.sender_key })).reverse();
+  // Participation is verified above; the database only allows attachment paths inside this thread's folder.
+  const paths = (result.data ?? []).flatMap(m => m.attachment_path ? [m.attachment_path] : []);
+  const urls = new Map<string,string>();
+  if (paths.length) {
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    const signed = await supabaseAdmin.storage.from('member-media').createSignedUrls(paths,600);
+    for (const s of signed.data ?? []) if (s.path && s.signedUrl) urls.set(s.path,s.signedUrl);
+  }
+  return (result.data ?? []).map(({ attachment_path, ...m }) => ({ ...m, sender_key: m.sender_key === own ? data.identity : m.sender_key, attachment_url: attachment_path ? urls.get(attachment_path) ?? null : null })).reverse();
 });
 export const sendMessage = createServerFn({ method:'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => sendMessageSchema.parse(input)).handler(async ({ data,context }) => {
   await authorize(context.supabase,data.identity);
   const own = await threadSide(context.supabase,data.identity,data.threadId);
-  const result = await context.supabase.from('direct_messages').insert({ thread_id:data.threadId,sender_key:own,sender_user:context.userId,content:data.text }).select('id').single();
+  const file = data.attachment;
+  if (file && !validChatAttachmentPath(file.path,context.userId,data.threadId)) throw new Error('This attachment is not allowed.');
+  const content = data.text || `📎 ${file?.name ?? ''}`;
+  const result = await context.supabase.from('direct_messages').insert({ thread_id:data.threadId,sender_key:own,sender_user:context.userId,content,attachment_path:file?.path ?? null,attachment_kind:file?.kind ?? null,attachment_name:file?.name ?? null }).select('id').single();
   if (result.error) throw new Error('Your message could not be sent. Please try again.');
   return { id:result.data.id };
 });
