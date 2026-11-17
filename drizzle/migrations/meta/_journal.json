@@ -218,6 +218,13 @@
       "when": 1794910881770,
       "tag": "0030_direct_message_attachments",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1794911134013,
+      "tag": "0031_direct_chat_attachment_uploads",
+      "breakpoints": true
     }
   ]
 }
