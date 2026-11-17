@@ -100,7 +100,7 @@ function InboxView({identity,name}:{identity:string;name:string}) {
 function ChatAttachment({url,kind,name}:{url:string;kind:string;name:string}){
   if(kind==='image')return <a href={url} target="_blank" rel="noreferrer"><img src={url} alt={name} loading="lazy" className="mb-2 max-h-72 w-full rounded object-cover"/></a>;
   if(kind==='video')return <video src={url} controls preload="metadata" playsInline className="mb-2 max-h-72 w-full rounded"/>;
-  if(kind==='audio')return <audio src={url} controls preload="metadata" className="mb-2 w-full max-w-xs"/>;
+  if(kind==='audio')return <audio src={url} controls preload="metadata" className="mb-2 block w-64 max-w-full"/>;
   return <a href={url} target="_blank" rel="noreferrer" download={name} className="mb-2 flex items-center gap-2 underline break-all"><FileText size={16}/>{name}</a>;
 }
 function Enquiries({identity,zh}:{identity:string;zh:boolean}) {
