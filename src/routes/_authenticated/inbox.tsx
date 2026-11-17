@@ -4,7 +4,8 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { Bell, CheckCheck, Loader2, Mail, MessageCircle, Send, ArrowLeft, Plus } from 'lucide-react';
+import { Bell, CheckCheck, Loader2, Mail, MessageCircle, Send, ArrowLeft, Plus, Paperclip, X, FileText } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 import { z } from 'zod';
 import { PersonLink, PersonAvatar } from '@/components/person-link';
 import { findMerchant } from '@/lib/catalog';
@@ -14,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { LinYuChatPanel } from '@/components/lin-yu-chat';
-import { incomingUnreadIds } from '@/lib/inbox';
+import { incomingUnreadIds, chatAttachmentKind, CHAT_ATTACHMENT_MAX_BYTES, type ChatAttachmentKind } from '@/lib/inbox';
 import { loadInbox, loadMessages, markChatRead, markNotificationRead, markNotificationsRead, openChat, sendMessage } from '@/lib/inbox.functions';
 
 const searchSchema = z.object({thread:z.string().uuid().optional().catch(undefined),tab:z.enum(['messages','notifications','ai','community','enquiries']).default('messages').catch('messages')});
@@ -41,9 +42,9 @@ function InboxPage() {
 }
 function InboxView({identity,name}:{identity:string;name:string}) {
   const { lang } = useLang(); const zh=lang==='zh'; const txt=(en:string,ch:string)=>zh?ch:en;
-  const {account}=useAccount();const {thread,tab}=Route.useSearch(); const navigate=useNavigate();const cache=useQueryClient();
+  const {account,user}=useAccount();const {thread,tab}=Route.useSearch(); const navigate=useNavigate();const cache=useQueryClient();
   const getInbox=useServerFn(loadInbox);const getMessages=useServerFn(loadMessages);const send=useServerFn(sendMessage);const read=useServerFn(markChatRead);const clear=useServerFn(markNotificationsRead);const start=useServerFn(openChat);const readNotice=useServerFn(markNotificationRead);
-  const [text,setText]=useState('');const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [recipient,setRecipient]=useState('');const [newChat,setNewChat]=useState(false);
+  const [text,setText]=useState('');const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [recipient,setRecipient]=useState('');const [newChat,setNewChat]=useState(false);const [file,setFile]=useState<File|null>(null);const fileInput=useRef<HTMLInputElement>(null);
   const bottom=useRef<HTMLDivElement>(null);
   const inbox=useQuery({queryKey:['inbox',identity],queryFn:()=>getInbox({data:{identity}}),enabled:!!identity,refetchInterval:10000});
   const selected=inbox.data?.chats.find(c=>c.id===thread);
@@ -57,7 +58,7 @@ function InboxView({identity,name}:{identity:string;name:string}) {
     return ()=>{active=false;};
   },[thread,identity,unread,tab,read,cache]);
   useEffect(()=>{bottom.current?.scrollIntoView({block:'nearest'});},[messages.data?.length]);
-  async function submit(e:FormEvent){e.preventDefault();if(!thread||busy||!text.trim())return;setBusy(true);setError('');try{await send({data:{identity,threadId:thread,text}});setText('');await refresh();}catch(e){setError(e instanceof Error?e.message:'Message not sent.');}finally{setBusy(false);}}
+  async function submit(e:FormEvent){e.preventDefault();if(!thread||busy||(!text.trim()&&!file))return;setBusy(true);setError('');let uploaded='';try{let attachment:{path:string;kind:ChatAttachmentKind;name:string}|undefined;if(file){if(!user)throw new Error(txt('Please sign in again.','请重新登录。'));const ext=(file.name.split('.').pop()||'bin').replace(/[^A-Za-z0-9]/g,'').slice(0,10)||'bin';const path=`${user.id}/direct-chats/${thread}/${crypto.randomUUID()}.${ext}`;const up=await supabase.storage.from('member-media').upload(path,file,{contentType:file.type||'application/octet-stream',upsert:false});if(up.error)throw new Error(txt('The attachment could not be uploaded.','附件上传失败。'));uploaded=path;attachment={path,kind:chatAttachmentKind(file.type),name:file.name.slice(0,160)};}await send({data:{identity,threadId:thread,text,attachment}});uploaded='';setText('');setFile(null);await refresh();}catch(e){setError(e instanceof Error?e.message:'Message not sent.');}finally{if(uploaded)void supabase.storage.from('member-media').remove([uploaded]);setBusy(false);}}
   async function openNotification(notification:NonNullable<typeof inbox.data>['notifications'][number]){setError('');try{await readNotice({data:{identity,notificationId:notification.id}});await refresh();if(notification.kind==='follow')await navigate({to:'/members/$id',params:{id:notification.actor_key}});else if(notification.kind==='forum'||notification.kind==='join'||notification.kind==='join_request')await navigate({to:'/communities/$id',params:{id:notification.target_id}});else await navigate({to:'/community',search:{post:notification.target_id}});}catch(e){setError(e instanceof Error?e.message:'Notification unavailable.');}}
   async function create(e:FormEvent){e.preventDefault();if(busy||!recipient.trim())return;setBusy(true);setError('');try{const id=recipient.trim().replace(/^.*\/members\//,'').split(/[?#/]/)[0];const result=await start({data:{identity,recipient:id}});await refresh();setNewChat(false);setRecipient('');await navigate({to:'/inbox',search:{thread:result.id,tab:'messages'}});}catch(e){setError(e instanceof Error?e.message:'Chat unavailable.');}finally{setBusy(false);}}
   return <section className="site-container section inbox-page">
@@ -77,11 +78,17 @@ function InboxView({identity,name}:{identity:string;name:string}) {
       </aside>
       <div className="inbox-conversation">{thread&&inbox.isSuccess&&!selected?<div className="flex flex-1 flex-col items-center justify-center gap-4 text-muted-foreground"><p>{txt('Conversation unavailable.','此会话无法访问。')}</p><Button variant="outline" onClick={()=>void navigate({to:'/inbox',search:{tab:'messages',thread:undefined}})}>{txt('Back to conversations','返回会话')}</Button></div>:!thread?<div className="flex flex-1 flex-col items-center justify-center gap-4 text-muted-foreground"><MessageCircle size={40}/><p>{txt('Your conversations','你的会话')}</p><Button variant="sportOutline" onClick={()=>{setRecipient('justin-sports');setNewChat(true);}}>{txt('Message JustIn Sports','联系 JustIn Sports')}</Button></div>:<>
         <div className="flex items-center gap-3 p-4 border-b border-border"><Button variant="ghost" size="icon" className="md:hidden" aria-label={txt('Back to conversations','返回会话')} onClick={()=>void navigate({to:'/inbox',search:{thread:undefined,tab:'messages'}})}><ArrowLeft size={18}/></Button>{selected?<PersonLink id={selected.key} name={selected.name} avatar={selected.avatar} size={36}/>:<span>{txt('Conversation','会话')}</span>}</div>
-        <div className="inbox-messages" role="log" aria-label={txt('Conversation messages','聊天消息')}>{messages.isPending?<Loader2 className="animate-spin"/>:messages.data?.length?messages.data.map(m=><div key={m.id} className={`chat-row ${m.sender_key===identity?'outgoing':'incoming'}`}>{m.sender_key!==identity&&selected&&<PersonLink id={selected.key} name={selected.name} avatar={selected.avatar} size={30} hideName/>}<div className={`inbox-message ${m.sender_key===identity?'outgoing':'incoming'}`}><p className="whitespace-pre-wrap break-words">{m.content}</p><div className="flex justify-end gap-2 text-xs mt-2 opacity-70"><time>{new Date(m.created_at).toLocaleTimeString(zh?'zh-CN':'en-MY',{hour:'2-digit',minute:'2-digit'})}</time>{m.sender_key===identity&&<span>{m.read_at?txt('Read','已读'):txt('Sent','已发送')}</span>}</div></div></div>):<p className="text-muted-foreground text-sm">{txt('No messages yet.','暂时没有消息。')}</p>}<div ref={bottom}/></div>
-        <form onSubmit={submit} className="flex items-end gap-3 border-t border-border p-4"><Textarea aria-label={txt('Message','消息')} value={text} onChange={e=>setText(e.target.value)} maxLength={2000} rows={2} placeholder={txt('Message…','消息…')} disabled={busy} className="resize-none min-w-0"/><Button variant="sport" size="icon" type="submit" aria-label={txt('Send message','发送消息')} disabled={busy||!text.trim()||!selected||messages.isError}>{busy?<Loader2 className="animate-spin"/>:<Send size={18}/>}</Button></form>
+        <div className="inbox-messages" role="log" aria-label={txt('Conversation messages','聊天消息')}>{messages.isPending?<Loader2 className="animate-spin"/>:messages.data?.length?messages.data.map(m=><div key={m.id} className={`chat-row ${m.sender_key===identity?'outgoing':'incoming'}`}>{m.sender_key!==identity&&selected&&<PersonLink id={selected.key} name={selected.name} avatar={selected.avatar} size={30} hideName/>}<div className={`inbox-message ${m.sender_key===identity?'outgoing':'incoming'}`}>{m.attachment_url&&m.attachment_kind&&<ChatAttachment url={m.attachment_url} kind={m.attachment_kind} name={m.attachment_name ?? 'file'}/>}{!(m.attachment_url&&m.content===`📎 ${m.attachment_name}`)&&<p className="whitespace-pre-wrap break-words">{m.content}</p>}<div className="flex justify-end gap-2 text-xs mt-2 opacity-70"><time>{new Date(m.created_at).toLocaleTimeString(zh?'zh-CN':'en-MY',{hour:'2-digit',minute:'2-digit'})}</time>{m.sender_key===identity&&<span>{m.read_at?txt('Read','已读'):txt('Sent','已发送')}</span>}</div></div></div>):<p className="text-muted-foreground text-sm">{txt('No messages yet.','暂时没有消息。')}</p>}<div ref={bottom}/></div>
+        <form onSubmit={submit} className="border-t border-border p-4">{file&&<div className="mb-2 flex items-center gap-2 text-sm"><Paperclip size={14}/><span className="truncate">{file.name}</span><Button type="button" variant="ghost" size="icon" aria-label={txt('Remove attachment','移除附件')} onClick={()=>setFile(null)}><X size={14}/></Button></div>}<div className="flex items-end gap-3"><input ref={fileInput} type="file" className="hidden" aria-label={txt('Attachment file','附件文件')} accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip" onChange={e=>{const f=e.target.files?.[0]??null;e.target.value='';if(f&&f.size>CHAT_ATTACHMENT_MAX_BYTES){setError(txt('Attachments can be up to 25 MB.','附件最大 25 MB。'));return;}setFile(f);}}/><Button type="button" variant="outline" size="icon" aria-label={txt('Add photo, video, audio or file','添加照片、视频、音频或文件')} disabled={busy} onClick={()=>fileInput.current?.click()}><Paperclip size={18}/></Button><Textarea aria-label={txt('Message','消息')} value={text} onChange={e=>setText(e.target.value)} maxLength={2000} rows={2} placeholder={txt('Message…','消息…')} disabled={busy} className="resize-none min-w-0"/><Button variant="sport" size="icon" type="submit" aria-label={txt('Send message','发送消息')} disabled={busy||(!text.trim()&&!file)||!selected||messages.isError}>{busy?<Loader2 className="animate-spin"/>:<Send size={18}/>}</Button></div></form>
       </>}</div>
     </div>}
   </section>;
+}
+function ChatAttachment({url,kind,name}:{url:string;kind:string;name:string}){
+  if(kind==='image')return <a href={url} target="_blank" rel="noreferrer"><img src={url} alt={name} loading="lazy" className="mb-2 max-h-72 w-full rounded object-cover"/></a>;
+  if(kind==='video')return <video src={url} controls preload="metadata" playsInline className="mb-2 max-h-72 w-full rounded"/>;
+  if(kind==='audio')return <audio src={url} controls preload="metadata" className="mb-2 w-full max-w-xs"/>;
+  return <a href={url} target="_blank" rel="noreferrer" download={name} className="mb-2 flex items-center gap-2 underline break-all"><FileText size={16}/>{name}</a>;
 }
 function Enquiries({identity,zh}:{identity:string;zh:boolean}) {
   const get=useServerFn(loadEnquiries);

@@ -288,6 +288,9 @@ export type Database = {
       }
       direct_messages: {
         Row: {
+          attachment_kind: string | null
+          attachment_name: string | null
+          attachment_path: string | null
           content: string
           created_at: string
           id: string
@@ -297,6 +300,9 @@ export type Database = {
           thread_id: string
         }
         Insert: {
+          attachment_kind?: string | null
+          attachment_name?: string | null
+          attachment_path?: string | null
           content: string
           created_at?: string
           id?: string
@@ -306,6 +312,9 @@ export type Database = {
           thread_id: string
         }
         Update: {
+          attachment_kind?: string | null
+          attachment_name?: string | null
+          attachment_path?: string | null
           content?: string
           created_at?: string
           id?: string

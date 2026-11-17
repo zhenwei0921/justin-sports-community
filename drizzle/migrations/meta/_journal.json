@@ -211,6 +211,13 @@
       "when": 1794819163850,
       "tag": "0029_justin_sports_club_manager",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1794910881770,
+      "tag": "0030_direct_message_attachments",
+      "breakpoints": true
     }
   ]
 }
