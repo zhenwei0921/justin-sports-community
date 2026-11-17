@@ -13,7 +13,7 @@ export function chatAttachmentKind(type: string): ChatAttachmentKind {
 }
 export function validChatAttachmentPath(path: string, userId: string, threadId: string): boolean {
   const parts = path.split('/');
-  return parts.length === 4 && parts[0] === userId && parts[1] === 'direct-chats' && parts[2] === threadId && /^[A-Za-z0-9._-]{1,200}$/.test(parts[3]) && !parts[3].startsWith('.');
+  return parts.length === 4 && parts[0] === userId && parts[1] === 'direct-chats' && parts[2] === threadId && /^[A-Za-z0-9._-]{1,200}$/.test(parts[3] ?? '') && !(parts[3] ?? '').startsWith('.');
 }
 export const chatAttachmentSchema = z.object({ path: z.string().min(1).max(400), kind: z.enum(['image','video','audio','file']), name: z.string().trim().min(1).max(160) });
 export const sendMessageSchema = threadSchema.extend({ text: z.string().trim().max(2000).default(''), attachment: chatAttachmentSchema.optional() })
