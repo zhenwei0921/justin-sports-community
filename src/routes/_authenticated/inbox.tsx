@@ -66,7 +66,7 @@ function InboxView({identity,name}:{identity:string;name:string}) {
       const type=['audio/webm','audio/mp4','audio/ogg'].find(t=>MediaRecorder.isTypeSupported(t))??'';
       const rec=new MediaRecorder(stream,type?{mimeType:type}:undefined);const chunks:Blob[]=[];
       rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
-      rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());setRecording(false);const mime=(rec.mimeType||type||'audio/webm').split(';')[0];const ext=mime.includes('mp4')?'m4a':mime.includes('ogg')?'ogg':'webm';const blob=new Blob(chunks,{type:mime});if(!blob.size)return;if(blob.size>CHAT_ATTACHMENT_MAX_BYTES){setError(txt('Voice messages can be up to 25 MB.','语音消息最大 25 MB。'));return;}setFile(new File([blob],`voice-message-${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}.${ext}`,{type:mime}));};
+      rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());setRecording(false);const mime=(rec.mimeType||type||'audio/webm').split(';')[0] ?? 'audio/webm';const ext=mime.includes('mp4')?'m4a':mime.includes('ogg')?'ogg':'webm';const blob=new Blob(chunks,{type:mime});if(!blob.size)return;if(blob.size>CHAT_ATTACHMENT_MAX_BYTES){setError(txt('Voice messages can be up to 25 MB.','语音消息最大 25 MB。'));return;}setFile(new File([blob],`voice-message-${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}.${ext}`,{type:mime}));};
       recorder.current=rec;rec.start();setRecording(true);
     }catch{setError(txt('Microphone access was blocked. Allow it in your browser to record.','无法使用麦克风，请在浏览器中允许后再录音。'));}
   }
