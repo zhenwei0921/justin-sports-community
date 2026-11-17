@@ -1,0 +1,2 @@
+GRANT INSERT (attachment_path, attachment_kind, attachment_name) ON public.direct_messages TO authenticated;
+GRANT SELECT (attachment_path, attachment_kind, attachment_name) ON public.direct_messages TO authenticated;

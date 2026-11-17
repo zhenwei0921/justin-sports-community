@@ -225,6 +225,13 @@
       "when": 1794911134013,
       "tag": "0031_direct_chat_attachment_uploads",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1794911265985,
+      "tag": "0032_grant_direct_message_attachment_columns",
+      "breakpoints": true
     }
   ]
 }
