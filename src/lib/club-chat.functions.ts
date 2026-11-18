@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { clubIdSchema, clubMessageSchema, clubSettingsSchema, forumDeleteSchema, forumPostSchema, identityOnlySchema, joinSchema, reviewMemberSchema, validForumPhoto, validClubAttachmentPath } from '@/lib/club-chat';
+import { clubIdSchema, clubMessageSchema, clubSettingsSchema, forumDeleteSchema, forumPostSchema, forumReplySchema, forumReplyDeleteSchema, identityOnlySchema, joinSchema, reviewMemberSchema, validForumPhoto, validClubAttachmentPath } from '@/lib/club-chat';
 import { isMemberClubId } from '@/lib/member-clubs';
 import { findMerchant } from '@/lib/catalog';
 import { resolvePeople } from '@/lib/identity-display';
@@ -93,13 +93,20 @@ export const loadClubForum = createServerFn({ method: 'POST' }).middleware([requ
   if (member.data !== true && !manager) throw new Error('Join the club to read its forum.');
   const posts = await db.from('club_posts').select('id,user_id,author_key,title,body,announcement,created_at,photos').eq('club_id', data.clubId).order('announcement', { ascending: false }).order('created_at', { ascending: false }).limit(100);
   if (posts.error) throw new Error('Forum could not be loaded.');
-  const people = await resolvePeople(db, (posts.data ?? []).map(p => p.author_key));
+  const ids = (posts.data ?? []).map(p => p.id);
+  const [likes, replies] = ids.length ? await Promise.all([
+    db.from('club_post_likes').select('post_id,liker_key').in('post_id', ids),
+    db.from('club_post_replies').select('id,post_id,author_key,body,created_at').in('post_id', ids).order('created_at', { ascending: true }),
+  ]) : [{ data: [] as { post_id: string; liker_key: string }[] }, { data: [] as { id: string; post_id: string; author_key: string; body: string; created_at: string }[] }];
+  const people = await resolvePeople(db, [...(posts.data ?? []).map(p => p.author_key), ...(replies.data ?? []).map(r => r.author_key)]);
   return await Promise.all((posts.data ?? []).map(async p => {
+    const postLikes = (likes.data ?? []).filter(l => l.post_id === p.id);
+    const postReplies = (replies.data ?? []).filter(r => r.post_id === p.id).map(r => { const who = people.get(r.author_key); return { id: r.id, key: r.author_key, name: who?.name || 'Member', avatar: who?.avatar ?? '', body: r.body, createdAt: r.created_at, canDelete: manager || r.author_key === data.identity }; });
     const paths = p.photos.filter(path => validForumPhoto(path, p.user_id, data.clubId));
     const signed = paths.length ? await db.storage.from('member-media').createSignedUrls(paths, 300) : null;
     if (signed?.error) throw new Error('Forum photos could not be loaded.');
     const author = people.get(p.author_key);
-    return { id: p.id, key: p.author_key, name: author?.name || 'Member', avatar: author?.avatar ?? '', title: p.title, body: p.body, announcement: p.announcement, createdAt: p.created_at, canDelete: manager || p.author_key === data.identity, photos: (signed?.data ?? []).flatMap(photo => photo.signedUrl ? [photo.signedUrl] : []) };
+    return { id: p.id, key: p.author_key, name: author?.name || 'Member', avatar: author?.avatar ?? '', title: p.title, body: p.body, announcement: p.announcement, createdAt: p.created_at, canDelete: manager || p.author_key === data.identity, likeCount: postLikes.length, liked: postLikes.some(l => l.liker_key === data.identity), replies: postReplies, photos: (signed?.data ?? []).flatMap(photo => photo.signedUrl ? [photo.signedUrl] : []) };
   }));
 });
 
@@ -124,6 +131,33 @@ export const deleteForumPost = createServerFn({ method: 'POST' }).middleware([re
   if (post.data.author_key !== data.identity && !(await managerAs(db, data.clubId, data.identity))) throw new Error('Only the author or a club manager can remove this post.');
   const r = await db.from('club_posts').delete().eq('id', data.postId).eq('club_id', data.clubId);
   if (r.error) throw new Error('Post could not be removed.');
+  return { ok: true };
+});
+
+export const toggleForumLike = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => forumDeleteSchema.parse(i)).handler(async ({ data, context }) => {
+  const db = context.supabase; await authorize(db, data.identity);
+  const existing = await db.from('club_post_likes').select('post_id').eq('post_id', data.postId).eq('liker_key', data.identity).maybeSingle();
+  const r = existing.data
+    ? await db.from('club_post_likes').delete().eq('post_id', data.postId).eq('liker_key', data.identity)
+    : await db.from('club_post_likes').insert({ post_id: data.postId, club_id: data.clubId, liker_key: data.identity, user_id: context.userId });
+  if (r.error) throw new Error('Join the club to like forum topics.');
+  return { liked: !existing.data };
+});
+
+export const addForumReply = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => forumReplySchema.parse(i)).handler(async ({ data, context }) => {
+  const db = context.supabase; await authorize(db, data.identity);
+  const r = await db.from('club_post_replies').insert({ post_id: data.postId, club_id: data.clubId, author_key: data.identity, user_id: context.userId, body: data.body });
+  if (r.error) throw new Error('Join the club to reply.');
+  return { ok: true };
+});
+
+export const deleteForumReply = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => forumReplyDeleteSchema.parse(i)).handler(async ({ data, context }) => {
+  const db = context.supabase; await authorize(db, data.identity);
+  const reply = await db.from('club_post_replies').select('author_key').eq('id', data.replyId).eq('club_id', data.clubId).maybeSingle();
+  if (reply.error || !reply.data) throw new Error('Reply could not be found.');
+  if (reply.data.author_key !== data.identity && !(await managerAs(db, data.clubId, data.identity))) throw new Error('Only the author or a club manager can remove this reply.');
+  const r = await db.from('club_post_replies').delete().eq('id', data.replyId).eq('club_id', data.clubId);
+  if (r.error) throw new Error('Reply could not be removed.');
   return { ok: true };
 });
 

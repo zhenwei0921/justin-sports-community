@@ -34,6 +34,8 @@ export const forumPostSchema = z.object({
   photos: z.array(z.string().max(250)).max(20).default([]),
 });
 export const forumDeleteSchema = z.object({ clubId, identity, postId: z.string().uuid() });
+export const forumReplySchema = forumDeleteSchema.extend({ body: z.string().trim().min(1).max(1000) });
+export const forumReplyDeleteSchema = z.object({ clubId, identity, replyId: z.string().uuid() });
 
 export function validForumPhoto(path: string, userId: string, clubId: string): boolean {
   const parts = path.split('/');

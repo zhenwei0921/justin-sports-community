@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { ImagePlus, Megaphone, Trash2, X } from 'lucide-react';
+import { Heart, ImagePlus, Megaphone, MessageCircle, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { createForumPost, deleteForumPost, loadClubForum } from '@/lib/club-chat.functions';
+import { addForumReply, createForumPost, deleteForumPost, deleteForumReply, loadClubForum, toggleForumLike } from '@/lib/club-chat.functions';
 import { useLang } from '@/lib/i18n';
 import { useAccount } from '@/components/account-provider';
 import { compressCommunityPhoto } from '@/lib/community-media';
@@ -19,7 +19,8 @@ export function ClubForum({ clubId, manager }: { clubId: string; manager: boolea
   const { user, actor: identity } = useAccount();
   const input = useRef<HTMLInputElement>(null);
   const [photos, setPhotos] = useState<string[]>([]);
-  const load = useServerFn(loadClubForum), create = useServerFn(createForumPost), remove = useServerFn(deleteForumPost);
+  const load = useServerFn(loadClubForum), create = useServerFn(createForumPost), remove = useServerFn(deleteForumPost), like = useServerFn(toggleForumLike), reply = useServerFn(addForumReply), removeReply = useServerFn(deleteForumReply);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
   const key = ['club-forum', clubId, identity];
   const forum = useQuery({ queryKey: key, queryFn: () => load({ data: { clubId, identity } }), enabled: !!identity, refetchInterval: 240000 });
   const [title, setTitle] = useState('');
@@ -83,6 +84,18 @@ export function ClubForum({ clubId, manager }: { clubId: string; manager: boolea
       <p className="whitespace-pre-wrap text-sm">{p.body}</p>
       {p.photos.length > 0 && <div className="my-3 grid grid-cols-2 sm:grid-cols-3 gap-2">{p.photos.map((src, i) => <EnlargablePhoto key={src} src={src} alt={`${p.title} · ${i + 1}`} photos={p.photos.map(url => ({ src: url, caption: p.title }))} className="aspect-square w-full object-cover rounded-md" />)}</div>}
       <div className="flex flex-wrap items-center gap-2 text-muted-foreground"><PersonLink id={p.key} name={p.name} avatar={p.avatar} size={28} /><small>· {new Date(p.createdAt).toLocaleString()}</small></div>
+      <div className="mt-2 flex items-center gap-3 text-sm">
+        <Button size="sm" variant="ghost" disabled={busy} aria-pressed={p.liked} aria-label={t('Like topic', '点赞主题')} onClick={() => run(() => like({ data: { clubId, identity, postId: p.id } }))}><Heart className={p.liked ? 'fill-primary text-primary' : ''} />{p.likeCount}</Button>
+        <span className="flex items-center gap-1 text-muted-foreground"><MessageCircle size={16} />{p.replies.length}</span>
+      </div>
+      {p.replies.length > 0 && <ul className="mt-2 grid gap-2 border-l-2 border-border pl-3">{p.replies.map(r => <li key={r.id} className="text-sm">
+        <div className="flex items-center justify-between gap-2"><PersonLink id={r.key} name={r.name} avatar={r.avatar} size={22} />{r.canDelete && <Button size="icon" variant="ghost" className="h-7 w-7" disabled={busy} aria-label={t('Delete reply', '删除回复')} onClick={() => run(() => removeReply({ data: { clubId, identity, replyId: r.id } }))}><Trash2 size={14} /></Button>}</div>
+        <p className="whitespace-pre-wrap">{r.body}</p>
+      </li>)}</ul>}
+      <form className="mt-2 flex gap-2" onSubmit={e => { e.preventDefault(); const body = (drafts[p.id] ?? '').trim(); if (!body || busy) return; run(async () => { await reply({ data: { clubId, identity, postId: p.id, body } }); setDrafts(d => ({ ...d, [p.id]: '' })); }); }}>
+        <input disabled={busy} maxLength={1000} className="flex-1 rounded-md border border-input bg-background px-3 py-1.5 text-sm" aria-label={t('Write a reply', '写回复')} placeholder={t('Write a reply…', '写回复…')} value={drafts[p.id] ?? ''} onChange={e => setDrafts(d => ({ ...d, [p.id]: e.target.value }))} />
+        <Button type="submit" size="sm" variant="outline" disabled={busy || !(drafts[p.id] ?? '').trim()}>{t('Reply', '回复')}</Button>
+      </form>
     </li>)}</ul> : <p className="text-muted-foreground">{t('No topics yet. Start the first one!', '还没有主题，来发起第一个吧！')}</p>}
   </div>;
 }

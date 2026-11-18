@@ -191,6 +191,76 @@ export type Database = {
           },
         ]
       }
+      club_post_likes: {
+        Row: {
+          club_id: string
+          created_at: string
+          liker_key: string
+          post_id: string
+          user_id: string
+        }
+        Insert: {
+          club_id: string
+          created_at?: string
+          liker_key: string
+          post_id: string
+          user_id?: string
+        }
+        Update: {
+          club_id?: string
+          created_at?: string
+          liker_key?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "club_post_likes_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "club_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      club_post_replies: {
+        Row: {
+          author_key: string
+          body: string
+          club_id: string
+          created_at: string
+          id: string
+          post_id: string
+          user_id: string
+        }
+        Insert: {
+          author_key: string
+          body: string
+          club_id: string
+          created_at?: string
+          id?: string
+          post_id: string
+          user_id?: string
+        }
+        Update: {
+          author_key?: string
+          body?: string
+          club_id?: string
+          created_at?: string
+          id?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "club_post_replies_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "club_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       club_posts: {
         Row: {
           announcement: boolean
