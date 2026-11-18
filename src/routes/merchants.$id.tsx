@@ -16,6 +16,8 @@ import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 import { getMemberClub } from '@/lib/member-clubs.functions';
 import { isMemberClubId } from '@/lib/member-clubs';
 import { useLang } from '@/lib/i18n';
+import { useCommunity, type Member } from '@/lib/members';
+import { PostCard } from '@/components/community-post';
 const clubQuery = (id: string) => queryOptions({ queryKey: ['member-club', id], queryFn: () => getMemberClub({ data: { id } }) });
 export const Route = createFileRoute('/merchants/$id')({
   loader: async ({ params, context }) => {
@@ -63,7 +65,8 @@ function MerchantProfile({ id }: { id: string }) {
   const followed = social.followed.includes(id);
   const [followBusy, setFollowBusy] = useState(false);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState('Programmes');
+  const [tab, setTab] = useState('Feed');
+  const { posts, findMember } = useCommunity();
   const [offer, setOffer] = useState<Offer | null>(null);
   const overrides = usePageOverrides();
   const m = withPageOverride(findMerchant(id), overrides.get(id));
@@ -73,7 +76,10 @@ function MerchantProfile({ id }: { id: string }) {
   if (hiddenState && !adminView) return <PageUnavailable />;
   const offers = merchantOffers.filter(x => x.merchantId === id);
   const events = allEvents.filter(e => !catalogStates.has(e.id) && e.merchantId === id && (e.kind === 'activity' || e.kind === 'tournament'));
-  const tabs = [...(events.length ? ['Events'] : []), ...(offers.some(x => x.kind === 'product') ? ['Products'] : []), ...(offers.some(x => x.kind !== 'product') ? ['Programmes'] : []), 'About'];
+  // Merchant pages post like members: posts published as this page form its Feed.
+  const author: Member = findMember(id) ?? { id, name: m.name, handle: '@' + id, badge: m.kind === 'club' ? 'Club' : 'Academy', bio: m.bio, clubs: [], avatar: m.image ?? '', sessions: 0, followers: 0, following: 0 };
+  const feed = posts.filter(p => p.memberId === id && !p.archived);
+  const tabs = ['Feed', ...(events.length ? ['Events'] : []), ...(offers.some(x => x.kind === 'product') ? ['Products'] : []), ...(offers.some(x => x.kind !== 'product') ? ['Programmes'] : []), 'About'];
   const active = tabs.includes(tab) ? tab : tabs[0];
   async function toggleFollow() { if (!requireAccount() || followBusy) return; setFollowBusy(true); try { await social.change('follow', id, !followed); setError(''); } catch (e) { setError(e instanceof Error ? e.message : 'Please try again.'); } finally { setFollowBusy(false); } }
   return <section className="section site-container merchant-page">
@@ -81,7 +87,7 @@ function MerchantProfile({ id }: { id: string }) {
     <header className="profile-head merchant-head">{m.image && <img src={m.image} alt={m.name} width={112} height={112} className="merchant-avatar" />}<div><p className="section-label">{t(m.kind === 'club' ? 'Club' : 'Academy')} · {t(sportName(m.sport))}</p><h1 className="section-heading">{m.name}</h1><p className="merchant-followers"><strong>{(m.followers + (counts.data?.followers ?? 0)).toLocaleString()}</strong> {t('Followers')}</p><p className="profile-bio">{t(m.bio)}</p><div className="phase-actions">{adminView ? <><ManagePageButton variant="default" /><EditManagedPageButton id={id} showHeadline={false} current={{ name: m.name, headline: '', bio: m.bio }} /></> : <Button variant={followed ? 'outline' : 'default'} aria-pressed={followed} disabled={followBusy} onClick={toggleFollow}>{followed ? <Check /> : <UserPlus />}{t(followed ? 'Following' : 'Follow')}</Button>}<Button asChild variant="outline"><Link to="/communities/$id" params={{ id }}><MessageCircle />{t('Our Community')}</Link></Button></div></div></header>
     {error && <p role="alert">{error}</p>}
     <nav className="profile-tabs merchant-tabs" aria-label={t('Club')}>{tabs.map(x => <Button variant="ghost" key={x} className={active === x ? 'is-active' : ''} onClick={() => setTab(x)} aria-pressed={active === x}>{t(x)}</Button>)}</nav>
-    {active === 'About' ? <div className="merchant-about"><h2 className="section-heading">{t('About')}</h2><p>{t(m.bio)}</p><h3><MapPin size={18} />{t('Our location')}</h3><p>{m.address}</p><p>{m.hours}</p>{m.image && <img className="about-photo" src={m.image} alt={m.name} />}</div> : <>
+    {active === 'Feed' ? (feed.length ? <div className="plaza-feed grid gap-6 max-w-2xl">{feed.map(p => <PostCard key={p.id} post={p} member={{ ...author, name: m.name, avatar: author.avatar || m.image || '' }} manage={adminView} />)}</div> : <div className="text-muted-foreground"><p>{t('No posts yet.')}</p>{adminView && <Button asChild variant="sport" className="mt-4"><Link to="/community">{t('Create post')}</Link></Button>}</div>) : active === 'About' ? <div className="merchant-about"><h2 className="section-heading">{t('About')}</h2><p>{t(m.bio)}</p><h3><MapPin size={18} />{t('Our location')}</h3><p>{m.address}</p><p>{m.hours}</p>{m.image && <img className="about-photo" src={m.image} alt={m.name} />}</div> : <>
       <p className="section-label mb-6">{t('Sample prices · No real payments')}{m.id === 'kheow-bin-taekwondo-academy' && ` · ${t('Ages 5–18')}`}</p>
       <div className="program-grid merchant-offers">{active === 'Events' ? events.map(e => <OfferCard key={e.id} offer={eventOffer(e)} onSelect={setOffer} />) : offers.filter(x => active === 'Products' ? x.kind === 'product' : x.kind !== 'product').map(x => <OfferCard key={x.id} offer={x} onSelect={setOffer} />)}</div>
     </>}
