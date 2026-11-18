@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
 import { findMerchant } from '@/lib/catalog';
+import { signProfileAvatars } from '@/lib/avatar-signing';
 
 /** Public display fields for any identity key (personal user ID or managed identity). */
 export type DisplayPerson = { key: string; name: string; badge: string; avatar: string };
@@ -19,9 +20,10 @@ export async function resolvePeople(client: SupabaseClient<Database>, keys: stri
   const rows = new Map<string, { name: string; label: string; avatar_path: string }>();
   for (const p of personal.data ?? []) rows.set(p.id, p);
   for (const m of managed.data ?? []) rows.set(m.identity_id, m);
-  const paths = [...rows.values()].map(r => r.avatar_path).filter(Boolean);
+  const paths = (managed.data ?? []).map(r => r.avatar_path).filter(Boolean);
   const signed = paths.length ? await client.storage.from('member-media').createSignedUrls(paths, 3600) : { data: [] };
   const urlByPath = new Map((signed.data ?? []).filter(s => s.signedUrl).map(s => [s.path, s.signedUrl]));
+  for (const [path, url] of await signProfileAvatars(personal.data ?? [])) urlByPath.set(path, url);
   const out = new Map<string, DisplayPerson>();
   for (const key of unique) { const r = rows.get(key); const shop = r ? undefined : findMerchant(key); out.set(key, { key, name: r?.name ?? shop?.name ?? '', badge: r?.label ?? (shop ? (shop.kind === 'club' ? 'Club' : 'Academy') : ''), avatar: r?.avatar_path ? urlByPath.get(r.avatar_path) ?? '' : shop?.image ?? '' }); }
   return out;

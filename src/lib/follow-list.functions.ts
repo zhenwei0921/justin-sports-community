@@ -1,4 +1,5 @@
 import { createServerFn } from '@tanstack/react-start';
+import { signProfileAvatars } from '@/lib/avatar-signing';
 import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { findMerchant } from '@/lib/catalog';
@@ -42,7 +43,9 @@ export const getFollowList = createServerFn({ method: 'GET' })
     for (const p of profiles.data ?? []) rows.set(p.id, p);
     for (const m of managed.data ?? []) rows.set(m.identity_id, m);
     const signed = new Map<string, string>();
-    await Promise.all([...rows.entries()].filter(([, r]) => r.avatar_path).map(async ([k, r]) => {
+    const personalUrls = await signProfileAvatars(profiles.data ?? []);
+    for (const p of profiles.data ?? []) { const u = personalUrls.get(p.avatar_path); if (u) signed.set(p.id, u); }
+    await Promise.all((managed.data ?? []).filter(r => r.avatar_path).map(r => [r.identity_id, r] as const).map(async ([k, r]) => {
       const s = await client.storage.from('member-media').createSignedUrl(r.avatar_path, 3600);
       if (!s.error) signed.set(k, s.data.signedUrl);
     }));

@@ -1,4 +1,5 @@
 import { createServerFn } from '@tanstack/react-start';
+import { signProfileAvatars } from '@/lib/avatar-signing';
 import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 
@@ -25,9 +26,11 @@ export const getPublicProfile = createServerFn({ method: 'GET' })
     if (result.error) throw new Error('This member profile could not be loaded.');
     if (!result.data) return null;
     let avatar = '';
-    if (result.data.avatar_path) {
+    if (result.data.avatar_path && managed) {
       const signed = await client.storage.from('member-media').createSignedUrl(result.data.avatar_path, 3600);
       if (!signed.error) avatar = signed.data.signedUrl;
+    } else if (result.data.avatar_path) {
+      avatar = (await signProfileAvatars([{ id: data.id, avatar_path: result.data.avatar_path }])).get(result.data.avatar_path) ?? '';
     }
     return { id: data.id, name: String(result.data.name), badge: String(result.data.label), bio: String(result.data.bio), location: String(result.data.location), avatar, handle: '', clubs: [], sessions: 0, followers: 0, following: 0 };
   });

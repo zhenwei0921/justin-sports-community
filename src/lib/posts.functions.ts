@@ -1,4 +1,5 @@
 import { createServerFn } from '@tanstack/react-start';
+import { signProfileAvatars } from '@/lib/avatar-signing';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
@@ -47,9 +48,10 @@ export const listCloudPosts = createServerFn({ method: 'GET' }).handler(async ()
   const paths = posts.flatMap(p => [...p.photos, p.video_path, p.audio_path].filter(Boolean));
   const signed = paths.length ? await client.storage.from('member-media').createSignedUrls(paths, 3600) : { data: [] };
   const urlByPath = new Map((signed.data ?? []).map(s => [s.path, s.signedUrl]));
-  const avatarPaths = [...(authors.data ?? []), ...(managed.data ?? [])].map(a => a.avatar_path).filter(Boolean);
+  const avatarPaths = (managed.data ?? []).map(a => a.avatar_path).filter(Boolean);
   const signedAvatars = avatarPaths.length ? await client.storage.from('member-media').createSignedUrls(avatarPaths, 3600) : { data: [] };
   const avatarByPath = new Map((signedAvatars.data ?? []).map(s => [s.path, s.signedUrl]));
+  for (const [path, url] of await signProfileAvatars(authors.data ?? [])) avatarByPath.set(path, url);
   const authorById = new Map((authors.data ?? []).map(a => [a.id, a]));
   return posts.map(p => {
     const author = managed.data?.find(a => a.identity_id === p.author_key) ?? authorById.get(p.author_id);
