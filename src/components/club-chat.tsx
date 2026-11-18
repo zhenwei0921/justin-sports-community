@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { Check, Clock, Paperclip, Send, Users, X } from 'lucide-react';
+import { Check, Clock, MoreHorizontal, Paperclip, Send, Users, X } from 'lucide-react';
 import { ChatAttachControls, ChatAttachment, removeChatFile, uploadChatFile } from '@/components/chat-attachments';
 import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Switch } from '@/components/ui/switch';
 import { loadClubChat, reviewClubMember, saveClubSettings, setClubMemberRole, sendClubMessage, setClubMembership } from '@/lib/club-chat.functions';
 import { useLang } from '@/lib/i18n';
@@ -14,6 +15,7 @@ import { PersonLink, PersonAvatar } from '@/components/person-link';
 export function ClubChat({ clubId }: { clubId: string }) {
   const { lang } = useLang();
   const t = (en: string, zh: string) => lang === 'zh' ? zh : en;
+  const roleLabel = (r: string) => r === 'owner' ? t('Owner', '创建者') : r === 'admin' ? t('Admin', '管理员') : r === 'moderator' ? t('Moderator', '版主') : t('Member', '成员');
   const qc = useQueryClient();
   const { actor: identity, user } = useAccount();
   const load = useServerFn(loadClubChat), send = useServerFn(sendClubMessage), member = useServerFn(setClubMembership), settings = useServerFn(saveClubSettings), review = useServerFn(reviewClubMember), setRole = useServerFn(setClubMemberRole);
@@ -50,7 +52,10 @@ export function ClubChat({ clubId }: { clubId: string }) {
       </form>
     </> : <div><p>{t('Join as a member to use the group chat.', '成为成员后即可使用群聊。')}</p><Button disabled={busy} onClick={() => run(() => member({ data: { clubId, identity, join: true } }))}><Users />{t('Join our club', '加入社团')}</Button></div>)}
     {tab === 'forum' && (d.status === 'approved' || d.manager ? <ClubForum clubId={clubId} manager={d.manager || d.people.some(p => p.key === identity && p.role === 'moderator')} /> : <p>{t('Join as a member to use the forum.', '成为成员后即可使用论坛。')}</p>)}
-    {tab === 'members' && <ul className="grid gap-2">{d.people.filter(p => p.status === 'approved').map(p => <li key={p.key} className="flex items-center justify-between gap-2"><span className="flex items-center gap-2"><PersonLink id={p.key} name={p.name} avatar={p.avatar} size={36} />{p.role === 'moderator' && <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs text-primary">{t('Moderator', '版主')}</span>}</span>{d.manager && p.key !== identity && <select aria-label={t(`Role for ${p.name}`, `${p.name} 的角色`)} disabled={busy} className="rounded-md border border-input bg-background px-2 py-1 text-sm" value={p.role} onChange={e => { const role = e.target.value as 'member' | 'moderator'; run(() => setRole({ data: { clubId, identity, memberKey: p.key, role } })); }}><option value="member">{t('Member', '成员')}</option><option value="moderator">{t('Moderator', '版主')}</option></select>}</li>)}{!d.members && <li>{t('No members yet.', '暂无成员。')}</li>}</ul>}
+    {tab === 'members' && <ul className="grid gap-2">{d.people.filter(p => p.status === 'approved').map(p => <li key={p.key} className="flex items-center justify-between gap-2"><span className="flex items-center gap-2"><PersonLink id={p.key} name={p.name} avatar={p.avatar} size={36} /><span className={`rounded-full px-2 py-0.5 text-xs ${p.role === 'member' ? 'bg-muted text-muted-foreground' : 'bg-primary/15 text-primary'}`}>{roleLabel(p.role)}</span></span>{d.manager && p.key !== identity && p.role !== 'owner' && <DropdownMenu><DropdownMenuTrigger asChild><Button size="icon" variant="ghost" disabled={busy} aria-label={t(`Edit ${p.name}`, `编辑 ${p.name}`)}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
+      {(['admin', 'moderator', 'member'] as const).filter(r => r !== p.role).map(r => <DropdownMenuItem key={r} onSelect={() => run(() => setRole({ data: { clubId, identity, memberKey: p.key, role: r } }))}>{t(`Set as ${roleLabel(r)}`, `设为${roleLabel(r)}`)}</DropdownMenuItem>)}
+      <DropdownMenuItem className="text-destructive" onSelect={() => { if (window.confirm(t(`Remove ${p.name} from the club?`, `确定将 ${p.name} 移出社团？`))) run(() => review({ data: { clubId, identity, memberKey: p.key, approve: false } })); }}>{t('Remove from club', '移出社团')}</DropdownMenuItem>
+    </DropdownMenuContent></DropdownMenu>}</li>)}{!d.members && <li>{t('No members yet.', '暂无成员。')}</li>}</ul>}
     {tab === 'manage' && d.manager && <div className="grid gap-4">
       <label className="flex items-center justify-between gap-3">{t('Approve new members before they join', '新成员需管理员审核')}<Switch checked={d.joinMode === 'approval'} disabled={busy} onCheckedChange={v => run(() => settings({ data: { clubId, identity, joinMode: v ? 'approval' : 'open', membersPublic: d.membersPublic } }))} /></label>
       <div><h3 className="font-display text-xl">{t('Waiting for approval', '待审核')}</h3>{pending.length ? <ul className="grid gap-2 mt-2">{pending.map(p => <li key={p.key} className="flex items-center justify-between gap-2"><PersonLink id={p.key} name={p.name} avatar={p.avatar} size={32} /><span className="flex gap-1"><Button size="sm" disabled={busy} onClick={() => run(() => review({ data: { clubId, identity, memberKey: p.key, approve: true } }))}><Check />{t('Approve', '通过')}</Button><Button size="sm" variant="outline" disabled={busy} onClick={() => run(() => review({ data: { clubId, identity, memberKey: p.key, approve: false } }))}><X />{t('Decline', '拒绝')}</Button></span></li>)}</ul> : <p className="text-muted-foreground">{t('No requests right now.', '暂无申请。')}</p>}</div>

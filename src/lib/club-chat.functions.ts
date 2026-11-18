@@ -2,14 +2,14 @@ import { createServerFn } from '@tanstack/react-start';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { clubIdSchema, clubMessageSchema, clubSettingsSchema, forumDeleteSchema, forumPostSchema, forumReplySchema, forumReplyDeleteSchema, identityOnlySchema, joinSchema, reviewMemberSchema, memberRoleSchema, forumRights, validForumPhoto, validClubAttachmentPath } from '@/lib/club-chat';
+import { clubIdSchema, clubMessageSchema, clubSettingsSchema, forumDeleteSchema, forumPostSchema, forumReplySchema, forumReplyDeleteSchema, identityOnlySchema, joinSchema, reviewMemberSchema, memberRoleSchema, forumRights, memberBadge, validForumPhoto, validClubAttachmentPath } from '@/lib/club-chat';
 import { isMemberClubId } from '@/lib/member-clubs';
 import { findMerchant } from '@/lib/catalog';
 import { resolvePeople } from '@/lib/identity-display';
 
 type Db = SupabaseClient<Database>;
 type Msg = { id: string; key: string; name: string; avatar: string; mine: boolean; content: string; createdAt: string; attachmentUrl: string | null; attachmentKind: string | null; attachmentName: string | null };
-type Person = { key: string; name: string; avatar: string; status: 'approved' | 'pending'; role: 'member' | 'moderator' };
+type Person = { key: string; name: string; avatar: string; status: 'approved' | 'pending'; role: 'owner' | 'admin' | 'moderator' | 'member' };
 
 async function authorize(db: Db, identity: string) {
   const r = await db.rpc('can_use_chat_identity', { identity_key: identity });
@@ -18,6 +18,10 @@ async function authorize(db: Db, identity: string) {
 async function managerAs(db: Db, clubId: string, identity: string) {
   const r = await db.rpc('is_club_manager_as', { _club: clubId, _key: identity });
   return r.data === true;
+}
+async function clubOwnerKey(db: Db, clubId: string) {
+  const row = await db.from('member_clubs').select('owner_key,owner_id').eq('id', clubId).maybeSingle();
+  return row.data ? (row.data.owner_key || row.data.owner_id) : 'justin-sports';
 }
 async function moderatorAs(db: Db, clubId: string, identity: string) {
   const r = await db.rpc('is_club_moderator_as', { _club: clubId, _key: identity });
@@ -35,7 +39,8 @@ export const loadClubChat = createServerFn({ method: 'POST' }).middleware([requi
   const joinMode = (settings.data?.join_mode ?? 'open') as 'open' | 'approval';
   const membersPublic = settings.data?.members_public ?? true;
   const status = (mine.data?.status ?? (manager ? 'approved' : null)) as 'approved' | 'pending' | null;
-  const base = { status, manager, joinMode, membersPublic, members: 0, messages: [] as Msg[], people: [] as Person[] };
+  const ownerKey = await clubOwnerKey(db, data.clubId);
+  const base = { status, manager, ownerKey, joinMode, membersPublic, members: 0, messages: [] as Msg[], people: [] as Person[] };
   if (status !== 'approved' && !manager) return base;
   const [rows, msgs] = await Promise.all([
     db.from('club_members').select('member_key,status,role').eq('club_id', data.clubId).order('joined_at').limit(500),
@@ -51,7 +56,7 @@ export const loadClubChat = createServerFn({ method: 'POST' }).middleware([requi
     const signed = await supabaseAdmin.storage.from('member-media').createSignedUrls(paths, 600);
     for (const s of signed.data ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl);
   }
-  const list = (rows.data ?? []).filter(r => manager || r.status === 'approved').map(r => { const p = people.get(r.member_key); return { key: r.member_key, name: p?.name || 'Member', avatar: p?.avatar ?? '', status: r.status as Person['status'], role: (r.role === 'moderator' ? 'moderator' : 'member') as Person['role'] }; });
+  const list = (rows.data ?? []).filter(r => manager || r.status === 'approved').map(r => { const p = people.get(r.member_key); return { key: r.member_key, name: p?.name || 'Member', avatar: p?.avatar ?? '', status: r.status as Person['status'], role: memberBadge(r.member_key, ownerKey, r.role) }; });
   return { ...base, members: list.filter(p => p.status === 'approved').length, people: list, messages: (msgs.data ?? []).reverse().map(m => { const p = people.get(m.sender_key); return { id: m.id, key: m.sender_key, name: p?.name || 'Member', avatar: p?.avatar ?? '', mine: m.sender_key === data.identity, content: m.content, createdAt: m.created_at, attachmentUrl: m.attachment_path ? urls.get(m.attachment_path) ?? null : null, attachmentKind: m.attachment_kind, attachmentName: m.attachment_name }; }) };
 });
 
@@ -83,6 +88,7 @@ export const saveClubSettings = createServerFn({ method: 'POST' }).middleware([r
 
 export const reviewClubMember = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => reviewMemberSchema.parse(i)).handler(async ({ data, context }) => {
   if (!(await managerAs(context.supabase, data.clubId, data.identity))) throw new Error('Only club managers can review members.');
+  if (!data.approve && data.memberKey === (await clubOwnerKey(context.supabase, data.clubId))) throw new Error('The club owner cannot be removed.');
   const q = context.supabase.from('club_members');
   const r = data.approve
     ? await q.update({ status: 'approved' }).eq('club_id', data.clubId).eq('member_key', data.memberKey).select('member_key')
@@ -169,6 +175,7 @@ export const deleteForumReply = createServerFn({ method: 'POST' }).middleware([r
 export const setClubMemberRole = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => memberRoleSchema.parse(i)).handler(async ({ data, context }) => {
   await authorize(context.supabase, data.identity);
   if (!(await managerAs(context.supabase, data.clubId, data.identity))) throw new Error('Only club managers can change roles.');
+  if (data.memberKey === (await clubOwnerKey(context.supabase, data.clubId)) || data.memberKey === data.identity) throw new Error('The club owner and your own role cannot be changed.');
   const r = await context.supabase.from('club_members').update({ role: data.role }).eq('club_id', data.clubId).eq('member_key', data.memberKey).eq('status', 'approved').select('member_key');
   if (r.error || !r.data?.length) throw new Error('Role could not be changed.');
   return { ok: true };

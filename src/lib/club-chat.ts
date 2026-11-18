@@ -19,8 +19,13 @@ export function validClubAttachmentPath(path: string, userId: string, clubId: st
 export const joinSchema = clubIdSchema.extend({ join: z.boolean() });
 export const clubSettingsSchema = clubIdSchema.extend({ joinMode: z.enum(['open', 'approval']), membersPublic: z.boolean() });
 export const reviewMemberSchema = clubIdSchema.extend({ memberKey: identity, approve: z.boolean() });
-export const memberRoleSchema = clubIdSchema.extend({ memberKey: identity, role: z.enum(['member', 'moderator']) });
+export const memberRoleSchema = clubIdSchema.extend({ memberKey: identity, role: z.enum(['member', 'moderator', 'admin']) });
 export type ClubRole = 'manager' | 'moderator' | 'member';
+/** Badge shown in the member list: the owner outranks any stored role. */
+export function memberBadge(key: string, ownerKey: string, role: string): 'owner' | 'admin' | 'moderator' | 'member' {
+  if (key === ownerKey) return 'owner';
+  return role === 'admin' || role === 'moderator' ? role : 'member';
+}
 /** Forum management rights by club role: managers and moderators moderate; members manage only their own content. */
 export function forumRights(role: ClubRole, isAuthor: boolean) {
   const mod = role === 'manager' || role === 'moderator';

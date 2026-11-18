@@ -253,6 +253,13 @@
       "when": 1795009510596,
       "tag": "0035_forum_notifications_and_member_roles",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1795009862083,
+      "tag": "0036_club_admin_role",
+      "breakpoints": true
     }
   ]
 }

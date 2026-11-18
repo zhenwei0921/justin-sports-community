@@ -6,3 +6,9 @@ describe('forum rights by club role', () => {
   it('limits members to their own posts', () => { expect(forumRights('member', false).canDelete).toBe(false); expect(forumRights('member', true).canDelete).toBe(true); expect(forumRights('member', true).canAnnounce).toBe(false); });
   it('only managers assign roles', () => { expect(forumRights('manager', false).canAssignRoles).toBe(true); });
 });
+
+import { memberBadge } from '@/lib/club-chat';
+describe('member list badges', () => {
+  it('shows the owner as Owner regardless of stored role', () => { expect(memberBadge('justin-sports', 'justin-sports', 'member')).toBe('owner'); });
+  it('shows admin and moderator roles, everything else as member', () => { expect(memberBadge('a', 'o', 'admin')).toBe('admin'); expect(memberBadge('a', 'o', 'moderator')).toBe('moderator'); expect(memberBadge('a', 'o', 'other')).toBe('member'); });
+});
