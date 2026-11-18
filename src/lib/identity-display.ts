@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
+import { findMerchant } from '@/lib/catalog';
 
 /** Public display fields for any identity key (personal user ID or managed identity). */
 export type DisplayPerson = { key: string; name: string; badge: string; avatar: string };
@@ -22,6 +23,6 @@ export async function resolvePeople(client: SupabaseClient<Database>, keys: stri
   const signed = paths.length ? await client.storage.from('member-media').createSignedUrls(paths, 3600) : { data: [] };
   const urlByPath = new Map((signed.data ?? []).filter(s => s.signedUrl).map(s => [s.path, s.signedUrl]));
   const out = new Map<string, DisplayPerson>();
-  for (const key of unique) { const r = rows.get(key); out.set(key, { key, name: r?.name ?? '', badge: r?.label ?? '', avatar: r?.avatar_path ? urlByPath.get(r.avatar_path) ?? '' : '' }); }
+  for (const key of unique) { const r = rows.get(key); const shop = r ? undefined : findMerchant(key); out.set(key, { key, name: r?.name ?? shop?.name ?? '', badge: r?.label ?? (shop ? (shop.kind === 'club' ? 'Club' : 'Academy') : ''), avatar: r?.avatar_path ? urlByPath.get(r.avatar_path) ?? '' : shop?.image ?? '' }); }
   return out;
 }
