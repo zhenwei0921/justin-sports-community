@@ -35,6 +35,7 @@ import { Route as SportsIndexRouteImport } from './routes/sports.index'
 import { Route as SportsIdRouteImport } from './routes/sports.$id'
 import { Route as TaekwondoIndexRouteImport } from './routes/taekwondo.index'
 import { Route as TaekwondoTenetsRouteImport } from './routes/taekwondo.tenets'
+import { Route as VideosIdRouteImport } from './routes/videos.$id'
 import { Route as ApiPublicLinYuRouteImport } from './routes/api/public/lin-yu'
 import { Route as MembersIdAboutRouteImport } from './routes/members.$id_.about'
 
@@ -167,6 +168,11 @@ const TaekwondoTenetsRoute = TaekwondoTenetsRouteImport.update({
   path: '/tenets',
   getParentRoute: () => TaekwondoRoute,
 } as any)
+const VideosIdRoute = VideosIdRouteImport.update({
+  id: '/videos/$id',
+  path: '/videos/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicLinYuRoute = ApiPublicLinYuRouteImport.update({
   id: '/api/public/lin-yu',
   path: '/api/public/lin-yu',
@@ -202,6 +208,7 @@ export interface FileRoutesByFullPath {
   '/merchants/$id': typeof MerchantsIdRoute
   '/sports/$id': typeof SportsIdRoute
   '/taekwondo/tenets': typeof TaekwondoTenetsRoute
+  '/videos/$id': typeof VideosIdRoute
   '/sports/': typeof SportsIndexRoute
   '/taekwondo/': typeof TaekwondoIndexRoute
   '/api/public/lin-yu': typeof ApiPublicLinYuRoute
@@ -230,6 +237,7 @@ export interface FileRoutesByTo {
   '/merchants/$id': typeof MerchantsIdRoute
   '/sports/$id': typeof SportsIdRoute
   '/taekwondo/tenets': typeof TaekwondoTenetsRoute
+  '/videos/$id': typeof VideosIdRoute
   '/sports': typeof SportsIndexRoute
   '/taekwondo': typeof TaekwondoIndexRoute
   '/api/public/lin-yu': typeof ApiPublicLinYuRoute
@@ -261,6 +269,7 @@ export interface FileRoutesById {
   '/merchants/$id': typeof MerchantsIdRoute
   '/sports/$id': typeof SportsIdRoute
   '/taekwondo/tenets': typeof TaekwondoTenetsRoute
+  '/videos/$id': typeof VideosIdRoute
   '/sports/': typeof SportsIndexRoute
   '/taekwondo/': typeof TaekwondoIndexRoute
   '/api/public/lin-yu': typeof ApiPublicLinYuRoute
@@ -292,6 +301,7 @@ export interface FileRouteTypes {
     | '/merchants/$id'
     | '/sports/$id'
     | '/taekwondo/tenets'
+    | '/videos/$id'
     | '/sports/'
     | '/taekwondo/'
     | '/api/public/lin-yu'
@@ -320,6 +330,7 @@ export interface FileRouteTypes {
     | '/merchants/$id'
     | '/sports/$id'
     | '/taekwondo/tenets'
+    | '/videos/$id'
     | '/sports'
     | '/taekwondo'
     | '/api/public/lin-yu'
@@ -350,6 +361,7 @@ export interface FileRouteTypes {
     | '/merchants/$id'
     | '/sports/$id'
     | '/taekwondo/tenets'
+    | '/videos/$id'
     | '/sports/'
     | '/taekwondo/'
     | '/api/public/lin-yu'
@@ -376,6 +388,7 @@ export interface RootRouteChildren {
   MembersIdRoute: typeof MembersIdRoute
   MerchantsIdRoute: typeof MerchantsIdRoute
   SportsIdRoute: typeof SportsIdRoute
+  VideosIdRoute: typeof VideosIdRoute
   SportsIndexRoute: typeof SportsIndexRoute
   ApiPublicLinYuRoute: typeof ApiPublicLinYuRoute
   MembersIdAboutRoute: typeof MembersIdAboutRoute
@@ -565,6 +578,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TaekwondoTenetsRouteImport
       parentRoute: typeof TaekwondoRoute
     }
+    '/videos/$id': {
+      id: '/videos/$id'
+      path: '/videos/$id'
+      fullPath: '/videos/$id'
+      preLoaderRoute: typeof VideosIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/lin-yu': {
       id: '/api/public/lin-yu'
       path: '/api/public/lin-yu'
@@ -633,6 +653,7 @@ const rootRouteChildren: RootRouteChildren = {
   MembersIdRoute: MembersIdRoute,
   MerchantsIdRoute: MerchantsIdRoute,
   SportsIdRoute: SportsIdRoute,
+  VideosIdRoute: VideosIdRoute,
   SportsIndexRoute: SportsIndexRoute,
   ApiPublicLinYuRoute: ApiPublicLinYuRoute,
   MembersIdAboutRoute: MembersIdAboutRoute,

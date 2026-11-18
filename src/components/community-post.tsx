@@ -1,3 +1,4 @@
+import { VideoCard } from '@/components/video-card';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { addComment, listComments } from '@/lib/posts.functions';
@@ -91,7 +92,7 @@ export function PostCard({ post, member, compact = false, onChanged, manage = fa
     return <Button variant="link" key={tag.id} onClick={() => setOffer(tag.kind === 'event' ? eventOffer(selected as typeof arenaEvents[number]) : selected as Offer)}>{t(selected.title)}<ArrowUpRight size={14} /></Button>;
   })}</div>;
   const music = post.audio && <div className="post-music"><span><Music2 size={14} />{post.audioName || t('Background music')}</span><audio src={post.audio} controls preload="none" onError={() => setAudioError(true)} />{audioError && <small>{t('Music unavailable')}</small>}</div>;
-  const media = post.video ? <Button asChild variant="ghost" className="plaza-media"><Link to="/community/videos" search={{ post: post.id }}>{photos[0] ? <img src={photos[0]} alt={post.text} loading="lazy" /> : <div className="plaza-video-cover"><Play size={40} /></div>}<span className="plaza-play"><Play size={22} fill="currentColor" /></span></Link></Button> : photos[0] ? <Button variant="ghost" className="plaza-media" onClick={() => compact ? setDetails(true) : setOpenPhoto(0)} aria-label={post.text || t('Open photo')}><img src={photos[0]} alt={post.text} loading="lazy" />{photos.length > 1 && <span className="plaza-photo-count">{photos.length}</span>}</Button> : <Button variant="ghost" className="plaza-text-cover" onClick={() => setDetails(true)}><span>{t(post.category ?? 'Lifestyle')}</span><strong>{t(post.text)}</strong><small>JUSTIN SPORTS</small></Button>;
+  const media = post.video ? <VideoCard id={post.id} src={post.video} poster={photos[0]} alt={post.text} /> : photos[0] ? <Button variant="ghost" className="plaza-media" onClick={() => compact ? setDetails(true) : setOpenPhoto(0)} aria-label={post.text || t('Open photo')}><img src={photos[0]} alt={post.text} loading="lazy" />{photos.length > 1 && <span className="plaza-photo-count">{photos.length}</span>}</Button> : <Button variant="ghost" className="plaza-text-cover" onClick={() => setDetails(true)}><span>{t(post.category ?? 'Lifestyle')}</span><strong>{t(post.text)}</strong><small>JUSTIN SPORTS</small></Button>;
   return <article className={`plaza-card ${compact ? '' : 'plaza-card-full'}`} id={post.id}>
     {media}
     <div className="plaza-card-body"><div className="plaza-card-meta"><span>{t(post.category ?? 'Training')}</span><small>{post.cloud ? new Date(post.createdAt ?? 0).toLocaleDateString() : t(post.local ? 'Local preview' : 'Example post')}</small></div>
