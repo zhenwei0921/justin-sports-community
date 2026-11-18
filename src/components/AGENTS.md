@@ -1,0 +1,1 @@
+- All post videos render through the shared two-stage VideoCard (muted inline preview, then /videos/$id full screen); keeps video playback consistent across surfaces.

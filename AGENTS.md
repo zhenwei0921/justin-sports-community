@@ -45,4 +45,3 @@
 - Derive JustIn Sports Clubs/Academies tabs and /manage from catalogue official entities; /manage needs the justin-sports identity and reuses authorized post management.
 
 - Hide managed catalogue items via admin visibility records and hosted events via an owner-set published flag; seed data stays immutable.
-- All post videos render through the shared two-stage VideoCard (muted inline preview, then /videos/$id full screen); keeps video playback consistent across surfaces.
