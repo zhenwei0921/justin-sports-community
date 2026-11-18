@@ -246,6 +246,13 @@
       "when": 1795009336928,
       "tag": "0034_club_forum_likes_replies",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1795009510596,
+      "tag": "0035_forum_notifications_and_member_roles",
+      "breakpoints": true
     }
   ]
 }

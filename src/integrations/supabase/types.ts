@@ -120,6 +120,7 @@ export type Database = {
           club_id: string
           joined_at: string
           member_key: string
+          role: string
           status: string
           user_id: string
         }
@@ -127,6 +128,7 @@ export type Database = {
           club_id: string
           joined_at?: string
           member_key?: string
+          role?: string
           status?: string
           user_id: string
         }
@@ -134,6 +136,7 @@ export type Database = {
           club_id?: string
           joined_at?: string
           member_key?: string
+          role?: string
           status?: string
           user_id?: string
         }
@@ -1094,6 +1097,11 @@ export type Database = {
       }
       is_club_member: { Args: { _club: string }; Returns: boolean }
       is_club_member_as: {
+        Args: { _club: string; _key: string }
+        Returns: boolean
+      }
+      is_club_moderator: { Args: { _club: string }; Returns: boolean }
+      is_club_moderator_as: {
         Args: { _club: string; _key: string }
         Returns: boolean
       }

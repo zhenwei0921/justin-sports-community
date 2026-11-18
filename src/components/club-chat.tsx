@@ -5,7 +5,7 @@ import { Check, Clock, Paperclip, Send, Users, X } from 'lucide-react';
 import { ChatAttachControls, ChatAttachment, removeChatFile, uploadChatFile } from '@/components/chat-attachments';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { loadClubChat, reviewClubMember, saveClubSettings, sendClubMessage, setClubMembership } from '@/lib/club-chat.functions';
+import { loadClubChat, reviewClubMember, saveClubSettings, setClubMemberRole, sendClubMessage, setClubMembership } from '@/lib/club-chat.functions';
 import { useLang } from '@/lib/i18n';
 import { ClubForum } from '@/components/club-forum';
 import { useAccount } from '@/components/account-provider';
@@ -16,7 +16,7 @@ export function ClubChat({ clubId }: { clubId: string }) {
   const t = (en: string, zh: string) => lang === 'zh' ? zh : en;
   const qc = useQueryClient();
   const { actor: identity, user } = useAccount();
-  const load = useServerFn(loadClubChat), send = useServerFn(sendClubMessage), member = useServerFn(setClubMembership), settings = useServerFn(saveClubSettings), review = useServerFn(reviewClubMember);
+  const load = useServerFn(loadClubChat), send = useServerFn(sendClubMessage), member = useServerFn(setClubMembership), settings = useServerFn(saveClubSettings), review = useServerFn(reviewClubMember), setRole = useServerFn(setClubMemberRole);
   const key = ['club-chat', clubId, identity];
   const chat = useQuery({ queryKey: key, queryFn: () => load({ data: { clubId, identity } }), enabled: !!identity, refetchInterval: 8000 });
   const [text, setText] = useState('');
@@ -49,8 +49,8 @@ export function ClubChat({ clubId }: { clubId: string }) {
         <Button type="submit" disabled={busy || recording || (!text.trim() && !file)} aria-label={t('Send', '发送')}><Send /></Button>
       </form>
     </> : <div><p>{t('Join as a member to use the group chat.', '成为成员后即可使用群聊。')}</p><Button disabled={busy} onClick={() => run(() => member({ data: { clubId, identity, join: true } }))}><Users />{t('Join our club', '加入社团')}</Button></div>)}
-    {tab === 'forum' && (d.status === 'approved' || d.manager ? <ClubForum clubId={clubId} manager={d.manager} /> : <p>{t('Join as a member to use the forum.', '成为成员后即可使用论坛。')}</p>)}
-    {tab === 'members' && <ul className="grid gap-2">{d.people.filter(p => p.status === 'approved').map(p => <li key={p.key}><PersonLink id={p.key} name={p.name} avatar={p.avatar} size={36} /></li>)}{!d.members && <li>{t('No members yet.', '暂无成员。')}</li>}</ul>}
+    {tab === 'forum' && (d.status === 'approved' || d.manager ? <ClubForum clubId={clubId} manager={d.manager || d.people.some(p => p.key === identity && p.role === 'moderator')} /> : <p>{t('Join as a member to use the forum.', '成为成员后即可使用论坛。')}</p>)}
+    {tab === 'members' && <ul className="grid gap-2">{d.people.filter(p => p.status === 'approved').map(p => <li key={p.key} className="flex items-center justify-between gap-2"><span className="flex items-center gap-2"><PersonLink id={p.key} name={p.name} avatar={p.avatar} size={36} />{p.role === 'moderator' && <span className="rounded-full bg-primary/15 px-2 py-0.5 text-xs text-primary">{t('Moderator', '版主')}</span>}</span>{d.manager && p.key !== identity && <select aria-label={t(`Role for ${p.name}`, `${p.name} 的角色`)} disabled={busy} className="rounded-md border border-input bg-background px-2 py-1 text-sm" value={p.role} onChange={e => { const role = e.target.value as 'member' | 'moderator'; run(() => setRole({ data: { clubId, identity, memberKey: p.key, role } })); }}><option value="member">{t('Member', '成员')}</option><option value="moderator">{t('Moderator', '版主')}</option></select>}</li>)}{!d.members && <li>{t('No members yet.', '暂无成员。')}</li>}</ul>}
     {tab === 'manage' && d.manager && <div className="grid gap-4">
       <label className="flex items-center justify-between gap-3">{t('Approve new members before they join', '新成员需管理员审核')}<Switch checked={d.joinMode === 'approval'} disabled={busy} onCheckedChange={v => run(() => settings({ data: { clubId, identity, joinMode: v ? 'approval' : 'open', membersPublic: d.membersPublic } }))} /></label>
       <div><h3 className="font-display text-xl">{t('Waiting for approval', '待审核')}</h3>{pending.length ? <ul className="grid gap-2 mt-2">{pending.map(p => <li key={p.key} className="flex items-center justify-between gap-2"><PersonLink id={p.key} name={p.name} avatar={p.avatar} size={32} /><span className="flex gap-1"><Button size="sm" disabled={busy} onClick={() => run(() => review({ data: { clubId, identity, memberKey: p.key, approve: true } }))}><Check />{t('Approve', '通过')}</Button><Button size="sm" variant="outline" disabled={busy} onClick={() => run(() => review({ data: { clubId, identity, memberKey: p.key, approve: false } }))}><X />{t('Decline', '拒绝')}</Button></span></li>)}</ul> : <p className="text-muted-foreground">{t('No requests right now.', '暂无申请。')}</p>}</div>

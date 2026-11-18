@@ -19,6 +19,13 @@ export function validClubAttachmentPath(path: string, userId: string, clubId: st
 export const joinSchema = clubIdSchema.extend({ join: z.boolean() });
 export const clubSettingsSchema = clubIdSchema.extend({ joinMode: z.enum(['open', 'approval']), membersPublic: z.boolean() });
 export const reviewMemberSchema = clubIdSchema.extend({ memberKey: identity, approve: z.boolean() });
+export const memberRoleSchema = clubIdSchema.extend({ memberKey: identity, role: z.enum(['member', 'moderator']) });
+export type ClubRole = 'manager' | 'moderator' | 'member';
+/** Forum management rights by club role: managers and moderators moderate; members manage only their own content. */
+export function forumRights(role: ClubRole, isAuthor: boolean) {
+  const mod = role === 'manager' || role === 'moderator';
+  return { canDelete: mod || isAuthor, canAnnounce: mod, canAssignRoles: role === 'manager' };
+}
 
 export type JoinMode = 'open' | 'approval';
 /** Status a new member receives: managers always join directly; approval clubs put others on a waiting list. */

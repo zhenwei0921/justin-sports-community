@@ -109,3 +109,4 @@
 - [x] Day 5: choose a custom video cover when posting (auto first frame by default).
 - [ ] Day 5 next: forum interactions and member roles.
 - [x] Day 5: forum likes and replies (manager/author can remove replies).
+- [x] Club member roles (Member/Moderator) controlling forum management rights; forum like/reply notifications to topic authors.
