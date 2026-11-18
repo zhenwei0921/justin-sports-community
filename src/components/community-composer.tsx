@@ -12,9 +12,11 @@ import { merchantOffers } from '@/lib/phase-two';
 import { MAX_POST_PHOTOS, useCommunity } from '@/lib/members';
 
 import { useAccount } from '@/components/account-provider';
+import { useLang } from '@/lib/i18n';
 
 export function CommunityComposer() {
   const t = useCommunityText();
+  const zh = useLang().lang === 'zh';
   const { requireAccount, account, identity } = useAccount();
   const { addPost } = useCommunity();
   const [open, setOpen] = useState(false);
@@ -25,6 +27,7 @@ export function CommunityComposer() {
   const [photos, setPhotos] = useState<string[]>([]);
   const [video, setVideo] = useState<string>();
   const [cover, setCover] = useState<string>();
+  const [customCover, setCustomCover] = useState(false);
   const [audio, setAudio] = useState<string>();
   const [audioName, setAudioName] = useState('');
   const [tags, setTags] = useState<PostTag[]>([]);
@@ -47,10 +50,18 @@ export function CommunityComposer() {
       } else {
         const file = files[0]; if (!file || !file.type.startsWith(kind === 'audio' ? 'audio/' : 'video/')) throw new Error('Choose valid media.');
         const source = await readMedia(file);
-        if (kind === 'video') { setVideo(source); setCover(await videoCover(file)); }
+        if (kind === 'video') { setVideo(source); setCustomCover(false); setCover(await videoCover(file)); }
         else { setAudio(source); setAudioName(file.name); }
       }
     } catch { setError(t('Could not read this media.')); }
+    finally { setBusy(false); }
+  }
+  async function pickCover(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]; e.target.value = '';
+    if (!file || !file.type.startsWith('image/')) return;
+    setBusy(true); setError('');
+    try { setCover(await compressCommunityPhoto(file)); setCustomCover(true); }
+    catch { setError(t('Could not read this media.')); }
     finally { setBusy(false); }
   }
   async function submit(e: FormEvent) {
@@ -58,9 +69,9 @@ export function CommunityComposer() {
     if (!communityPostSchema.safeParse({ text, photos, video }).success) { setError(t('Add text, photos or a video.')); return; }
     setBusy(true);
     try {
-      const image = photos[0] ?? cover ?? (!video ? await textPostCover(text.trim(), category) : undefined);
-      await addPost({ text: text.trim(), sport, category, region: city, photos: photos.length ? photos : image ? [image] : [], ...(image ? { image } : {}), ...(video ? { video } : {}), ...(audio ? { audio, audioName } : {}), tags });
-      setOpen(false); setText(''); setPhotos([]); setVideo(undefined); setCover(undefined); setAudio(undefined); setAudioName(''); setTags([]);
+      const image = (customCover && video ? cover : undefined) ?? photos[0] ?? cover ?? (!video ? await textPostCover(text.trim(), category) : undefined);
+      await addPost({ text: text.trim(), sport, category, region: city, photos: customCover && video && cover ? [cover, ...photos].slice(0, MAX_POST_PHOTOS) : photos.length ? photos : image ? [image] : [], ...(image ? { image } : {}), ...(video ? { video } : {}), ...(audio ? { audio, audioName } : {}), tags });
+      setOpen(false); setText(''); setPhotos([]); setVideo(undefined); setCover(undefined); setCustomCover(false); setAudio(undefined); setAudioName(''); setTags([]);
     } catch (e) { setError(e instanceof Error ? e.message : t('Could not publish. Please try again.')); }
     finally { setBusy(false); }
   }
@@ -79,7 +90,7 @@ export function CommunityComposer() {
           <label title={t('Background music')}><Music2 size={20} /><span>{t('Music')}</span><input type="file" accept="audio/*" aria-label={t('Background music')} disabled={busy} onChange={e => upload(e, 'audio')} /></label>
         </div>
         {!!photos.length && <div className="composer-photos">{photos.map((src, i) => <figure key={i}><img src={src} alt="" /><Button type="button" variant="ghost" size="icon" aria-label={`${t('Remove photo')} ${i + 1}`} onClick={() => setPhotos(previous => previous.filter((_, j) => i !== j))}><X size={14} /></Button></figure>)}</div>}
-        {video && <div className="composer-media"><video src={video} controls preload="metadata" /><Button type="button" variant="outline" onClick={() => { setVideo(undefined); setCover(undefined); }}>{t('Remove')} {t('Video')}</Button></div>}
+        {video && <div className="composer-media"><video src={video} controls preload="metadata" /><div className="composer-cover">{cover && <figure><img src={cover} alt="" /><figcaption>{zh ? (customCover ? '自选封面' : '自动封面（第 1 帧）') : (customCover ? 'Your cover' : 'Auto cover (first frame)')}</figcaption></figure>}<label className="composer-cover-pick"><ImagePlus size={16} />{zh ? '选择封面' : 'Choose cover'}<input type="file" accept="image/*" className="sr-only" aria-label={zh ? '选择视频封面' : 'Choose video cover'} disabled={busy} onChange={pickCover} /></label></div><Button type="button" variant="outline" onClick={() => { setVideo(undefined); setCover(undefined); setCustomCover(false); }}>{t('Remove')} {t('Video')}</Button></div>}
         {audio && <div className="composer-media"><audio src={audio} controls preload="metadata" /><Button type="button" variant="outline" onClick={() => { setAudio(undefined); setAudioName(''); }}>{t('Remove')} {t('Music')}</Button></div>}
         <label>{t('Quick tags')}<select value="" onChange={e => { const [kind, id] = e.target.value.split(':'); if (id && (kind === 'merchant' || kind === 'event' || kind === 'product') && !tags.some(tag => tag.id === id)) setTags(previous => [...previous, { kind, id }]); }}><option value="">{t('Choose a tag')}</option>{choices.map(c => <option key={c.key} value={c.key}>{t(c.label)}</option>)}</select></label>
         <div className="post-tags">{tags.map(tag => <Button type="button" variant="outline" key={tag.id} onClick={() => setTags(previous => previous.filter(x => x.id !== tag.id))}>{choices.find(c => c.key === `${tag.kind}:${tag.id}`)?.label}<X size={14} /></Button>)}</div>

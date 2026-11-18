@@ -700,3 +700,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .video-full-bar { width: 100%; max-width: 72rem; }
 .video-full-player { width: 100%; max-width: 72rem; max-height: calc(100dvh - 9rem); background: var(--card); }
 .video-full-caption { width: 100%; max-width: 72rem; color: var(--muted-foreground); }
+
+.composer-cover { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin: .5rem 0; }
+.composer-cover figure { width: 7rem; }
+.composer-cover img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: .375rem; }
+.composer-cover figcaption { font-size: .75rem; color: var(--muted-foreground); }
+.composer-cover-pick { display: inline-flex; align-items: center; gap: .4rem; cursor: pointer; border: 1px solid var(--border); border-radius: .375rem; padding: .4rem .7rem; font-size: .875rem; }

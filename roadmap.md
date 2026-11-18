@@ -106,3 +106,5 @@
 - [x] Day 5 step 1: private chat attachments (photo, video, audio, file up to 25 MB) with server-checked paths and signed links.
 - [ ] Day 5 next: in-app voice recording, group-chat attachments, video cover posters + two-stage playback, forum interactions and member roles.
 - [x] Day 5: two-stage video cards (muted preview → full-screen /videos/$id) on Community posts and Videos page.
+- [x] Day 5: choose a custom video cover when posting (auto first frame by default).
+- [ ] Day 5 next: forum interactions and member roles.

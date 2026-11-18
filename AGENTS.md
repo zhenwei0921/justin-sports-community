@@ -23,15 +23,10 @@
 - Public member profile leaves load only display fields through a public server function; keep private preferences and onboarding data out of public page responses, and retain illustrative profiles separately.
 - Keep Phase 2 offers, checkout and Arena draft validation in a browser-safe shared module; test orders and device-only event previews must not grant bookings, VIP benefits or authenticated publishing before Phase 4.
 - Keep expanded sports and merchant discovery in the browser-safe shared catalogue and resolve sports through the dynamic sports leaf route; this keeps new sports available without duplicating page bodies.
-- Keep profile music in a browser-safe song catalogue and a dedicated music panel, scoped to its member ID; this keeps artist credits and playback separate from photo albums.
-- Share one manual-only photo viewer between page photos and the album; this keeps enlarged browsing stationary and keyboard-accessible.
 - Keep sports content in a browser-safe shared club catalogue and render each sport through its own leaf route; this keeps navigation and programme data consistent.
-- Type ambassador and member photo collections with the shared ClubId and extend the shared album groups for each sport; this keeps new sports available throughout community filters and profiles.
 - Social, club and forum rows carry an identity key (follower/actor/member/sender/author) authorized by can_use_chat_identity; this keeps personal and managed identities on one account as separate users that can notify each other.
 - Share the sports header and footer in the root layout around the outlet; this keeps every community page part of the same website.
 - Express the sports visual system with semantic tokens and reusable classes in the global stylesheet; this keeps the brand consistent across screen sizes.
-- Keep activity photos in a browser-safe shared photo catalogue mapped in programme order; this keeps each image tied to the correct activity.
-- Use one shared registration dialog and validated server submission handler with server-only table access; this stores joins consistently without exposing personal details publicly.
 
 - Keep Community preferences, filtering and media previews browser-safe with explicit device-only state until Phase 4; no simulated AI or public publishing is allowed.
 - Share social post cards and device follow state across Community and member profiles; merchant authors must resolve to merchant profiles and commerce tags to the existing checkout details.

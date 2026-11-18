@@ -1,1 +1,6 @@
 - All post videos render through the shared two-stage VideoCard (muted inline preview, then /videos/$id full screen); keeps video playback consistent across surfaces.
+- Keep profile music in a browser-safe song catalogue and a dedicated music panel, scoped to its member ID; this keeps artist credits and playback separate from photo albums.
+- Share one manual-only photo viewer between page photos and the album; this keeps enlarged browsing stationary and keyboard-accessible.
+- Type ambassador and member photo collections with the shared ClubId and extend the shared album groups for each sport; this keeps new sports available throughout community filters and profiles.
+- Keep activity photos in a browser-safe shared photo catalogue mapped in programme order; this keeps each image tied to the correct activity.
+- Use one shared registration dialog and validated server submission handler with server-only table access; this stores joins consistently without exposing personal details publicly.
