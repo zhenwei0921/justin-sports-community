@@ -123,6 +123,7 @@ export type Database = {
           role: string
           status: string
           title: string
+          title_style: string
           user_id: string
         }
         Insert: {
@@ -132,6 +133,7 @@ export type Database = {
           role?: string
           status?: string
           title?: string
+          title_style?: string
           user_id: string
         }
         Update: {
@@ -141,6 +143,7 @@ export type Database = {
           role?: string
           status?: string
           title?: string
+          title_style?: string
           user_id?: string
         }
         Relationships: [
@@ -1128,6 +1131,14 @@ export type Database = {
       open_direct_thread: {
         Args: { recipient: string; sender: string }
         Returns: string
+      }
+      profile_club_titles: {
+        Args: { profile_key: string }
+        Returns: {
+          club_id: string
+          title: string
+          title_style: string
+        }[]
       }
       profile_clubs: {
         Args: { profile_key: string }

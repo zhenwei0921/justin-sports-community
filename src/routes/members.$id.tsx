@@ -29,6 +29,7 @@ import { useSocial, useFollowCounts } from '@/lib/social';
 import { useCommunity, type Post } from '@/lib/members';
 import { ProfileStatList, type StatKind } from '@/components/profile-stat-list';
 import { getProfileClubs, type ProfileClub } from '@/lib/follow-list.functions';
+import { MemberTitle } from '@/components/member-title';
 import { listHostedEvents, listMyHostedEvents } from '@/lib/hosted-events.functions';
 import { listShopProducts } from '@/lib/shop-products.functions';
 import { productOffer } from '@/lib/shop-products';
@@ -101,7 +102,7 @@ function MemberProfile({ id }: { id: string }) {
   const taggedEvents = mine.flatMap(p => p.tags?.filter(tag => tag.kind === 'event').map(tag => tag.id) ?? []);
   const myHosted = (hosted.data ?? []).filter(e => e.hostKey === id);
   const events = [...myHosted, ...(isBrand ? officialEvents : arenaEvents.filter(e => taggedEvents.includes(e.id) || e.host === member.name))].filter(e => !catalogStates.has(e.id));
-  const entityCard = (c: ProfileClub) => <article className="program-item" key={c.id}>{c.image && <img className="program-photo" src={c.image} alt={c.name} loading="lazy" />}<h3>{c.name}</h3><p>{t(clubs.find(s => s.id === c.sport)?.name ?? c.sport)} · {t(c.region)}</p><Button variant="outline" asChild><Link to="/merchants/$id" params={{ id: c.id }}>{pt('View details')}</Link></Button></article>;
+  const entityCard = (c: ProfileClub) => <article className="program-item" key={c.id}>{c.image && <img className="program-photo" src={c.image} alt={c.name} loading="lazy" />}<h3>{c.name}</h3>{c.title && <MemberTitle title={c.title} />}<p>{t(clubs.find(s => s.id === c.sport)?.name ?? c.sport)} · {t(c.region)}</p><Button variant="outline" asChild><Link to="/merchants/$id" params={{ id: c.id }}>{pt('View details')}</Link></Button></article>;
   const entertainment = mine.filter(p => p.video || p.audio || p.category === 'AI Ambassador');
   const tabs = [{ id: 'feed', label: 'Feed', Icon: Rows3 }, { id: 'event', label: 'Event', Icon: CalendarDays }, { id: 'clubs', label: 'Clubs', Icon: Users }, ...(isBrand ? [{ id: 'academies', label: 'Academies', Icon: GraduationCap }] as const : []), { id: 'products', label: 'Products', Icon: ShoppingBag }, { id: 'entertainment', label: 'Entertainment', Icon: Film }] as const;
   return <section className="section site-container profile-page">
@@ -110,6 +111,7 @@ function MemberProfile({ id }: { id: string }) {
       <p className="section-label">{t(member.badge)}</p><h1 className="section-heading">{member.name}</h1>
       <p className="text-muted-foreground">{member.handle}</p><p className="profile-bio">{t(member.bio)}</p>
       <Button variant="outline" size="sm" className="mb-3" asChild><Link to="/members/$id/about" params={{ id }}><Info size={16} />{t('Details')}</Link></Button>
+      {joinedClubs.length > 0 && <div className="flex flex-wrap gap-2 mt-2" aria-label={t('Communities')}>{joinedClubs.slice(0, 8).map(c => <Link key={c.id} to="/communities/$id" params={{ id: c.id }} className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs hover:border-primary">{c.name}{c.title && <MemberTitle title={c.title} />}</Link>)}</div>}
       <div className="profile-stats"><span><strong>{mine.length}</strong>{t('Posts')}</span><button type="button" className="profile-stat-button" onClick={() => setStatList('sessions')}><strong>{events.length}</strong>{t('Sessions')}</button><button type="button" className="profile-stat-button" onClick={() => setStatList('clubs')}><strong>{myClubs.length}</strong>{t('Clubs')}</button></div>
       <div className="profile-social"><button type="button" className="profile-stat-button" onClick={() => setStatList('following')}><strong>{counts.data?.following ?? 0}</strong> {t('Following')}</button><button type="button" className="profile-stat-button" onClick={() => setStatList('followers')}><strong>{counts.data?.followers ?? 0}</strong> {t('Followers')}</button></div>
       {adminView && <div className="phase-actions mt-4"><ManagePageButton /><EditManagedPageButton id={id} current={{ name: member.name, headline: member.badge, bio: member.bio }} /></div>}

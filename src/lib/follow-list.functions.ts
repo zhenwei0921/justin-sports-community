@@ -49,7 +49,7 @@ export const getFollowList = createServerFn({ method: 'GET' })
     return keys.map(k => { const r = rows.get(k); return { key: k, name: r?.name ?? '', badge: r?.label ?? '', avatar: signed.get(k) ?? '' }; }) as FollowPerson[];
   });
 
-export type ProfileClub = { id: string; name: string; kind: string; region: string; sport: string; image?: string | undefined };
+export type ProfileClub = { id: string; name: string; kind: string; region: string; sport: string; image?: string | undefined; title?: string };
 
 /** Clubs a profile has really joined (approved memberships), resolved to display fields only. */
 export const getProfileClubs = createServerFn({ method: 'GET' })
@@ -77,10 +77,13 @@ export const getProfileClubs = createServerFn({ method: 'GET' })
     const memberIds = ids.filter(isMemberClubId);
     const created = memberIds.length ? await client.from('member_clubs').select('id,name,kind,region,sport').in('id', memberIds) : { data: [], error: null };
     if (created.error) throw new Error('Clubs could not be loaded.');
+    const tr = await client.rpc('profile_club_titles', { profile_key: data.key });
+    const titles = new Map<string, string>((tr.data ?? []).map((row: { club_id: string; title: string; title_style: string }) => [row.club_id, `${row.title_style}|${row.title}`]));
     return ids.flatMap(id => {
+      const title = titles.get(id) ?? '';
       const m = findMerchant(id);
-      if (m) return [{ id, name: m.name, kind: m.kind, region: m.region, sport: m.sport, image: m.image }];
+      if (m) return [{ id, name: m.name, kind: m.kind, region: m.region, sport: m.sport, image: m.image, title }];
       const c = (created.data ?? []).find((row: { id: string }) => row.id === id);
-      return c ? [{ id, name: c.name, kind: c.kind, region: c.region, sport: c.sport }] : [];
+      return c ? [{ id, name: c.name, kind: c.kind, region: c.region, sport: c.sport, title }] : [];
     });
   });

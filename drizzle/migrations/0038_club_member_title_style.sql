@@ -1,0 +1,2 @@
+ALTER TABLE public.club_members ADD COLUMN title_style text NOT NULL DEFAULT 'lime' CHECK (title_style IN ('lime','gold','blue','red','purple','silver'));
+GRANT SELECT, UPDATE (title_style) ON public.club_members TO authenticated;

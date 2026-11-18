@@ -267,6 +267,20 @@
       "when": 1795010024424,
       "tag": "0037_club_member_custom_titles",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1795010823945,
+      "tag": "0038_club_member_title_style",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1795010882759,
+      "tag": "0039_profile_club_titles",
+      "breakpoints": true
     }
   ]
 }

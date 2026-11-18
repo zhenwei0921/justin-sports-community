@@ -11,7 +11,8 @@ import { useLang } from '@/lib/i18n';
 import { ClubForum } from '@/components/club-forum';
 import { useAccount } from '@/components/account-provider';
 import { PersonLink, PersonAvatar } from '@/components/person-link';
-import { MemberTitle } from '@/components/member-title';
+import { MemberTitle, TitleBadge, TITLE_STYLES, parseTitle, type TitleStyle } from '@/components/member-title';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 
 export function ClubChat({ clubId }: { clubId: string }) {
   const { lang } = useLang();
@@ -25,6 +26,7 @@ export function ClubChat({ clubId }: { clubId: string }) {
   const [text, setText] = useState('');
   const [tab, setTab] = useState<'chat' | 'forum' | 'members' | 'manage'>('chat');
   const [busy, setBusy] = useState(false);
+  const [edit, setEdit] = useState<{ key: string; name: string; text: string; style: TitleStyle } | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [recording, setRecording] = useState(false);
   const [error, setError] = useState('');
@@ -54,7 +56,7 @@ export function ClubChat({ clubId }: { clubId: string }) {
     </> : <div><p>{t('Join as a member to use the group chat.', '成为成员后即可使用群聊。')}</p><Button disabled={busy} onClick={() => run(() => member({ data: { clubId, identity, join: true } }))}><Users />{t('Join our club', '加入社团')}</Button></div>)}
     {tab === 'forum' && (d.status === 'approved' || d.manager ? <ClubForum clubId={clubId} manager={d.manager || d.people.some(p => p.key === identity && p.role === 'moderator')} /> : <p>{t('Join as a member to use the forum.', '成为成员后即可使用论坛。')}</p>)}
     {tab === 'members' && <ul className="grid gap-2">{d.people.filter(p => p.status === 'approved').map(p => <li key={p.key} className="flex items-center justify-between gap-2"><span className="flex items-center gap-2"><PersonLink id={p.key} name={p.name} avatar={p.avatar} size={36} /><span className={`rounded-full px-2 py-0.5 text-xs ${p.role === 'member' ? 'bg-muted text-muted-foreground' : 'bg-primary/15 text-primary'}`}>{roleLabel(p.role)}</span><MemberTitle title={p.title} /></span>{d.manager && <DropdownMenu><DropdownMenuTrigger asChild><Button size="icon" variant="ghost" disabled={busy} aria-label={t(`Edit ${p.name}`, `编辑 ${p.name}`)}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
-      <DropdownMenuItem onSelect={() => { const next = window.prompt(t('Custom title (max 24 characters, leave empty to clear)', '自定义称号（最多24字，留空即清除）'), p.title); if (next !== null) run(() => setTitle({ data: { clubId, identity, memberKey: p.key, title: next.trim().slice(0, 24) } })); }}>{t('Set custom title', '设置自定义称号')}</DropdownMenuItem>
+      <DropdownMenuItem onSelect={() => setEdit({ key: p.key, name: p.name, ...parseTitle(p.title) })}>{t('Set custom title', '设置自定义称号')}</DropdownMenuItem>
       {p.key !== identity && p.role !== 'owner' && <>{(['admin', 'moderator', 'member'] as const).filter(r => r !== p.role).map(r => <DropdownMenuItem key={r} onSelect={() => run(() => setRole({ data: { clubId, identity, memberKey: p.key, role: r } }))}>{t(`Set as ${roleLabel(r)}`, `设为${roleLabel(r)}`)}</DropdownMenuItem>)}
       <DropdownMenuItem className="text-destructive" onSelect={() => { if (window.confirm(t(`Remove ${p.name} from the club?`, `确定将 ${p.name} 移出社团？`))) run(() => review({ data: { clubId, identity, memberKey: p.key, approve: false } })); }}>{t('Remove from club', '移出社团')}</DropdownMenuItem></>}
     </DropdownMenuContent></DropdownMenu>}</li>)}{!d.members && <li>{t('No members yet.', '暂无成员。')}</li>}</ul>}
@@ -62,6 +64,15 @@ export function ClubChat({ clubId }: { clubId: string }) {
       <label className="flex items-center justify-between gap-3">{t('Approve new members before they join', '新成员需管理员审核')}<Switch checked={d.joinMode === 'approval'} disabled={busy} onCheckedChange={v => run(() => settings({ data: { clubId, identity, joinMode: v ? 'approval' : 'open', membersPublic: d.membersPublic } }))} /></label>
       <div><h3 className="font-display text-xl">{t('Waiting for approval', '待审核')}</h3>{pending.length ? <ul className="grid gap-2 mt-2">{pending.map(p => <li key={p.key} className="flex items-center justify-between gap-2"><PersonLink id={p.key} name={p.name} avatar={p.avatar} size={32} /><span className="flex gap-1"><Button size="sm" disabled={busy} onClick={() => run(() => review({ data: { clubId, identity, memberKey: p.key, approve: true } }))}><Check />{t('Approve', '通过')}</Button><Button size="sm" variant="outline" disabled={busy} onClick={() => run(() => review({ data: { clubId, identity, memberKey: p.key, approve: false } }))}><X />{t('Decline', '拒绝')}</Button></span></li>)}</ul> : <p className="text-muted-foreground">{t('No requests right now.', '暂无申请。')}</p>}</div>
     </div>}
+    <Dialog open={!!edit} onOpenChange={o => !o && setEdit(null)}><DialogContent>
+      <DialogHeader><DialogTitle>{t(`Custom title for ${edit?.name}`, `为 ${edit?.name} 设置称号`)}</DialogTitle></DialogHeader>
+      {edit && <div className="grid gap-3">
+        <input className="rounded-md border bg-background px-3 py-2" aria-label={t('Title', '称号')} maxLength={24} value={edit.text} placeholder={t('e.g. Coach, Captain, VIP', '例如：教练、队长、VIP')} onChange={e => setEdit({ ...edit, text: e.target.value })} />
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('Badge style', '徽章样式')}>{TITLE_STYLES.map(st => <button key={st} type="button" role="radio" aria-checked={edit.style === st} className={`rounded-full p-0.5 ${edit.style === st ? 'ring-2 ring-primary' : ''}`} onClick={() => setEdit({ ...edit, style: st })}><TitleBadge style={st} text={edit.text.trim() || t('Title', '称号')} /></button>)}</div>
+        <p className="text-xs text-muted-foreground">{t('Leave empty to clear the title.', '留空即清除称号。')}</p>
+      </div>}
+      <DialogFooter><Button variant="outline" onClick={() => setEdit(null)}>{t('Cancel', '取消')}</Button><Button disabled={busy} onClick={() => { if (!edit) return; const e = edit; setEdit(null); run(() => setTitle({ data: { clubId, identity, memberKey: e.key, title: e.text.trim().slice(0, 24), style: e.style } })); }}>{t('Save', '保存')}</Button></DialogFooter>
+    </DialogContent></Dialog>
     {err}
   </div>;
 }
