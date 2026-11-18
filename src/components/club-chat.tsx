@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { Check, Clock, Send, Users, X } from 'lucide-react';
+import { Check, Clock, Paperclip, Send, Users, X } from 'lucide-react';
+import { ChatAttachControls, ChatAttachment, removeChatFile, uploadChatFile } from '@/components/chat-attachments';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { loadClubChat, reviewClubMember, saveClubSettings, sendClubMessage, setClubMembership } from '@/lib/club-chat.functions';
@@ -14,13 +15,15 @@ export function ClubChat({ clubId }: { clubId: string }) {
   const { lang } = useLang();
   const t = (en: string, zh: string) => lang === 'zh' ? zh : en;
   const qc = useQueryClient();
-  const { actor: identity } = useAccount();
+  const { actor: identity, user } = useAccount();
   const load = useServerFn(loadClubChat), send = useServerFn(sendClubMessage), member = useServerFn(setClubMembership), settings = useServerFn(saveClubSettings), review = useServerFn(reviewClubMember);
   const key = ['club-chat', clubId, identity];
   const chat = useQuery({ queryKey: key, queryFn: () => load({ data: { clubId, identity } }), enabled: !!identity, refetchInterval: 8000 });
   const [text, setText] = useState('');
   const [tab, setTab] = useState<'chat' | 'forum' | 'members' | 'manage'>('chat');
   const [busy, setBusy] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const [recording, setRecording] = useState(false);
   const [error, setError] = useState('');
   async function run(fn: () => Promise<unknown>) { setBusy(true); setError(''); try { await fn(); await Promise.all([qc.invalidateQueries({ queryKey: key }), qc.invalidateQueries({ queryKey: ['my-clubs'] }), qc.invalidateQueries({ queryKey: ['profile-clubs'] })]); } catch (e) { setError(e instanceof Error ? e.message : t('Please try again.', '请重试。')); } finally { setBusy(false); } }
   if (chat.isLoading) return <p>{t('Loading…', '加载中…')}</p>;
@@ -37,10 +40,13 @@ export function ClubChat({ clubId }: { clubId: string }) {
     </div>
     {tab === 'chat' && (d.status === 'approved' ? <>
       <p className="club-chat-meta"><Users size={15} /> {d.members} {t('members', '位成员')} · <button type="button" className="club-chat-leave" disabled={busy} onClick={() => run(() => member({ data: { clubId, identity, join: false } }))}>{t('Leave club', '退出社团')}</button></p>
-      <div className="club-chat-list" aria-live="polite">{d.messages.length ? d.messages.map(m => <div key={m.id} className={`chat-row ${m.mine ? 'outgoing' : 'incoming'}`}>{!m.mine && <PersonLink id={m.key} name={m.name} avatar={m.avatar} size={30} hideName />}<div className={`inbox-message ${m.mine ? 'outgoing' : 'incoming'}`}>{!m.mine && <PersonLink id={m.key} name={m.name} className="person-link chat-sender" hideAvatar />}<p>{m.content}</p><small>{new Date(m.createdAt).toLocaleString()}</small></div>{m.mine && <PersonAvatar name={m.name} avatar={m.avatar} size={30} />}</div>) : <p>{t('No messages yet. Say hello!', '还没有消息，打个招呼吧！')}</p>}</div>
-      <form className="club-chat-form" onSubmit={e => { e.preventDefault(); const c = text.trim(); if (!c) return; run(async () => { await send({ data: { clubId, identity, content: c } }); setText(''); }); }}>
+      <div className="club-chat-list" aria-live="polite">{d.messages.length ? d.messages.map(m => <div key={m.id} className={`chat-row ${m.mine ? 'outgoing' : 'incoming'}`}>{!m.mine && <PersonLink id={m.key} name={m.name} avatar={m.avatar} size={30} hideName />}<div className={`inbox-message ${m.mine ? 'outgoing' : 'incoming'}`}>{!m.mine && <PersonLink id={m.key} name={m.name} className="person-link chat-sender" hideAvatar />}{m.attachmentUrl && m.attachmentKind && <ChatAttachment url={m.attachmentUrl} kind={m.attachmentKind} name={m.attachmentName ?? 'file'} />}{!(m.attachmentUrl && m.content === `📎 ${m.attachmentName}`) && <p>{m.content}</p>}<small>{new Date(m.createdAt).toLocaleString()}</small></div>{m.mine && <PersonAvatar name={m.name} avatar={m.avatar} size={30} />}</div>) : <p>{t('No messages yet. Say hello!', '还没有消息，打个招呼吧！')}</p>}</div>
+      {recording && <p role="status" className="text-sm text-primary">● {t('Recording… tap stop when done', '录音中…完成后点停止')}</p>}
+      {file && <p className="flex items-center gap-2 text-sm"><Paperclip size={14} /><span className="truncate">{file.name}</span><Button type="button" variant="ghost" size="icon" aria-label={t('Remove attachment', '移除附件')} onClick={() => setFile(null)}><X size={14} /></Button></p>}
+      <form className="club-chat-form" onSubmit={e => { e.preventDefault(); const c = text.trim(); if ((!c && !file) || recording) return; run(async () => { if (file && !user) throw new Error(t('Please sign in again.', '请重新登录。')); const attachment = file && user ? await uploadChatFile(file, `${user.id}/club-chats/${clubId}`) : undefined; try { await send({ data: { clubId, identity, content: c, attachment } }); } catch (err) { if (attachment) removeChatFile(attachment.path); throw err; } setText(''); setFile(null); }); }}>
+        <ChatAttachControls zh={lang === 'zh'} disabled={busy} onFile={setFile} onError={setError} onRecording={setRecording} />
         <input aria-label={t('Message', '消息')} value={text} maxLength={2000} onChange={e => setText(e.target.value)} placeholder={t('Write to the club…', '写给社团…')} />
-        <Button type="submit" disabled={busy || !text.trim()} aria-label={t('Send', '发送')}><Send /></Button>
+        <Button type="submit" disabled={busy || recording || (!text.trim() && !file)} aria-label={t('Send', '发送')}><Send /></Button>
       </form>
     </> : <div><p>{t('Join as a member to use the group chat.', '成为成员后即可使用群聊。')}</p><Button disabled={busy} onClick={() => run(() => member({ data: { clubId, identity, join: true } }))}><Users />{t('Join our club', '加入社团')}</Button></div>)}
     {tab === 'forum' && (d.status === 'approved' || d.manager ? <ClubForum clubId={clubId} manager={d.manager} /> : <p>{t('Join as a member to use the forum.', '成为成员后即可使用论坛。')}</p>)}

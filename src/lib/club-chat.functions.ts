@@ -2,13 +2,13 @@ import { createServerFn } from '@tanstack/react-start';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { clubIdSchema, clubMessageSchema, clubSettingsSchema, forumDeleteSchema, forumPostSchema, identityOnlySchema, joinSchema, reviewMemberSchema, validForumPhoto } from '@/lib/club-chat';
+import { clubIdSchema, clubMessageSchema, clubSettingsSchema, forumDeleteSchema, forumPostSchema, identityOnlySchema, joinSchema, reviewMemberSchema, validForumPhoto, validClubAttachmentPath } from '@/lib/club-chat';
 import { isMemberClubId } from '@/lib/member-clubs';
 import { findMerchant } from '@/lib/catalog';
 import { resolvePeople } from '@/lib/identity-display';
 
 type Db = SupabaseClient<Database>;
-type Msg = { id: string; key: string; name: string; avatar: string; mine: boolean; content: string; createdAt: string };
+type Msg = { id: string; key: string; name: string; avatar: string; mine: boolean; content: string; createdAt: string; attachmentUrl: string | null; attachmentKind: string | null; attachmentName: string | null };
 type Person = { key: string; name: string; avatar: string; status: 'approved' | 'pending' };
 
 async function authorize(db: Db, identity: string) {
@@ -35,12 +35,20 @@ export const loadClubChat = createServerFn({ method: 'POST' }).middleware([requi
   if (status !== 'approved' && !manager) return base;
   const [rows, msgs] = await Promise.all([
     db.from('club_members').select('member_key,status').eq('club_id', data.clubId).order('joined_at').limit(500),
-    status === 'approved' ? db.from('club_messages').select('id,sender_key,content,created_at').eq('club_id', data.clubId).order('created_at', { ascending: false }).limit(100) : Promise.resolve({ data: [], error: null }),
+    status === 'approved' ? db.from('club_messages').select('id,sender_key,content,created_at,attachment_path,attachment_kind,attachment_name').eq('club_id', data.clubId).order('created_at', { ascending: false }).limit(100) : Promise.resolve({ data: [], error: null }),
   ]);
   if (rows.error || msgs.error) throw new Error('Group chat could not be loaded.');
   const people = await resolvePeople(db, [...(rows.data ?? []).map(r => r.member_key), ...(msgs.data ?? []).map(m => m.sender_key)]);
+  // Membership is verified above; the database only allows attachment paths inside this club's folder.
+  const paths = (msgs.data ?? []).flatMap(m => m.attachment_path ? [m.attachment_path] : []);
+  const urls = new Map<string, string>();
+  if (paths.length) {
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    const signed = await supabaseAdmin.storage.from('member-media').createSignedUrls(paths, 600);
+    for (const s of signed.data ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl);
+  }
   const list = (rows.data ?? []).filter(r => manager || r.status === 'approved').map(r => { const p = people.get(r.member_key); return { key: r.member_key, name: p?.name || 'Member', avatar: p?.avatar ?? '', status: r.status as Person['status'] }; });
-  return { ...base, members: list.filter(p => p.status === 'approved').length, people: list, messages: (msgs.data ?? []).reverse().map(m => { const p = people.get(m.sender_key); return { id: m.id, key: m.sender_key, name: p?.name || 'Member', avatar: p?.avatar ?? '', mine: m.sender_key === data.identity, content: m.content, createdAt: m.created_at }; }) };
+  return { ...base, members: list.filter(p => p.status === 'approved').length, people: list, messages: (msgs.data ?? []).reverse().map(m => { const p = people.get(m.sender_key); return { id: m.id, key: m.sender_key, name: p?.name || 'Member', avatar: p?.avatar ?? '', mine: m.sender_key === data.identity, content: m.content, createdAt: m.created_at, attachmentUrl: m.attachment_path ? urls.get(m.attachment_path) ?? null : null, attachmentKind: m.attachment_kind, attachmentName: m.attachment_name }; }) };
 });
 
 export const setClubMembership = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => joinSchema.parse(i)).handler(async ({ data, context }) => {
@@ -55,7 +63,9 @@ export const setClubMembership = createServerFn({ method: 'POST' }).middleware([
 
 export const sendClubMessage = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => clubMessageSchema.parse(i)).handler(async ({ data, context }) => {
   await authorize(context.supabase, data.identity);
-  const r = await context.supabase.from('club_messages').insert({ club_id: data.clubId, user_id: context.userId, sender_key: data.identity, content: data.content });
+  const file = data.attachment;
+  if (file && !validClubAttachmentPath(file.path, context.userId, data.clubId)) throw new Error('This attachment is not allowed.');
+  const r = await context.supabase.from('club_messages').insert({ club_id: data.clubId, user_id: context.userId, sender_key: data.identity, content: data.content || `📎 ${file?.name ?? ''}`, attachment_path: file?.path ?? null, attachment_kind: file?.kind ?? null, attachment_name: file?.name ?? null });
   if (r.error) throw new Error('Join the club to post in its group chat.');
   return { ok: true };
 });

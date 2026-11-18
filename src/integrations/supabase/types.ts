@@ -149,6 +149,9 @@ export type Database = {
       }
       club_messages: {
         Row: {
+          attachment_kind: string | null
+          attachment_name: string | null
+          attachment_path: string | null
           club_id: string
           content: string
           created_at: string
@@ -157,6 +160,9 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          attachment_kind?: string | null
+          attachment_name?: string | null
+          attachment_path?: string | null
           club_id: string
           content: string
           created_at?: string
@@ -165,6 +171,9 @@ export type Database = {
           user_id: string
         }
         Update: {
+          attachment_kind?: string | null
+          attachment_name?: string | null
+          attachment_path?: string | null
           club_id?: string
           content?: string
           created_at?: string

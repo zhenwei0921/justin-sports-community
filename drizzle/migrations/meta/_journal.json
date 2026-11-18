@@ -232,6 +232,13 @@
       "when": 1794911265985,
       "tag": "0032_grant_direct_message_attachment_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1795008245431,
+      "tag": "0033_club_message_attachments",
+      "breakpoints": true
     }
   ]
 }

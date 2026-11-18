@@ -4,8 +4,9 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { Bell, CheckCheck, Loader2, Mail, MessageCircle, Send, ArrowLeft, Plus, Paperclip, X, FileText, Mic, Square } from 'lucide-react';
+import { Bell, CheckCheck, Loader2, Mail, MessageCircle, Send, ArrowLeft, Plus, Paperclip, X, Mic, Square } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { ChatAttachment } from '@/components/chat-attachments';
 import { z } from 'zod';
 import { PersonLink, PersonAvatar } from '@/components/person-link';
 import { findMerchant } from '@/lib/catalog';
@@ -96,12 +97,6 @@ function InboxView({identity,name}:{identity:string;name:string}) {
       </>}</div>
     </div>}
   </section>;
-}
-function ChatAttachment({url,kind,name}:{url:string;kind:string;name:string}){
-  if(kind==='image')return <a href={url} target="_blank" rel="noreferrer"><img src={url} alt={name} loading="lazy" className="mb-2 max-h-72 w-full rounded object-cover"/></a>;
-  if(kind==='video')return <video src={url} controls preload="metadata" playsInline className="mb-2 max-h-72 w-full rounded"/>;
-  if(kind==='audio')return <audio src={url} controls preload="metadata" className="mb-2 block w-64 max-w-full"/>;
-  return <a href={url} target="_blank" rel="noreferrer" download={name} className="mb-2 flex items-center gap-2 underline break-all"><FileText size={16}/>{name}</a>;
 }
 function Enquiries({identity,zh}:{identity:string;zh:boolean}) {
   const get=useServerFn(loadEnquiries);

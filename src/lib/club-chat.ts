@@ -1,13 +1,21 @@
 import { z } from 'zod';
 import { findMerchant } from '@/lib/catalog';
 import { isMemberClubId } from '@/lib/member-clubs';
+import { chatAttachmentSchema } from '@/lib/inbox';
 
 const clubId = z.string().regex(/^[a-z0-9-]{2,80}$/).refine(id => !!findMerchant(id) || isMemberClubId(id), 'Unknown club.');
 /** Every club action names the identity (personal user ID or managed identity) acting in the community. */
 const identity = z.string().trim().min(1).max(100);
 export const clubIdSchema = z.object({ clubId, identity });
 export const identityOnlySchema = z.object({ identity });
-export const clubMessageSchema = clubIdSchema.extend({ content: z.string().trim().min(1).max(2000) });
+export const clubMessageSchema = clubIdSchema.extend({ content: z.string().trim().max(2000).default(''), attachment: chatAttachmentSchema.optional() })
+  .refine(v => v.content.length > 0 || !!v.attachment, { message: 'Write a message or add an attachment.' });
+/** Group chat files must sit in the sender's own folder for this club. */
+export function validClubAttachmentPath(path: string, userId: string, clubId: string): boolean {
+  const parts = path.split('/');
+  const file = parts[3] ?? '';
+  return parts.length === 4 && parts[0] === userId && parts[1] === 'club-chats' && parts[2] === clubId && /^[A-Za-z0-9._-]{1,200}$/.test(file) && !file.startsWith('.');
+}
 export const joinSchema = clubIdSchema.extend({ join: z.boolean() });
 export const clubSettingsSchema = clubIdSchema.extend({ joinMode: z.enum(['open', 'approval']), membersPublic: z.boolean() });
 export const reviewMemberSchema = clubIdSchema.extend({ memberKey: identity, approve: z.boolean() });
