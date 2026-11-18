@@ -122,6 +122,7 @@ export type Database = {
           member_key: string
           role: string
           status: string
+          title: string
           user_id: string
         }
         Insert: {
@@ -130,6 +131,7 @@ export type Database = {
           member_key?: string
           role?: string
           status?: string
+          title?: string
           user_id: string
         }
         Update: {
@@ -138,6 +140,7 @@ export type Database = {
           member_key?: string
           role?: string
           status?: string
+          title?: string
           user_id?: string
         }
         Relationships: [

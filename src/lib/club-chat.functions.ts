@@ -2,14 +2,14 @@ import { createServerFn } from '@tanstack/react-start';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { clubIdSchema, clubMessageSchema, clubSettingsSchema, forumDeleteSchema, forumPostSchema, forumReplySchema, forumReplyDeleteSchema, identityOnlySchema, joinSchema, reviewMemberSchema, memberRoleSchema, forumRights, memberBadge, validForumPhoto, validClubAttachmentPath } from '@/lib/club-chat';
+import { clubIdSchema, clubMessageSchema, clubSettingsSchema, forumDeleteSchema, forumPostSchema, forumReplySchema, forumReplyDeleteSchema, identityOnlySchema, joinSchema, reviewMemberSchema, memberRoleSchema, memberTitleSchema, forumRights, memberBadge, validForumPhoto, validClubAttachmentPath } from '@/lib/club-chat';
 import { isMemberClubId } from '@/lib/member-clubs';
 import { findMerchant } from '@/lib/catalog';
 import { resolvePeople } from '@/lib/identity-display';
 
 type Db = SupabaseClient<Database>;
-type Msg = { id: string; key: string; name: string; avatar: string; mine: boolean; content: string; createdAt: string; attachmentUrl: string | null; attachmentKind: string | null; attachmentName: string | null };
-type Person = { key: string; name: string; avatar: string; status: 'approved' | 'pending'; role: 'owner' | 'admin' | 'moderator' | 'member' };
+type Msg = { id: string; key: string; name: string; avatar: string; title: string; mine: boolean; content: string; createdAt: string; attachmentUrl: string | null; attachmentKind: string | null; attachmentName: string | null };
+type Person = { key: string; name: string; avatar: string; status: 'approved' | 'pending'; role: 'owner' | 'admin' | 'moderator' | 'member'; title: string };
 
 async function authorize(db: Db, identity: string) {
   const r = await db.rpc('can_use_chat_identity', { identity_key: identity });
@@ -43,7 +43,7 @@ export const loadClubChat = createServerFn({ method: 'POST' }).middleware([requi
   const base = { status, manager, ownerKey, joinMode, membersPublic, members: 0, messages: [] as Msg[], people: [] as Person[] };
   if (status !== 'approved' && !manager) return base;
   const [rows, msgs] = await Promise.all([
-    db.from('club_members').select('member_key,status,role').eq('club_id', data.clubId).order('joined_at').limit(500),
+    db.from('club_members').select('member_key,status,role,title').eq('club_id', data.clubId).order('joined_at').limit(500),
     status === 'approved' ? db.from('club_messages').select('id,sender_key,content,created_at,attachment_path,attachment_kind,attachment_name').eq('club_id', data.clubId).order('created_at', { ascending: false }).limit(100) : Promise.resolve({ data: [], error: null }),
   ]);
   if (rows.error || msgs.error) throw new Error('Group chat could not be loaded.');
@@ -56,8 +56,9 @@ export const loadClubChat = createServerFn({ method: 'POST' }).middleware([requi
     const signed = await supabaseAdmin.storage.from('member-media').createSignedUrls(paths, 600);
     for (const s of signed.data ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl);
   }
-  const list = (rows.data ?? []).filter(r => manager || r.status === 'approved').map(r => { const p = people.get(r.member_key); return { key: r.member_key, name: p?.name || 'Member', avatar: p?.avatar ?? '', status: r.status as Person['status'], role: memberBadge(r.member_key, ownerKey, r.role) }; });
-  return { ...base, members: list.filter(p => p.status === 'approved').length, people: list, messages: (msgs.data ?? []).reverse().map(m => { const p = people.get(m.sender_key); return { id: m.id, key: m.sender_key, name: p?.name || 'Member', avatar: p?.avatar ?? '', mine: m.sender_key === data.identity, content: m.content, createdAt: m.created_at, attachmentUrl: m.attachment_path ? urls.get(m.attachment_path) ?? null : null, attachmentKind: m.attachment_kind, attachmentName: m.attachment_name }; }) };
+  const list = (rows.data ?? []).filter(r => manager || r.status === 'approved').map(r => { const p = people.get(r.member_key); return { key: r.member_key, name: p?.name || 'Member', avatar: p?.avatar ?? '', status: r.status as Person['status'], role: memberBadge(r.member_key, ownerKey, r.role), title: r.title }; });
+  const titles = new Map((rows.data ?? []).map(r => [r.member_key, r.title]));
+  return { ...base, members: list.filter(p => p.status === 'approved').length, people: list, messages: (msgs.data ?? []).reverse().map(m => { const p = people.get(m.sender_key); return { id: m.id, key: m.sender_key, name: p?.name || 'Member', avatar: p?.avatar ?? '', title: titles.get(m.sender_key) ?? '', mine: m.sender_key === data.identity, content: m.content, createdAt: m.created_at, attachmentUrl: m.attachment_path ? urls.get(m.attachment_path) ?? null : null, attachmentKind: m.attachment_kind, attachmentName: m.attachment_name }; }) };
 });
 
 export const setClubMembership = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => joinSchema.parse(i)).handler(async ({ data, context }) => {
@@ -105,6 +106,8 @@ export const loadClubForum = createServerFn({ method: 'POST' }).middleware([requ
   const posts = await db.from('club_posts').select('id,user_id,author_key,title,body,announcement,created_at,photos').eq('club_id', data.clubId).order('announcement', { ascending: false }).order('created_at', { ascending: false }).limit(100);
   if (posts.error) throw new Error('Forum could not be loaded.');
   const ids = (posts.data ?? []).map(p => p.id);
+  const titleRows = await db.from('club_members').select('member_key,title').eq('club_id', data.clubId).neq('title', '');
+  const titles = new Map((titleRows.data ?? []).map(r => [r.member_key, r.title]));
   const [likes, replies] = ids.length ? await Promise.all([
     db.from('club_post_likes').select('post_id,liker_key').in('post_id', ids),
     db.from('club_post_replies').select('id,post_id,author_key,body,created_at').in('post_id', ids).order('created_at', { ascending: true }),
@@ -112,12 +115,12 @@ export const loadClubForum = createServerFn({ method: 'POST' }).middleware([requ
   const people = await resolvePeople(db, [...(posts.data ?? []).map(p => p.author_key), ...(replies.data ?? []).map(r => r.author_key)]);
   return await Promise.all((posts.data ?? []).map(async p => {
     const postLikes = (likes.data ?? []).filter(l => l.post_id === p.id);
-    const postReplies = (replies.data ?? []).filter(r => r.post_id === p.id).map(r => { const who = people.get(r.author_key); return { id: r.id, key: r.author_key, name: who?.name || 'Member', avatar: who?.avatar ?? '', body: r.body, createdAt: r.created_at, canDelete: forumRights(role, r.author_key === data.identity).canDelete }; });
+    const postReplies = (replies.data ?? []).filter(r => r.post_id === p.id).map(r => { const who = people.get(r.author_key); return { id: r.id, key: r.author_key, name: who?.name || 'Member', avatar: who?.avatar ?? '', title: titles.get(r.author_key) ?? '', body: r.body, createdAt: r.created_at, canDelete: forumRights(role, r.author_key === data.identity).canDelete }; });
     const paths = p.photos.filter(path => validForumPhoto(path, p.user_id, data.clubId));
     const signed = paths.length ? await db.storage.from('member-media').createSignedUrls(paths, 300) : null;
     if (signed?.error) throw new Error('Forum photos could not be loaded.');
     const author = people.get(p.author_key);
-    return { id: p.id, key: p.author_key, name: author?.name || 'Member', avatar: author?.avatar ?? '', title: p.title, body: p.body, announcement: p.announcement, createdAt: p.created_at, canDelete: forumRights(role, p.author_key === data.identity).canDelete, likeCount: postLikes.length, liked: postLikes.some(l => l.liker_key === data.identity), replies: postReplies, photos: (signed?.data ?? []).flatMap(photo => photo.signedUrl ? [photo.signedUrl] : []) };
+    return { id: p.id, key: p.author_key, name: author?.name || 'Member', avatar: author?.avatar ?? '', memberTitle: titles.get(p.author_key) ?? '', title: p.title, body: p.body, announcement: p.announcement, createdAt: p.created_at, canDelete: forumRights(role, p.author_key === data.identity).canDelete, likeCount: postLikes.length, liked: postLikes.some(l => l.liker_key === data.identity), replies: postReplies, photos: (signed?.data ?? []).flatMap(photo => photo.signedUrl ? [photo.signedUrl] : []) };
   }));
 });
 
@@ -178,6 +181,14 @@ export const setClubMemberRole = createServerFn({ method: 'POST' }).middleware([
   if (data.memberKey === (await clubOwnerKey(context.supabase, data.clubId)) || data.memberKey === data.identity) throw new Error('The club owner and your own role cannot be changed.');
   const r = await context.supabase.from('club_members').update({ role: data.role }).eq('club_id', data.clubId).eq('member_key', data.memberKey).eq('status', 'approved').select('member_key');
   if (r.error || !r.data?.length) throw new Error('Role could not be changed.');
+  return { ok: true };
+});
+
+export const setClubMemberTitle = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => memberTitleSchema.parse(i)).handler(async ({ data, context }) => {
+  await authorize(context.supabase, data.identity);
+  if (!(await managerAs(context.supabase, data.clubId, data.identity))) throw new Error('Only club admins can set titles.');
+  const r = await context.supabase.from('club_members').update({ title: data.title }).eq('club_id', data.clubId).eq('member_key', data.memberKey).eq('status', 'approved').select('member_key');
+  if (r.error || !r.data?.length) throw new Error('Title could not be saved.');
   return { ok: true };
 });
 

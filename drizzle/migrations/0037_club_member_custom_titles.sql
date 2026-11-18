@@ -1,0 +1,1 @@
+ALTER TABLE public.club_members ADD COLUMN title text NOT NULL DEFAULT '' CHECK (char_length(title) <= 24);

@@ -111,3 +111,4 @@
 - [x] Day 5: forum likes and replies (manager/author can remove replies).
 - [x] Club member roles (Member/Moderator) controlling forum management rights; forum like/reply notifications to topic authors.
 - [x] Club Admin role, member ⋯ menu (promote/demote/remove) and role badges in member list.
+- [x] Custom display-only member titles shown in member list, group chat and forum.
