@@ -48,7 +48,7 @@ const words: Record<string, string> = {
   'Publish': '发布', 'Saved': '收藏', 'No saved posts yet.': '暂时没有收藏。', 'Loading…': '加载中…', 'Could not publish. Please try again.': '无法发布，请重试。',
   'Community': '广场', 'Club Community': '俱乐部社群', 'Following': '关注', 'Explore': '探索', 'Nearby': '同城', 'For you': '为你推荐',
   'Announcement': '公告', 'Club post': '俱乐部动态', 'Posted by': '发布人', 'Sign in to see your clubs': '登录后即可查看你加入的俱乐部', 'Sign in': '登录',
-  'No club posts yet.': '你加入的俱乐部暂时没有动态。', 'Club announcements': '俱乐部公告',
+  'No club posts yet.': '你加入的俱乐部暂时没有动态。', 'Club announcements': '俱乐部公告', 'Forum': '论坛',
   'Training': '训练', 'Nutrition': '营养饮食', 'Gear Review': '装备评测', 'Recovery': '身体恢复', 'Lifestyle': '运动生活', 'AI Ambassador': 'AI 代言人',
   'Your interests': '你的兴趣', 'Interest-based': '兴趣推荐', 'Popular': '热门', 'Latest': '最新', 'Sort posts': '排序',
   'Create post': '发布动态', 'Create a local preview': '创建本地预览', 'Preview saved': '预览已保存',

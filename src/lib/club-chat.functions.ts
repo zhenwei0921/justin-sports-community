@@ -208,33 +208,39 @@ export const loadMyClubs = createServerFn({ method: 'POST' }).middleware([requir
   }).sort((a, b) => Number(b.managed) - Number(a.managed));
 });
 
-export type ClubAnnouncement = { id: string; clubId: string; club: string; title: string; body: string; author: string; createdAt: string; photos: string[] };
+export type ClubFeedReply = { id: string; name: string; body: string; createdAt: string };
+export type ClubAnnouncement = { id: string; clubId: string; club: string; announcement: boolean; title: string; body: string; author: string; authorKey: string; createdAt: string; photos: string[]; likeCount: number; liked: boolean; replies: ClubFeedReply[] };
 
-/** Announcements posted inside the forums of the clubs this identity has already joined (approved only). */
+/** Forum topics (announcements and member posts) from clubs this identity has joined (approved only); same rows, likes and replies as the club forum. */
 export const loadClubAnnouncements = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => identityOnlySchema.parse(i)).handler(async ({ data, context }): Promise<ClubAnnouncement[]> => {
   const db = context.supabase; await authorize(db, data.identity);
   const memberships = await db.from('club_members').select('club_id').eq('member_key', data.identity).eq('user_id', context.userId).eq('status', 'approved');
-  if (memberships.error) throw new Error('Club announcements could not be loaded.');
+  if (memberships.error) throw new Error('Club posts could not be loaded.');
   const joined = [...new Set((memberships.data ?? []).map(m => m.club_id))];
   if (!joined.length) return [];
-  const posts = await db.from('club_posts').select('id,club_id,user_id,author_key,title,body,created_at,photos').in('club_id', joined).eq('announcement', true).order('created_at', { ascending: false }).limit(30);
-  if (posts.error) throw new Error('Club announcements could not be loaded.');
+  const posts = await db.from('club_posts').select('id,club_id,user_id,author_key,title,body,announcement,created_at,photos').in('club_id', joined).order('created_at', { ascending: false }).limit(60);
+  if (posts.error) throw new Error('Club posts could not be loaded.');
   const rows = posts.data ?? [];
   if (!rows.length) return [];
+  const ids = rows.map(r => r.id);
   const clubIds = [...new Set(rows.map(r => r.club_id))];
   const names = new Map<string, string>();
   for (const id of clubIds) { const merchant = findMerchant(id); if (merchant) names.set(id, merchant.name); }
   const memberOnly = clubIds.filter(id => !names.has(id));
-  if (memberOnly.length) {
-    const memberClubs = await db.from('member_clubs').select('id,name').in('id', memberOnly);
-    if (memberClubs.error) throw new Error('Club announcements could not be loaded.');
-    for (const row of memberClubs.data ?? []) names.set(row.id, row.name);
-  }
-  const people = await resolvePeople(db, rows.map(r => r.author_key));
+  const [memberClubs, likes, replies] = await Promise.all([
+    memberOnly.length ? db.from('member_clubs').select('id,name').in('id', memberOnly) : Promise.resolve({ data: [] as { id: string; name: string }[], error: null }),
+    db.from('club_post_likes').select('post_id,liker_key').in('post_id', ids),
+    db.from('club_post_replies').select('id,post_id,author_key,body,created_at').in('post_id', ids).order('created_at', { ascending: true }),
+  ]);
+  if (memberClubs.error || likes.error || replies.error) throw new Error('Club posts could not be loaded.');
+  for (const row of memberClubs.data ?? []) names.set(row.id, row.name);
+  const people = await resolvePeople(db, [...rows.map(r => r.author_key), ...(replies.data ?? []).map(r => r.author_key)]);
   return await Promise.all(rows.map(async r => {
     const paths = r.photos.filter(path => validForumPhoto(path, r.user_id, r.club_id));
     const signed = paths.length ? await db.storage.from('member-media').createSignedUrls(paths, 300) : null;
-    if (signed?.error) throw new Error('Announcement photos could not be loaded.');
-    return { id: r.id, clubId: r.club_id, club: names.get(r.club_id) ?? 'Club', title: r.title, body: r.body, author: people.get(r.author_key)?.name || 'Member', createdAt: r.created_at, photos: (signed?.data ?? []).flatMap(photo => photo.signedUrl ? [photo.signedUrl] : []) };
+    if (signed?.error) throw new Error('Club post photos could not be loaded.');
+    const postLikes = (likes.data ?? []).filter(l => l.post_id === r.id);
+    const postReplies = (replies.data ?? []).filter(x => x.post_id === r.id).map(x => ({ id: x.id, name: people.get(x.author_key)?.name || 'Member', body: x.body, createdAt: x.created_at }));
+    return { id: r.id, clubId: r.club_id, club: names.get(r.club_id) ?? 'Club', announcement: r.announcement, title: r.title, body: r.body, author: people.get(r.author_key)?.name || 'Member', authorKey: r.author_key, createdAt: r.created_at, photos: (signed?.data ?? []).flatMap(photo => photo.signedUrl ? [photo.signedUrl] : []), likeCount: postLikes.length, liked: postLikes.some(l => l.liker_key === data.identity), replies: postReplies };
   }));
 });

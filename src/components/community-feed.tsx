@@ -38,6 +38,11 @@ export function CommunityFeed({ selectedPost }: { selectedPost?: string }) {
   const shown = selectCommunityPosts(posts, tab, followed, { interests, city, category, sport, sort, clubIds: [...joined.keys()] })
     .map(post => tab === 'Clubs' ? { ...post, club: joined.get(post.memberId) ?? findMerchant(post.memberId)?.name ?? post.memberId } : post);
   const announcements = announcementsQuery.data ?? [];
+  type FeedItem = { kind: 'post'; at: number; post: typeof shown[number] } | { kind: 'forum'; at: number; forum: typeof announcements[number] };
+  // Clubs tab mixes joined-club posts with forum announcements and member topics, newest first; other tabs keep their own order.
+  const items: FeedItem[] = tab === 'Clubs'
+    ? [...shown.map(post => ({ kind: 'post' as const, at: post.createdAt ?? 0, post })), ...announcements.map(forum => ({ kind: 'forum' as const, at: Date.parse(forum.createdAt), forum }))].sort((a, b) => b.at - a.at)
+    : shown.map(post => ({ kind: 'post' as const, at: 0, post }));
   useEffect(() => { if (selectedPost && posts.some(p => p.id === selectedPost)) document.getElementById(selectedPost)?.scrollIntoView({ block: 'center' }); }, [selectedPost, posts.length]);
   function author(id: string): Member | undefined {
     const member = findMember(id); if (member) return member;
@@ -54,8 +59,7 @@ export function CommunityFeed({ selectedPost }: { selectedPost?: string }) {
     {error && <p role="alert">{error}</p>}
     {tab === 'Clubs' && !user && <div className="arena-empty"><h2>{t('Sign in to see your clubs')}</h2><Button asChild variant="sportOutline"><Link to="/auth" search={{ mode: 'signin', redirect: '/community' }}>{t('Sign in')}</Link></Button></div>}
     {tab === 'Clubs' && user && announcementsQuery.isFetching && <p role="status">{t('Loading…')}</p>}
-    {tab === 'Clubs' && announcements.length > 0 && <div className="club-announcement-list">{announcements.map(item => <ClubAnnouncementCard key={item.id} item={item} />)}</div>}
-    <div className="plaza-matrix" role="tabpanel" aria-label={t(tab)}>{[0, 1].map(column => <div className="plaza-column" key={column}>{shown.filter((_, i) => i % 2 === column).map(post => { const member = author(post.memberId); return member ? <PostCard key={post.id} post={post} member={member} compact /> : null; })}</div>)}</div>
+    <div className="plaza-matrix" role="tabpanel" aria-label={t(tab)}>{[0, 1].map(column => <div className="plaza-column" key={column}>{items.filter((_, i) => i % 2 === column).map(item => { if (item.kind === 'forum') return <ClubAnnouncementCard key={item.forum.id} item={item.forum} identity={actor} />; const member = author(item.post.memberId); return member ? <PostCard key={item.post.id} post={item.post} member={member} compact /> : null; })}</div>)}</div>
     {!shown.length && !(tab === 'Clubs' && announcements.length) && <div className="arena-empty"><h2>{tab === 'Clubs' ? (user ? t('No club posts yet.') : t('Sign in to see your clubs')) : t('No posts here yet.')}</h2>{tab === 'Clubs' ? <Button asChild variant="outline"><Link to="/arena">{t('Find clubs')}</Link></Button> : null}{tab === 'Following' && <Button variant="outline" onClick={() => { setTab('Explore'); setCategory('All'); setSport(''); }}>{t('Find people')}</Button>}</div>}
     <Dialog open={edit} onOpenChange={setEdit}><DialogContent className="phase-dialog"><DialogTitle>{t('Your interests')}</DialogTitle><DialogDescription>{t('Interest sorting preview · AI in Phase 4')}</DialogDescription><div className="interest-choices">{[...clubs.map(c => c.id), ...communityCategories.filter(c => c !== 'All')].map(interest => <label key={interest}><input type="checkbox" checked={draftInterests.includes(interest)} onChange={e => setDraftInterests(previous => e.target.checked ? [...previous, interest] : previous.filter(x => x !== interest))} />{t(clubs.find(c => c.id === interest)?.name ?? interest)}</label>)}</div><Button onClick={() => { setInterests(draftInterests); setEdit(false); }}>{t('Apply')}</Button></DialogContent></Dialog>
   </section>;
