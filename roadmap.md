@@ -113,3 +113,4 @@
 - [x] Club Admin role, member ⋯ menu (promote/demote/remove) and role badges in member list.
 - [x] Custom display-only member titles shown in member list, group chat and forum.
 - [x] Show community custom titles + clubs on member profile
+- [x] Community Clubs tab shows only clubs the member has joined, with those clubs' announcements as distinct announcement cards; removed the All/Photos/Videos media sub-filter. Verified signed-in in the preview: no media buttons, one announcement card tagged ANNOUNCEMENT, club post tagged with its club name; 13 community tests passed.

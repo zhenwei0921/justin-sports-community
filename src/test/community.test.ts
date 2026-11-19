@@ -1,10 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_COMMUNITY_TAB, communityPostSchema, selectCommunityPosts, type CommunityPreferences } from '@/lib/community';
-import { seedPosts, MAX_POST_PHOTOS } from '@/lib/members';
+import { seedPosts, MAX_POST_PHOTOS, type Post } from '@/lib/members';
 
 const preferences: CommunityPreferences = { interests: [], city: 'Kuala Lumpur', category: 'All', sport: '', sort: 'interests' };
+const clubPosts: Post[] = [
+  { id: 'club-run', memberId: 'justin-running-club', sport: 'running', text: 'Saturday 6:30am at the main gate.', time: 'now', likes: 5 },
+  { id: 'club-bad', memberId: 'justin-badminton-club', sport: 'badminton', text: 'Doubles night pushed to 8:30pm.', time: 'now', likes: 9 },
+  { id: 'person-run', memberId: 'lin-yu', sport: 'running', text: 'Morning run by the lake.', time: 'now', likes: 400 },
+];
 describe('Community rules', () => {
   it('opens on Explore', () => expect(DEFAULT_COMMUNITY_TAB).toBe('Explore'));
+  it('Clubs only shows posts from clubs the member has joined', () => {
+    const result = selectCommunityPosts(clubPosts, 'Clubs', [], { ...preferences, clubIds: ['justin-running-club'] });
+    expect(result.map(p => p.id)).toEqual(['club-run']);
+  });
+  it('Clubs shows nothing before the member joins a club', () => {
+    expect(selectCommunityPosts(clubPosts, 'Clubs', [], { ...preferences, clubIds: [] })).toEqual([]);
+  });
+  it('following a club is not enough to see its posts in Clubs', () => {
+    const result = selectCommunityPosts(clubPosts, 'Clubs', ['justin-badminton-club'], { ...preferences, clubIds: ['justin-running-club'] });
+    expect(result.map(p => p.id)).toEqual(['club-run']);
+  });
   it('Following only includes followed authors', () => {
     const result = selectCommunityPosts(seedPosts, 'Following', ['lin-yu'], preferences);
     expect(result.map(p => p.id).sort()).toEqual(seedPosts.filter(p => p.memberId === 'lin-yu').map(p => p.id).sort());

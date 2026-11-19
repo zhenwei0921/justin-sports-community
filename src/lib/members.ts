@@ -18,7 +18,7 @@ import type { CommunityCategory, PostTag } from '@/lib/community';
 import type { Region } from '@/lib/catalog';
 
 export type Member = { id: string; name: string; handle: string; badge: string; bio: string; clubs: ClubId[]; avatar: string; sessions: number; followers: number; following: number };
-export type Post = { id: string; memberId: string; sport: ClubId; image?: string; photos?: string[]; text: string; time: string; likes: number; category?: CommunityCategory; region?: Region; video?: string; audio?: string; audioName?: string; tags?: PostTag[]; createdAt?: number; local?: boolean; cloud?: boolean; commentCount?: number; archived?: boolean };
+export type Post = { id: string; memberId: string; sport: ClubId; image?: string; photos?: string[]; text: string; time: string; likes: number; category?: CommunityCategory; region?: Region; video?: string; audio?: string; audioName?: string; tags?: PostTag[]; createdAt?: number; local?: boolean; cloud?: boolean; commentCount?: number; archived?: boolean; club?: string };
 
 const p = programmePhotos as Record<ClubId, [string, string, string, string]>;
 export const members: Member[] = [
