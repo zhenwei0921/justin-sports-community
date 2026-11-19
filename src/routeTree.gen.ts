@@ -31,6 +31,7 @@ import { Route as CommunitiesIdRouteImport } from './routes/communities.$id'
 import { Route as CommunityVideosRouteImport } from './routes/community_.videos'
 import { Route as MembersIdRouteImport } from './routes/members.$id'
 import { Route as MerchantsIdRouteImport } from './routes/merchants.$id'
+import { Route as PostsIdRouteImport } from './routes/posts.$id'
 import { Route as SportsIndexRouteImport } from './routes/sports.index'
 import { Route as SportsIdRouteImport } from './routes/sports.$id'
 import { Route as TaekwondoIndexRouteImport } from './routes/taekwondo.index'
@@ -148,6 +149,11 @@ const MerchantsIdRoute = MerchantsIdRouteImport.update({
   path: '/merchants/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PostsIdRoute = PostsIdRouteImport.update({
+  id: '/posts/$id',
+  path: '/posts/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SportsIndexRoute = SportsIndexRouteImport.update({
   id: '/sports/',
   path: '/sports/',
@@ -206,6 +212,7 @@ export interface FileRoutesByFullPath {
   '/community/videos': typeof CommunityVideosRoute
   '/members/$id': typeof MembersIdRoute
   '/merchants/$id': typeof MerchantsIdRoute
+  '/posts/$id': typeof PostsIdRoute
   '/sports/$id': typeof SportsIdRoute
   '/taekwondo/tenets': typeof TaekwondoTenetsRoute
   '/videos/$id': typeof VideosIdRoute
@@ -235,6 +242,7 @@ export interface FileRoutesByTo {
   '/community/videos': typeof CommunityVideosRoute
   '/members/$id': typeof MembersIdRoute
   '/merchants/$id': typeof MerchantsIdRoute
+  '/posts/$id': typeof PostsIdRoute
   '/sports/$id': typeof SportsIdRoute
   '/taekwondo/tenets': typeof TaekwondoTenetsRoute
   '/videos/$id': typeof VideosIdRoute
@@ -267,6 +275,7 @@ export interface FileRoutesById {
   '/community_/videos': typeof CommunityVideosRoute
   '/members/$id': typeof MembersIdRoute
   '/merchants/$id': typeof MerchantsIdRoute
+  '/posts/$id': typeof PostsIdRoute
   '/sports/$id': typeof SportsIdRoute
   '/taekwondo/tenets': typeof TaekwondoTenetsRoute
   '/videos/$id': typeof VideosIdRoute
@@ -299,6 +308,7 @@ export interface FileRouteTypes {
     | '/community/videos'
     | '/members/$id'
     | '/merchants/$id'
+    | '/posts/$id'
     | '/sports/$id'
     | '/taekwondo/tenets'
     | '/videos/$id'
@@ -328,6 +338,7 @@ export interface FileRouteTypes {
     | '/community/videos'
     | '/members/$id'
     | '/merchants/$id'
+    | '/posts/$id'
     | '/sports/$id'
     | '/taekwondo/tenets'
     | '/videos/$id'
@@ -359,6 +370,7 @@ export interface FileRouteTypes {
     | '/community_/videos'
     | '/members/$id'
     | '/merchants/$id'
+    | '/posts/$id'
     | '/sports/$id'
     | '/taekwondo/tenets'
     | '/videos/$id'
@@ -387,6 +399,7 @@ export interface RootRouteChildren {
   CommunityVideosRoute: typeof CommunityVideosRoute
   MembersIdRoute: typeof MembersIdRoute
   MerchantsIdRoute: typeof MerchantsIdRoute
+  PostsIdRoute: typeof PostsIdRoute
   SportsIdRoute: typeof SportsIdRoute
   VideosIdRoute: typeof VideosIdRoute
   SportsIndexRoute: typeof SportsIndexRoute
@@ -550,6 +563,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MerchantsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/posts/$id': {
+      id: '/posts/$id'
+      path: '/posts/$id'
+      fullPath: '/posts/$id'
+      preLoaderRoute: typeof PostsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sports/': {
       id: '/sports/'
       path: '/sports'
@@ -652,6 +672,7 @@ const rootRouteChildren: RootRouteChildren = {
   CommunityVideosRoute: CommunityVideosRoute,
   MembersIdRoute: MembersIdRoute,
   MerchantsIdRoute: MerchantsIdRoute,
+  PostsIdRoute: PostsIdRoute,
   SportsIdRoute: SportsIdRoute,
   VideosIdRoute: VideosIdRoute,
   SportsIndexRoute: SportsIndexRoute,
