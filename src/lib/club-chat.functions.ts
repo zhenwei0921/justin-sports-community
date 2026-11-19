@@ -209,7 +209,7 @@ export const loadMyClubs = createServerFn({ method: 'POST' }).middleware([requir
 });
 
 export type ClubFeedReply = { id: string; name: string; body: string; createdAt: string };
-export type ClubAnnouncement = { id: string; clubId: string; club: string; announcement: boolean; title: string; body: string; author: string; authorKey: string; authorAvatar?: string; createdAt: string; photos: string[]; likeCount: number; liked: boolean; replies: ClubFeedReply[] };
+export type ClubAnnouncement = { id: string; clubId: string; club: string; announcement: boolean; title: string; body: string; author: string; authorKey: string; authorAvatar?: string | undefined; createdAt: string; photos: string[]; likeCount: number; liked: boolean; replies: ClubFeedReply[] };
 
 /** Forum topics (announcements and member posts) from clubs this identity has joined (approved only); same rows, likes and replies as the club forum. */
 export const loadClubAnnouncements = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => identityOnlySchema.parse(i)).handler(async ({ data, context }): Promise<ClubAnnouncement[]> => {
