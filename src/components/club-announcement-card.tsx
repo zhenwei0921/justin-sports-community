@@ -6,6 +6,7 @@ import { Heart, Megaphone, MessageCircle, MessagesSquare } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { PersonLink } from '@/components/person-link';
 import { PhotoViewer } from '@/components/photo-viewer';
 import { useCommunityText } from '@/lib/community';
 import { addForumReply, toggleForumLike, type ClubAnnouncement } from '@/lib/club-chat.functions';
@@ -41,7 +42,7 @@ export function ClubAnnouncementCard({ item, identity }: { item: ClubAnnouncemen
         <small>{new Date(item.createdAt).toLocaleDateString()}</small>
       </div>
       {item.photos.length > 0 && <Button variant="ghost" className="plaza-caption" onClick={() => setComments(true)}>{caption}</Button>}
-      <span className="plaza-author"><span className="feed-avatar feed-avatar-initial" style={{ width: 30, height: 30 }}>{item.author.charAt(0).toUpperCase()}</span><strong>{item.author}</strong></span>
+      <PersonLink className="plaza-author" id={item.authorKey} name={item.author} avatar={item.authorAvatar} size={30} />
       <div className="plaza-actions">
         <Button variant="ghost" size="sm" disabled={busy} aria-pressed={item.liked} aria-label={t('Like')} className={item.liked ? 'is-liked' : ''} onClick={() => run(() => like({ data: keys }))}><Heart size={18} fill={item.liked ? 'currentColor' : 'none'} /><span>{item.likeCount}</span></Button>
         <Button variant="ghost" size="sm" aria-label={t('Comments')} onClick={() => setComments(true)}><MessageCircle size={18} /><span>{item.replies.length}</span></Button>

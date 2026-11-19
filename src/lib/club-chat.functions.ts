@@ -209,7 +209,7 @@ export const loadMyClubs = createServerFn({ method: 'POST' }).middleware([requir
 });
 
 export type ClubFeedReply = { id: string; name: string; body: string; createdAt: string };
-export type ClubAnnouncement = { id: string; clubId: string; club: string; announcement: boolean; title: string; body: string; author: string; authorKey: string; createdAt: string; photos: string[]; likeCount: number; liked: boolean; replies: ClubFeedReply[] };
+export type ClubAnnouncement = { id: string; clubId: string; club: string; announcement: boolean; title: string; body: string; author: string; authorKey: string; authorAvatar?: string; createdAt: string; photos: string[]; likeCount: number; liked: boolean; replies: ClubFeedReply[] };
 
 /** Forum topics (announcements and member posts) from clubs this identity has joined (approved only); same rows, likes and replies as the club forum. */
 export const loadClubAnnouncements = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => identityOnlySchema.parse(i)).handler(async ({ data, context }): Promise<ClubAnnouncement[]> => {
@@ -241,6 +241,6 @@ export const loadClubAnnouncements = createServerFn({ method: 'POST' }).middlewa
     if (signed?.error) throw new Error('Club post photos could not be loaded.');
     const postLikes = (likes.data ?? []).filter(l => l.post_id === r.id);
     const postReplies = (replies.data ?? []).filter(x => x.post_id === r.id).map(x => ({ id: x.id, name: people.get(x.author_key)?.name || 'Member', body: x.body, createdAt: x.created_at }));
-    return { id: r.id, clubId: r.club_id, club: names.get(r.club_id) ?? 'Club', announcement: r.announcement, title: r.title, body: r.body, author: people.get(r.author_key)?.name || 'Member', authorKey: r.author_key, createdAt: r.created_at, photos: (signed?.data ?? []).flatMap(photo => photo.signedUrl ? [photo.signedUrl] : []), likeCount: postLikes.length, liked: postLikes.some(l => l.liker_key === data.identity), replies: postReplies };
+    return { id: r.id, clubId: r.club_id, club: names.get(r.club_id) ?? 'Club', announcement: r.announcement, title: r.title, body: r.body, author: people.get(r.author_key)?.name || 'Member', authorKey: r.author_key, authorAvatar: people.get(r.author_key)?.avatar || undefined, createdAt: r.created_at, photos: (signed?.data ?? []).flatMap(photo => photo.signedUrl ? [photo.signedUrl] : []), likeCount: postLikes.length, liked: postLikes.some(l => l.liker_key === data.identity), replies: postReplies };
   }));
 });
