@@ -31,7 +31,7 @@ export function ClubAnnouncementCard({ item, identity }: { item: ClubAnnouncemen
   const caption = [item.title, item.body].filter(Boolean).join(' — ');
   const media = item.photos[0]
     ? <Button variant="ghost" className="plaza-media" onClick={() => setOpen(0)} aria-label={caption || t('Open photo')}><img src={item.photos[0]} alt={caption} loading="lazy" />{item.photos.length > 1 && <span className="plaza-photo-count">{item.photos.length}</span>}</Button>
-    : <Button variant="ghost" className="plaza-text-cover" onClick={() => setComments(true)}><span>{t(kind)}</span><strong>{item.title || item.body}</strong><small>{item.club}</small></Button>;
+    : <Button variant="ghost" className="plaza-text-cover" onClick={() => setComments(true)}><span>{t(kind)}</span>{item.title && <strong>{item.title}</strong>}{item.body && <p className="club-cover-body">{item.body}</p>}<small>{item.club}</small></Button>;
   return <article className={`plaza-card club-forum-card${item.announcement ? ' is-announcement' : ''}`} id={item.id}>
     {media}
     <div className="plaza-card-body">
@@ -40,7 +40,7 @@ export function ClubAnnouncementCard({ item, identity }: { item: ClubAnnouncemen
         <Link to="/communities/$id" params={{ id: item.clubId }} className="plaza-club-tag">{item.club}</Link>
         <small>{new Date(item.createdAt).toLocaleDateString()}</small>
       </div>
-      <Button variant="ghost" className="plaza-caption" onClick={() => setComments(true)}>{caption}</Button>
+      {item.photos.length > 0 && <Button variant="ghost" className="plaza-caption" onClick={() => setComments(true)}>{caption}</Button>}
       <span className="plaza-author"><span className="feed-avatar feed-avatar-initial" style={{ width: 30, height: 30 }}>{item.author.charAt(0).toUpperCase()}</span><strong>{item.author}</strong></span>
       <div className="plaza-actions">
         <Button variant="ghost" size="sm" disabled={busy} aria-pressed={item.liked} aria-label={t('Like')} className={item.liked ? 'is-liked' : ''} onClick={() => run(() => like({ data: keys }))}><Heart size={18} fill={item.liked ? 'currentColor' : 'none'} /><span>{item.likeCount}</span></Button>

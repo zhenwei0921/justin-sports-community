@@ -721,3 +721,4 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .club-forum-kind { display:inline-flex; align-items:center; gap:4px; }
 .club-forum-card.is-announcement { border-top:3px solid var(--primary); }
 .club-forum-card.is-announcement .club-forum-kind { color:var(--primary); }
+.club-cover-body { font-size:15px; line-height:1.55; color:var(--foreground); white-space:pre-line; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:8; -webkit-box-orient:vertical; overflow:hidden; }
