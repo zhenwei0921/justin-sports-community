@@ -737,3 +737,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .title-red { color: oklch(0.7 0.19 25); border-color: oklch(0.7 0.19 25 / .5); background: oklch(0.7 0.19 25 / .14); }
 .title-purple { color: oklch(0.72 0.16 305); border-color: oklch(0.72 0.16 305 / .5); background: oklch(0.72 0.16 305 / .14); }
 .title-silver { color: oklch(0.85 0.01 260); border-color: oklch(0.85 0.01 260 / .5); background: oklch(0.85 0.01 260 / .12); }
+
+/* Clubs tab: forum/announcement cards follow the same card format and spacing as Explore/Following */
+.plaza-column > .club-announcement { background:var(--card); border:1px solid var(--border); border-left:1px solid var(--border); border-radius:8px; padding:18px 20px 12px; gap:10px; margin:0; }
+.plaza-column > .club-announcement:not(.is-forum) { border-top:3px solid var(--primary); }
