@@ -538,28 +538,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .plaza-card-meta > span { color:var(--primary); font-weight:600; text-transform:uppercase; }
 .plaza-card-meta small { color:var(--muted-foreground); }
 .plaza-club-tag { display:inline-flex; align-items:center; gap:4px; font-size:9px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--primary); border:1px solid color-mix(in oklab, var(--primary) 45%, transparent); border-radius:999px; padding:2px 7px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.club-announcement-list { display:grid; gap:10px; margin-bottom:18px; }
-.club-announcement { display:grid; gap:8px; border:1px solid color-mix(in oklab, var(--primary) 38%, var(--border)); border-left:3px solid var(--primary); border-radius:10px; padding:14px 16px; background:color-mix(in oklab, var(--primary) 6%, transparent); }
-.club-announcement header { display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
-.club-announcement header strong { font-size:14px; }
-.club-announcement header small { color:var(--muted-foreground); margin-inline-start:auto; }
-.club-announcement-tag { display:inline-flex; align-items:center; gap:5px; font-size:10px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--primary); }
-.club-announcement h3 { font-size:18px; line-height:1.25; }
-.club-announcement p { font-size:14px; line-height:1.55; color:var(--foreground); }
-.club-announcement-photos { display:flex; gap:6px; flex-wrap:wrap; }
-.club-announcement-photos button { padding:0; height:auto; }
-.club-announcement { break-inside:avoid; margin-bottom:0; }
-.club-announcement.is-forum { border-left-color:var(--muted-foreground); background:var(--card); }
-.club-announcement.is-forum .club-announcement-tag { color:var(--muted-foreground); }
-.club-announcement-club { font-size:13px; font-weight:700; color:var(--foreground); text-decoration:underline; text-underline-offset:3px; }
-.club-announcement-photos img { width:100%; border-radius:8px; object-fit:cover; max-height:260px; }
-.club-announcement-photos button:first-child:only-child { width:100%; }
-.club-announcement footer { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; color:var(--muted-foreground); }
-.club-announcement-actions { display:flex; gap:2px; }
-.club-announcement-comments { display:grid; gap:6px; font-size:13px; border-top:1px solid var(--border); padding-top:8px; }
-.club-announcement-comments form { display:flex; gap:6px; }
-.club-announcement-photos img { width:96px; height:96px; object-fit:cover; border-radius:8px; display:block; }
-.club-announcement footer { font-size:12px; color:var(--muted-foreground); }
 .plaza-caption { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; padding:0; height:auto; white-space:normal; text-align:left; font-size:15px; line-height:1.65; font-weight:600; width:100%; border-radius:0; margin-bottom:14px; }
 .plaza-author { display:flex; align-items:center; gap:9px; font-size:12px; min-width:0; padding-block:8px; }
 .plaza-author strong { overflow-wrap:anywhere; }
@@ -739,5 +717,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .title-silver { color: oklch(0.85 0.01 260); border-color: oklch(0.85 0.01 260 / .5); background: oklch(0.85 0.01 260 / .12); }
 
 /* Clubs tab: forum/announcement cards follow the same card format and spacing as Explore/Following */
-.plaza-column > .club-announcement { background:var(--card); border:1px solid var(--border); border-left:1px solid var(--border); border-radius:8px; padding:18px 20px 12px; gap:10px; margin:0; }
-.plaza-column > .club-announcement:not(.is-forum) { border-top:3px solid var(--primary); }
+
+.club-forum-kind { display:inline-flex; align-items:center; gap:4px; }
+.club-forum-card.is-announcement { border-top:3px solid var(--primary); }
+.club-forum-card.is-announcement .club-forum-kind { color:var(--primary); }
