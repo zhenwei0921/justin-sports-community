@@ -114,3 +114,9 @@
 - [x] Custom display-only member titles shown in member list, group chat and forum.
 - [x] Show community custom titles + clubs on member profile
 - [x] Community Clubs tab shows only clubs the member has joined, with those clubs' announcements as distinct announcement cards; removed the All/Photos/Videos media sub-filter. Verified signed-in in the preview: no media buttons, one announcement card tagged ANNOUNCEMENT, club post tagged with its club name; 13 community tests passed.
+
+## Day 2 (WhatsApp-style Inbox)
+- [x] My Clubs shows each club's latest chat message (attachment labels), relative time and unread badge; opening the club chat marks it read
+- [x] Custom group chats: New group picker (following, followers, club members, search), create, send text/photo/video/audio/voice/file, member list, leave
+- [x] Groups merged with direct chats in Inbox, sorted by latest activity, with previews, times and unread badges; JustIn Sports sees groups that include its managed pages (entity-labelled)
+- [x] Verified: Zhen Wei created a group → JustIn Sports received it with name/avatar → replied → Zhen Wei saw the unread reply

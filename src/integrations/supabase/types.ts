@@ -115,6 +115,27 @@ export type Database = {
         }
         Relationships: []
       }
+      club_chat_reads: {
+        Row: {
+          club_id: string
+          last_read_at: string
+          member_key: string
+          user_id: string
+        }
+        Insert: {
+          club_id: string
+          last_read_at?: string
+          member_key: string
+          user_id: string
+        }
+        Update: {
+          club_id?: string
+          last_read_at?: string
+          member_key?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       club_members: {
         Row: {
           club_id: string
@@ -476,6 +497,112 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      group_chat_members: {
+        Row: {
+          chat_id: string
+          joined_at: string
+          last_read_at: string
+          member_key: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          chat_id: string
+          joined_at?: string
+          last_read_at?: string
+          member_key: string
+          role?: string
+          user_id: string
+        }
+        Update: {
+          chat_id?: string
+          joined_at?: string
+          last_read_at?: string
+          member_key?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_chat_members_chat_id_fkey"
+            columns: ["chat_id"]
+            isOneToOne: false
+            referencedRelation: "group_chats"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      group_chat_messages: {
+        Row: {
+          attachment_kind: string | null
+          attachment_name: string | null
+          attachment_path: string | null
+          chat_id: string
+          content: string
+          created_at: string
+          id: string
+          sender_key: string
+          sender_user: string
+        }
+        Insert: {
+          attachment_kind?: string | null
+          attachment_name?: string | null
+          attachment_path?: string | null
+          chat_id: string
+          content: string
+          created_at?: string
+          id?: string
+          sender_key: string
+          sender_user: string
+        }
+        Update: {
+          attachment_kind?: string | null
+          attachment_name?: string | null
+          attachment_path?: string | null
+          chat_id?: string
+          content?: string
+          created_at?: string
+          id?: string
+          sender_key?: string
+          sender_user?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_chat_messages_chat_id_fkey"
+            columns: ["chat_id"]
+            isOneToOne: false
+            referencedRelation: "group_chats"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      group_chats: {
+        Row: {
+          created_at: string
+          created_by_key: string
+          created_by_user: string
+          id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by_key: string
+          created_by_user: string
+          id?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by_key?: string
+          created_by_user?: string
+          id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       hosted_events: {
         Row: {
@@ -1088,6 +1215,10 @@ export type Database = {
         Args: { identity_key: string }
         Returns: boolean
       }
+      create_group_chat: {
+        Args: { creator: string; members: string[]; title: string }
+        Returns: string
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1119,13 +1250,30 @@ export type Database = {
         Args: { object_name: string }
         Returns: boolean
       }
+      is_group_chat_folder_member: {
+        Args: { _folder: string }
+        Returns: boolean
+      }
+      is_group_chat_member: { Args: { _chat: string }; Returns: boolean }
+      is_group_chat_member_as: {
+        Args: { _chat: string; _key: string }
+        Returns: boolean
+      }
       is_justin_managed_page: { Args: { page_key: string }; Returns: boolean }
       is_published_post_media: {
         Args: { object_name: string }
         Returns: boolean
       }
+      mark_club_chat_read: {
+        Args: { _club: string; identity_key: string }
+        Returns: undefined
+      }
       mark_direct_thread_read: {
         Args: { identity_key: string; thread: string }
+        Returns: undefined
+      }
+      mark_group_chat_read: {
+        Args: { chat: string; identity_key: string }
         Returns: undefined
       }
       mark_visible_direct_messages_read: {

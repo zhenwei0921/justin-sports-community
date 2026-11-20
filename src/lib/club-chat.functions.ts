@@ -194,18 +194,39 @@ export const setClubMemberTitle = createServerFn({ method: 'POST' }).middleware(
 
 export const loadMyClubs = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => identityOnlySchema.parse(i)).handler(async ({ data, context }) => {
   const db = context.supabase; await authorize(db, data.identity);
-  const r = await db.from('club_members').select('club_id,status,joined_at').eq('member_key', data.identity).eq('user_id', context.userId).order('joined_at', { ascending: false });
+  const [r, marks] = await Promise.all([
+    db.from('club_members').select('club_id,status,joined_at').eq('member_key', data.identity).eq('user_id', context.userId).order('joined_at', { ascending: false }),
+    db.from('club_chat_reads').select('club_id,last_read_at').eq('member_key', data.identity).eq('user_id', context.userId),
+  ]);
   if (r.error) throw new Error('Your communities could not be loaded.');
   const ids = (r.data ?? []).map(m => m.club_id).filter(isMemberClubId);
   const created = ids.length ? await db.from('member_clubs').select('id,name,kind,region,owner_id').in('id', ids) : { data: [], error: null };
   if (created.error) throw new Error('Your communities could not be loaded.');
+  // WhatsApp-style preview: latest group-chat message and unread count since this identity last opened the chat.
+  const activity = new Map(await Promise.all((r.data ?? []).filter(m => m.status === 'approved').map(async m => {
+    const since = marks.data?.find(k => k.club_id === m.club_id)?.last_read_at ?? m.joined_at;
+    const [last, unread] = await Promise.all([
+      db.from('club_messages').select('sender_key,content,created_at,attachment_kind,attachment_name').eq('club_id', m.club_id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+      db.from('club_messages').select('id', { count: 'exact', head: true }).eq('club_id', m.club_id).neq('sender_key', data.identity).gt('created_at', since),
+    ]);
+    return [m.club_id, { last: last.data, unread: unread.count ?? 0 }] as const;
+  })));
+  const people = await resolvePeople(db, [...activity.values()].flatMap(a => a.last ? [a.last.sender_key] : []));
   return (r.data ?? []).flatMap(m => {
     const catalogue = findMerchant(m.club_id);
     const club = catalogue ?? created.data?.find(c => c.id === m.club_id);
     if (!club) return [];
     const managed = catalogue ? data.identity === 'justin-sports' : 'owner_id' in club && club.owner_id === context.userId && data.identity === context.userId;
-    return [{ clubId: m.club_id, status: m.status as 'approved' | 'pending', managed, club: { name: club.name, kind: club.kind, region: club.region, image: 'image' in club ? club.image : undefined } }];
-  }).sort((a, b) => Number(b.managed) - Number(a.managed));
+    const a = activity.get(m.club_id);
+    const last = a?.last ? { content: a.last.content, kind: a.last.attachment_kind, name: a.last.attachment_name, createdAt: a.last.created_at, sender: a.last.sender_key === data.identity ? 'You' : (people.get(a.last.sender_key)?.name.split(' ')[0] || 'Member') } : null;
+    return [{ clubId: m.club_id, status: m.status as 'approved' | 'pending', managed, unread: a?.unread ?? 0, last, activeAt: last?.createdAt ?? m.joined_at, club: { name: club.name, kind: club.kind, region: club.region, image: 'image' in club ? club.image : undefined } }];
+  }).sort((a, b) => (a.status === 'pending' ? 1 : 0) - (b.status === 'pending' ? 1 : 0) || b.activeAt.localeCompare(a.activeAt));
+});
+
+export const markClubChatRead = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => clubIdSchema.parse(i)).handler(async ({ data, context }) => {
+  const r = await context.supabase.rpc('mark_club_chat_read', { _club: data.clubId, identity_key: data.identity });
+  if (r.error) throw new Error('Read status could not be saved.');
+  return { ok: true };
 });
 
 export type ClubFeedReply = { id: string; name: string; body: string; createdAt: string };

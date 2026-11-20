@@ -31,12 +31,12 @@ export const loadInbox = createServerFn({ method:'POST' }).middleware([requireSu
   const people = await resolvePeople(client,[...keys,...(notices.data ?? []).map(n => n.actor_key)]);
   const chats = await Promise.all((threads.data ?? []).map(async t => {
     const [last,unread] = await Promise.all([
-      client.from('direct_messages').select('content,created_at').eq('thread_id',t.id).order('created_at',{ascending:false}).limit(1).maybeSingle(),
+      client.from('direct_messages').select('content,created_at,attachment_kind,attachment_name').eq('thread_id',t.id).order('created_at',{ascending:false}).limit(1).maybeSingle(),
       client.from('direct_messages').select('id',{ count:'exact',head:true }).eq('thread_id',t.id).neq('sender_key',side(t)).is('read_at',null),
     ]);
     if (last.error || unread.error) throw new Error('Your chats could not be loaded.');
     const own = side(t); const key = t.first_key === own ? t.second_key : t.first_key;
-    return { id:t.id,key,name:pageLabel(data.identity,own)+(people.get(key)?.name || 'Member'),avatar:people.get(key)?.avatar ?? '',preview:last.data?.content ?? '',updatedAt:t.updated_at,unread:unread.count ?? 0 };
+    return { id:t.id,key,name:pageLabel(data.identity,own)+(people.get(key)?.name || 'Member'),avatar:people.get(key)?.avatar ?? '',preview:last.data?.content ?? '',previewKind:last.data?.attachment_kind ?? null,previewName:last.data?.attachment_name ?? null,updatedAt:t.updated_at,unread:unread.count ?? 0 };
   }));
   return { chats,notifications:(notices.data ?? []).map(n => ({ ...n,actorName:pageLabel(data.identity,n.recipient_key)+(people.get(n.actor_key)?.name || 'Member'),actorAvatar:people.get(n.actor_key)?.avatar ?? '' })) };
 });
@@ -97,9 +97,13 @@ export const inboxUnreadCount = createServerFn({ method:'POST' }).middleware([re
     client.from('member_notifications').select('id',{count:'exact',head:true}).in('recipient_key',inboxKeys(data.identity)).neq('kind','message').is('read_at',null),
   ]);
   if(threads.error||notices.error) throw new Error('Notifications unavailable.');
+  // Group chats: messages from others since this identity last opened each group.
+  const groups=await client.from('group_chat_members').select('chat_id,member_key,last_read_at').in('member_key',inboxKeys(data.identity)).eq('user_id',context.userId);
+  const groupCounts=await Promise.all((groups.data ?? []).map(g=>client.from('group_chat_messages').select('id',{count:'exact',head:true}).eq('chat_id',g.chat_id).neq('sender_key',g.member_key).gt('created_at',g.last_read_at)));
+  const groupUnread=groupCounts.reduce((n,r)=>n+(r.count ?? 0),0);
   const ids=(threads.data ?? []).map(t=>t.id);
-  if(!ids.length) return notices.count ?? 0;
+  if(!ids.length) return (notices.count ?? 0)+groupUnread;
   const unread=await client.from('direct_messages').select('id',{count:'exact',head:true}).in('thread_id',ids).not('sender_key','in',keyList(data.identity)).is('read_at',null);
   if(unread.error) throw new Error('Messages unavailable.');
-  return (notices.count ?? 0)+(unread.count ?? 0);
+  return (notices.count ?? 0)+(unread.count ?? 0)+groupUnread;
 });

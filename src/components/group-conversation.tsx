@@ -1,0 +1,80 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useServerFn } from '@tanstack/react-start';
+import { ArrowLeft, Loader2, LogOut, Paperclip, Send, Users, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { PersonLink, PersonAvatar } from '@/components/person-link';
+import { ChatAttachControls, ChatAttachment, removeChatFile, uploadChatFile } from '@/components/chat-attachments';
+import { useAccount } from '@/components/account-provider';
+import { leaveGroup, loadGroupMessages, markGroupRead, sendGroupMessage } from '@/lib/group-chat.functions';
+
+export function GroupConversation({ groupId, identity, zh, onBack }: { groupId: string; identity: string; zh: boolean; onBack: () => void }) {
+  const t = (en: string, ch: string) => zh ? ch : en;
+  const { user } = useAccount(); const cache = useQueryClient();
+  const load = useServerFn(loadGroupMessages); const send = useServerFn(sendGroupMessage); const read = useServerFn(markGroupRead); const leave = useServerFn(leaveGroup);
+  const q = useQuery({ queryKey: ['group', identity, groupId], queryFn: () => load({ data: { identity, groupId } }), refetchInterval: 5000 });
+  const [text, setText] = useState(''); const [file, setFile] = useState<File | null>(null); const [recording, setRecording] = useState(false);
+  const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [showMembers, setShowMembers] = useState(false);
+  const bottom = useRef<HTMLDivElement>(null);
+  const lastId = q.data?.messages[q.data.messages.length - 1]?.id ?? '';
+  useEffect(() => { bottom.current?.scrollIntoView({ block: 'nearest' }); }, [lastId]);
+  useEffect(() => {
+    if (!q.isSuccess || document.visibilityState !== 'visible') return;
+    void read({ data: { identity, groupId } }).then(() => Promise.all([cache.invalidateQueries({ queryKey: ['groups', identity] }), cache.invalidateQueries({ queryKey: ['inbox-unread'] })])).catch(() => undefined);
+  }, [lastId, q.isSuccess, identity, groupId, read, cache]);
+  async function submit(e: FormEvent) {
+    e.preventDefault(); if (busy || recording || (!text.trim() && !file)) return;
+    setBusy(true); setError(''); let uploaded = '';
+    try {
+      let attachment;
+      if (file) { if (!user) throw new Error(t('Please sign in again.', '请重新登录。')); attachment = await uploadChatFile(file, `${user.id}/group-chats/${groupId}`); uploaded = attachment.path; }
+      await send({ data: { identity, groupId, text, attachment } }); uploaded = '';
+      setText(''); setFile(null);
+      await Promise.all([cache.invalidateQueries({ queryKey: ['group', identity, groupId] }), cache.invalidateQueries({ queryKey: ['groups', identity] })]);
+    } catch (err) { setError(err instanceof Error ? err.message : t('Message not sent.', '消息未发送。')); }
+    finally { if (uploaded) removeChatFile(uploaded); setBusy(false); }
+  }
+  async function exit() {
+    if (!window.confirm(t('Leave this group? You will stop receiving its messages.', '确定退出此群组？你将不再收到群消息。'))) return;
+    setBusy(true);
+    try { await leave({ data: { identity, groupId } }); await cache.invalidateQueries({ queryKey: ['groups', identity] }); onBack(); }
+    catch (err) { setError(err instanceof Error ? err.message : t('Please try again.', '请重试。')); setBusy(false); }
+  }
+  if (q.isPending) return <div className="flex flex-1 items-center justify-center"><Loader2 className="animate-spin" /></div>;
+  if (q.error) return <div className="flex flex-1 flex-col items-center justify-center gap-4 text-muted-foreground"><p>{t('This group is unavailable.', '此群组无法访问。')}</p><Button variant="outline" onClick={onBack}>{t('Back to conversations', '返回会话')}</Button></div>;
+  const g = q.data;
+  return <>
+    <div className="flex items-center gap-3 border-b border-border p-4">
+      <Button variant="ghost" size="icon" className="md:hidden" aria-label={t('Back to conversations', '返回会话')} onClick={onBack}><ArrowLeft size={18} /></Button>
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-muted"><Users size={18} className="text-primary" /></span>
+      <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setShowMembers(v => !v)} aria-expanded={showMembers}>
+        <span className="block truncate font-semibold">{g.title}</span>
+        <span className="block truncate text-xs text-muted-foreground">{g.members.map(m => m.you ? t('You', '你') : m.name).join(', ')}</span>
+      </button>
+      <Button variant="ghost" size="icon" aria-label={t('Leave group', '退出群组')} disabled={busy} onClick={() => void exit()}><LogOut size={18} /></Button>
+    </div>
+    {showMembers && <ul className="flex flex-wrap gap-3 border-b border-border p-4" aria-label={t('Group members', '群成员')}>{g.members.map(m => <li key={m.key} className="flex items-center gap-2 text-sm"><PersonLink id={m.key} name={m.name} avatar={m.avatar} size={28} />{m.role === 'owner' && <span className="text-xs text-primary">{t('Creator', '创建者')}</span>}</li>)}</ul>}
+    <div className="inbox-messages" role="log" aria-label={t('Group messages', '群聊消息')}>
+      {g.messages.length ? g.messages.map((m, i) => { const first = g.messages[i - 1]?.key !== m.key; return <div key={m.id} className={`chat-row ${m.mine ? 'outgoing' : 'incoming'}`}>
+        {!m.mine && (first ? <PersonLink id={m.key} name={m.name} avatar={m.avatar} size={30} hideName /> : <span className="w-[30px] shrink-0" />)}
+        <div className={`inbox-message ${m.mine ? 'outgoing' : 'incoming'}`}>
+          {!m.mine && first && <PersonLink id={m.key} name={m.name} hideAvatar />}
+          {m.attachmentUrl && m.attachmentKind && <ChatAttachment url={m.attachmentUrl} kind={m.attachmentKind} name={m.attachmentName ?? 'file'} />}
+          {!(m.attachmentUrl && m.content === `📎 ${m.attachmentName}`) && <p className="whitespace-pre-wrap break-words">{m.content}</p>}
+          <time className="mt-1 block text-right text-xs opacity-70">{new Date(m.createdAt).toLocaleTimeString(zh ? 'zh-CN' : 'en-MY', { hour: '2-digit', minute: '2-digit' })}</time>
+        </div></div>; }) : <div className="flex flex-col items-center gap-3 py-10 text-center text-sm text-muted-foreground"><div className="flex -space-x-2">{g.members.slice(0, 5).map(m => <PersonAvatar key={m.key} name={m.name} avatar={m.avatar} size={32} />)}</div><p>{t('Group created. Say hello!', '群组已创建，打个招呼吧！')}</p></div>}
+      <div ref={bottom} />
+    </div>
+    <form onSubmit={submit} className="border-t border-border p-4">
+      {error && <p role="alert" className="mb-2 text-sm text-destructive">{error}</p>}
+      {recording && <p role="status" className="mb-2 text-sm text-primary">● {t('Recording… tap stop when done', '录音中…完成后点停止')}</p>}
+      {file && <div className="mb-2 flex items-center gap-2 text-sm"><Paperclip size={14} /><span className="truncate">{file.name}</span><Button type="button" variant="ghost" size="icon" aria-label={t('Remove attachment', '移除附件')} onClick={() => setFile(null)}><X size={14} /></Button></div>}
+      <div className="flex items-end gap-3">
+        <ChatAttachControls zh={zh} disabled={busy} onFile={setFile} onError={setError} onRecording={setRecording} />
+        <Textarea aria-label={t('Message', '消息')} value={text} onChange={e => setText(e.target.value)} maxLength={2000} rows={2} placeholder={t('Message…', '消息…')} disabled={busy} className="min-w-0 resize-none" />
+        <Button variant="sport" size="icon" type="submit" aria-label={t('Send message', '发送消息')} disabled={busy || recording || (!text.trim() && !file)}>{busy ? <Loader2 className="animate-spin" /> : <Send size={18} />}</Button>
+      </div>
+    </form>
+  </>;
+}

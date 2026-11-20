@@ -40,3 +40,4 @@
 - Derive JustIn Sports Clubs/Academies tabs and /manage from catalogue official entities; /manage needs the justin-sports identity and reuses authorized post management.
 
 - Hide managed catalogue items via admin visibility records and hosted events via an owner-set published flag; seed data stays immutable.
+- Group chats are created only through the create_group_chat database function (members resolved via identity_owner) and read/sent through member-key-scoped server functions; JustIn Sports speaks for managed-page members, and per-member read markers drive unread counts for groups and club chats.

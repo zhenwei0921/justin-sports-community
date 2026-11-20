@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { Check, Clock, MoreHorizontal, Paperclip, Send, Users, X } from 'lucide-react';
@@ -6,7 +6,7 @@ import { ChatAttachControls, ChatAttachment, removeChatFile, uploadChatFile } fr
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Switch } from '@/components/ui/switch';
-import { loadClubChat, reviewClubMember, saveClubSettings, setClubMemberRole, setClubMemberTitle, sendClubMessage, setClubMembership } from '@/lib/club-chat.functions';
+import { markClubChatRead, loadClubChat, reviewClubMember, saveClubSettings, setClubMemberRole, setClubMemberTitle, sendClubMessage, setClubMembership } from '@/lib/club-chat.functions';
 import { useLang } from '@/lib/i18n';
 import { ClubForum } from '@/components/club-forum';
 import { useAccount } from '@/components/account-provider';
@@ -30,6 +30,12 @@ export function ClubChat({ clubId }: { clubId: string }) {
   const [file, setFile] = useState<File | null>(null);
   const [recording, setRecording] = useState(false);
   const [error, setError] = useState('');
+  const markRead = useServerFn(markClubChatRead);
+  const lastId = chat.data?.status === 'approved' && tab === 'chat' ? chat.data.messages[chat.data.messages.length - 1]?.id ?? 'none' : '';
+  useEffect(() => {
+    if (!lastId || !identity || document.visibilityState !== 'visible') return;
+    void markRead({ data: { clubId, identity } }).then(() => qc.invalidateQueries({ queryKey: ['my-clubs'] })).catch(() => undefined);
+  }, [lastId, clubId, identity, markRead, qc]);
   async function run(fn: () => Promise<unknown>) { setBusy(true); setError(''); try { await fn(); await Promise.all([qc.invalidateQueries({ queryKey: key }), qc.invalidateQueries({ queryKey: ['my-clubs'] }), qc.invalidateQueries({ queryKey: ['profile-clubs'] })]); } catch (e) { setError(e instanceof Error ? e.message : t('Please try again.', '请重试。')); } finally { setBusy(false); } }
   if (chat.isLoading) return <p>{t('Loading…', '加载中…')}</p>;
   if (chat.error) return <p role="alert">{chat.error.message}</p>;
