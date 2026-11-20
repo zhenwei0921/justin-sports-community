@@ -5,9 +5,19 @@ import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { resolvePeople } from '@/lib/identity-display';
 import { inboxIdentitySchema } from '@/lib/inbox';
 import { inboxKeys, pageLabel } from '@/lib/managed-pages';
-import { createGroupSchema, groupSchema, messagePreview, sendGroupSchema, validGroupAttachmentPath } from '@/lib/group-chat';
+import { addGroupMembersSchema, groupMemberSchema, updateGroupSchema, createGroupSchema, groupSchema, messagePreview, sendGroupSchema, validGroupAttachmentPath } from '@/lib/group-chat';
 
 type Db = SupabaseClient<Database>;
+/** Signs group photos after membership has been verified by the caller's RLS-scoped read. */
+async function signGroupAvatars(paths: string[]) {
+  const urls = new Map<string, string>();
+  const list = [...new Set(paths.filter(Boolean))];
+  if (!list.length) return urls;
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const signed = await supabaseAdmin.storage.from('member-media').createSignedUrls(list, 3600);
+  for (const x of signed.data ?? []) if (x.path && x.signedUrl) urls.set(x.path, x.signedUrl);
+  return urls;
+}
 async function authorize(db: Db, identity: string) {
   const r = await db.rpc('can_use_chat_identity', { identity_key: identity });
   if (r.error || !r.data) throw new Error('This identity is unavailable.');
@@ -50,7 +60,7 @@ export const createGroupChat = createServerFn({ method: 'POST' }).middleware([re
   return { id: r.data };
 });
 
-export type GroupSummary = { id: string; title: string; updatedAt: string; preview: string; sender: string; unread: number; members: number };
+export type GroupSummary = { id: string; title: string; avatar: string; updatedAt: string; preview: string; sender: string; unread: number; members: number };
 
 export const loadGroups = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => inboxIdentitySchema.parse(i)).handler(async ({ data, context }): Promise<GroupSummary[]> => {
   const db = context.supabase; await authorize(db, data.identity);
@@ -61,7 +71,7 @@ export const loadGroups = createServerFn({ method: 'POST' }).middleware([require
   const ids = [...byChat.keys()];
   if (!ids.length) return [];
   const [groups, counts] = await Promise.all([
-    db.from('group_chats').select('id,title,updated_at').in('id', ids),
+    db.from('group_chats').select('id,title,updated_at,avatar_path').in('id', ids),
     db.from('group_chat_members').select('chat_id').in('chat_id', ids),
   ]);
   if (groups.error) throw new Error('Your groups could not be loaded.');
@@ -74,8 +84,9 @@ export const loadGroups = createServerFn({ method: 'POST' }).middleware([require
     return { g, own: me.member_key, last: last.data, unread: unread.count ?? 0 };
   }));
   const people = await resolvePeople(db, rows.flatMap(r => r.last ? [r.last.sender_key] : []));
+  const avatars = await signGroupAvatars(rows.map(r => r.g.avatar_path));
   return rows.map(({ g, own, last, unread }) => ({
-    id: g.id, title: pageLabel(data.identity, own) + g.title, updatedAt: g.updated_at, unread,
+    id: g.id, title: pageLabel(data.identity, own) + g.title, avatar: avatars.get(g.avatar_path) ?? '', updatedAt: g.updated_at, unread,
     members: (counts.data ?? []).filter(c => c.chat_id === g.id).length,
     preview: last ? messagePreview(last.content, last.attachment_kind, last.attachment_name) : '',
     sender: last ? (last.sender_key === own ? 'You' : people.get(last.sender_key)?.name.split(' ')[0] || 'Member') : '',
@@ -85,7 +96,7 @@ export const loadGroups = createServerFn({ method: 'POST' }).middleware([require
 export const loadGroupMessages = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => groupSchema.parse(i)).handler(async ({ data, context }) => {
   const db = context.supabase; const own = await memberAs(db, data.groupId, data.identity, context.userId);
   const [group, members, msgs] = await Promise.all([
-    db.from('group_chats').select('title,created_by_key').eq('id', data.groupId).single(),
+    db.from('group_chats').select('title,created_by_key,avatar_path').eq('id', data.groupId).single(),
     db.from('group_chat_members').select('member_key,role').eq('chat_id', data.groupId).order('joined_at'),
     db.from('group_chat_messages').select('id,sender_key,content,created_at,attachment_path,attachment_kind,attachment_name').eq('chat_id', data.groupId).order('created_at', { ascending: false }).limit(200),
   ]);
@@ -100,8 +111,10 @@ export const loadGroupMessages = createServerFn({ method: 'POST' }).middleware([
     for (const s of signed.data ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl);
   }
   const person = (key: string) => ({ name: people.get(key)?.name || 'Member', avatar: people.get(key)?.avatar ?? '' });
+  const avatar = (await signGroupAvatars([group.data.avatar_path])).get(group.data.avatar_path) ?? '';
   return {
-    title: pageLabel(data.identity, own) + group.data.title,
+    title: pageLabel(data.identity, own) + group.data.title, name: group.data.title, avatar, avatarPath: group.data.avatar_path,
+    role: (members.data ?? []).find(m => m.member_key === own)?.role ?? 'member',
     members: (members.data ?? []).map(m => ({ key: m.member_key, role: m.role, you: m.member_key === own, ...person(m.member_key) })),
     messages: (msgs.data ?? []).reverse().map(m => ({ id: m.id, key: m.sender_key, ...person(m.sender_key), mine: m.sender_key === own, content: m.content, createdAt: m.created_at, attachmentUrl: m.attachment_path ? urls.get(m.attachment_path) ?? null : null, attachmentKind: m.attachment_kind, attachmentName: m.attachment_name })),
   };
@@ -127,5 +140,36 @@ export const leaveGroup = createServerFn({ method: 'POST' }).middleware([require
   const own = await memberAs(context.supabase, data.groupId, data.identity, context.userId);
   const r = await context.supabase.from('group_chat_members').delete().eq('chat_id', data.groupId).eq('member_key', own).eq('user_id', context.userId);
   if (r.error) throw new Error('You could not leave this group.');
+  return { ok: true };
+});
+
+const friendly = (msg: string | undefined, fallback: string) => msg && /owner|member|photo|name|private|Leave/i.test(msg) ? msg : fallback;
+
+export const updateGroup = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => updateGroupSchema.parse(i)).handler(async ({ data, context }) => {
+  const own = await memberAs(context.supabase, data.groupId, data.identity, context.userId);
+  const r = await context.supabase.rpc('update_group_chat', { chat: data.groupId, identity_key: own, new_title: data.title, new_avatar: data.avatar });
+  if (r.error) throw new Error(friendly(r.error.message, 'Group settings could not be saved.'));
+  return { ok: true };
+});
+
+export const addGroupMembers = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => addGroupMembersSchema.parse(i)).handler(async ({ data, context }) => {
+  const own = await memberAs(context.supabase, data.groupId, data.identity, context.userId);
+  const r = await context.supabase.rpc('add_group_members', { chat: data.groupId, identity_key: own, members: [...new Set(data.members)] });
+  if (r.error) throw new Error(friendly(r.error.message, 'People could not be added.'));
+  if (!r.data) throw new Error('None of the selected people could be added (they may already be in the group, have no messaging account, or the group is full).');
+  return { added: r.data };
+});
+
+export const removeGroupMember = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => groupMemberSchema.parse(i)).handler(async ({ data, context }) => {
+  const own = await memberAs(context.supabase, data.groupId, data.identity, context.userId);
+  const r = await context.supabase.rpc('remove_group_member', { chat: data.groupId, identity_key: own, member: data.member });
+  if (r.error) throw new Error(friendly(r.error.message, 'This member could not be removed.'));
+  return { ok: true };
+});
+
+export const transferGroupOwnership = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => groupMemberSchema.parse(i)).handler(async ({ data, context }) => {
+  const own = await memberAs(context.supabase, data.groupId, data.identity, context.userId);
+  const r = await context.supabase.rpc('transfer_group_ownership', { chat: data.groupId, identity_key: own, new_owner: data.member });
+  if (r.error) throw new Error(friendly(r.error.message, 'Ownership could not be transferred.'));
   return { ok: true };
 });

@@ -9,6 +9,15 @@ export const createGroupSchema = inboxIdentitySchema.extend({
 export const sendGroupSchema = groupSchema.extend({ text: z.string().trim().max(2000).default(''), attachment: chatAttachmentSchema.optional() })
   .refine(v => v.text.length > 0 || !!v.attachment, { message: 'Write a message or add an attachment.' });
 
+export const updateGroupSchema = groupSchema.extend({ title: z.string().trim().min(1, 'Name your group.').max(80), avatar: z.string().max(400).default('') });
+export const addGroupMembersSchema = groupSchema.extend({ members: z.array(chatKeySchema).min(1, 'Choose at least one person.').max(49) });
+export const groupMemberSchema = groupSchema.extend({ member: chatKeySchema });
+/** Who may do what in group settings: everyone edits name/photo and adds people; only the owner removes or hands over. */
+export function groupRights(role: 'owner' | 'member' | string) {
+  const owner = role === 'owner';
+  return { editDetails: true, addMembers: true, removeMembers: owner, transferOwnership: owner };
+}
+
 /** Group attachments must live in `<uid>/group-chats/<groupId>/<file>`. */
 export function validGroupAttachmentPath(path: string, userId: string, groupId: string): boolean {
   const parts = path.split('/');

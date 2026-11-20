@@ -579,6 +579,7 @@ export type Database = {
       }
       group_chats: {
         Row: {
+          avatar_path: string
           created_at: string
           created_by_key: string
           created_by_user: string
@@ -587,6 +588,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          avatar_path?: string
           created_at?: string
           created_by_key: string
           created_by_user: string
@@ -595,6 +597,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          avatar_path?: string
           created_at?: string
           created_by_key?: string
           created_by_user?: string
@@ -1211,6 +1214,10 @@ export type Database = {
     }
     Functions: {
       acquire_ai_conversation: { Args: { owner: string }; Returns: string }
+      add_group_members: {
+        Args: { chat: string; identity_key: string; members: string[] }
+        Returns: number
+      }
       can_use_chat_identity: {
         Args: { identity_key: string }
         Returns: boolean
@@ -1219,6 +1226,7 @@ export type Database = {
         Args: { creator: string; members: string[]; title: string }
         Returns: string
       }
+      group_role_as: { Args: { _chat: string; _key: string }; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1319,6 +1327,23 @@ export type Database = {
       }
       read_member_notifications: {
         Args: { identity_key: string }
+        Returns: undefined
+      }
+      remove_group_member: {
+        Args: { chat: string; identity_key: string; member: string }
+        Returns: undefined
+      }
+      transfer_group_ownership: {
+        Args: { chat: string; identity_key: string; new_owner: string }
+        Returns: undefined
+      }
+      update_group_chat: {
+        Args: {
+          chat: string
+          identity_key: string
+          new_avatar: string
+          new_title: string
+        }
         Returns: undefined
       }
       valid_forum_photos: {

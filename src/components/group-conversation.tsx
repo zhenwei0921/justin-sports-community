@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { ArrowLeft, Loader2, LogOut, Paperclip, Send, Users, X } from 'lucide-react';
+import { ArrowLeft, Loader2, Paperclip, Send, Settings, Users, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { PersonLink, PersonAvatar } from '@/components/person-link';
 import { ChatAttachControls, ChatAttachment, removeChatFile, uploadChatFile } from '@/components/chat-attachments';
 import { useAccount } from '@/components/account-provider';
+import { GroupSettingsDialog } from '@/components/group-settings-dialog';
 import { leaveGroup, loadGroupMessages, markGroupRead, sendGroupMessage } from '@/lib/group-chat.functions';
 
 export function GroupConversation({ groupId, identity, zh, onBack }: { groupId: string; identity: string; zh: boolean; onBack: () => void }) {
@@ -15,7 +16,7 @@ export function GroupConversation({ groupId, identity, zh, onBack }: { groupId: 
   const load = useServerFn(loadGroupMessages); const send = useServerFn(sendGroupMessage); const read = useServerFn(markGroupRead); const leave = useServerFn(leaveGroup);
   const q = useQuery({ queryKey: ['group', identity, groupId], queryFn: () => load({ data: { identity, groupId } }), refetchInterval: 5000 });
   const [text, setText] = useState(''); const [file, setFile] = useState<File | null>(null); const [recording, setRecording] = useState(false);
-  const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [showMembers, setShowMembers] = useState(false);
+  const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [settings, setSettings] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
   const lastId = q.data?.messages[q.data.messages.length - 1]?.id ?? '';
   useEffect(() => { bottom.current?.scrollIntoView({ block: 'nearest' }); }, [lastId]);
@@ -47,14 +48,14 @@ export function GroupConversation({ groupId, identity, zh, onBack }: { groupId: 
   return <>
     <div className="flex items-center gap-3 border-b border-border p-4">
       <Button variant="ghost" size="icon" className="md:hidden" aria-label={t('Back to conversations', '返回会话')} onClick={onBack}><ArrowLeft size={18} /></Button>
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-muted"><Users size={18} className="text-primary" /></span>
-      <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setShowMembers(v => !v)} aria-expanded={showMembers}>
+      {g.avatar ? <img src={g.avatar} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" /> : <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-muted"><Users size={18} className="text-primary" /></span>}
+      <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setSettings(true)}>
         <span className="block truncate font-semibold">{g.title}</span>
         <span className="block truncate text-xs text-muted-foreground">{g.members.map(m => m.you ? t('You', '你') : m.name).join(', ')}</span>
       </button>
-      <Button variant="ghost" size="icon" aria-label={t('Leave group', '退出群组')} disabled={busy} onClick={() => void exit()}><LogOut size={18} /></Button>
+      <Button variant="ghost" size="icon" aria-label={t('Group settings', '群组设置')} onClick={() => setSettings(true)}><Settings size={18} /></Button>
     </div>
-    {showMembers && <ul className="flex flex-wrap gap-3 border-b border-border p-4" aria-label={t('Group members', '群成员')}>{g.members.map(m => <li key={m.key} className="flex items-center gap-2 text-sm"><PersonLink id={m.key} name={m.name} avatar={m.avatar} size={28} />{m.role === 'owner' && <span className="text-xs text-primary">{t('Creator', '创建者')}</span>}</li>)}</ul>}
+    {settings && <GroupSettingsDialog open={settings} onOpenChange={setSettings} groupId={groupId} identity={identity} zh={zh} group={g} onLeave={() => void exit()} />}
     <div className="inbox-messages" role="log" aria-label={t('Group messages', '群聊消息')}>
       {g.messages.length ? g.messages.map((m, i) => { const first = g.messages[i - 1]?.key !== m.key; return <div key={m.id} className={`chat-row ${m.mine ? 'outgoing' : 'incoming'}`}>
         {!m.mine && (first ? <PersonLink id={m.key} name={m.name} avatar={m.avatar} size={30} hideName /> : <span className="w-[30px] shrink-0" />)}

@@ -36,3 +36,14 @@ describe('chat previews', () => {
     expect(relativeTime(new Date(2026, 10, 20, 9, 0).toISOString(), now)).toBe('Yesterday');
   });
 });
+
+describe('group settings rights', () => {
+  it('lets every member edit details and add people', async () => {
+    const { groupRights } = await import('@/lib/group-chat');
+    expect(groupRights('member')).toMatchObject({ editDetails: true, addMembers: true, removeMembers: false, transferOwnership: false });
+  });
+  it('only lets the owner remove members and transfer ownership', async () => {
+    const { groupRights } = await import('@/lib/group-chat');
+    expect(groupRights('owner')).toMatchObject({ removeMembers: true, transferOwnership: true });
+  });
+});

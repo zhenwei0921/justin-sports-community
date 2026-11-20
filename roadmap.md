@@ -120,3 +120,4 @@
 - [x] Custom group chats: New group picker (following, followers, club members, search), create, send text/photo/video/audio/voice/file, member list, leave
 - [x] Groups merged with direct chats in Inbox, sorted by latest activity, with previews, times and unread badges; JustIn Sports sees groups that include its managed pages (entity-labelled)
 - [x] Verified: Zhen Wei created a group → JustIn Sports received it with name/avatar → replied → Zhen Wei saw the unread reply
+- [x] Group settings: any member renames, changes photo and adds people; owner removes members and transfers ownership; owner leaving passes ownership to the longest-standing member. Verified rename, photo, transfer and reload on mobile.
