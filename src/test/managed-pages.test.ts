@@ -76,3 +76,13 @@ describe('send as', () => {
     expect(canSendAs('lin-yu', 'justin-sports', inboxKeys('lin-yu'))).toBe(false);
   });
 });
+
+describe('club and academy post authors', () => {
+  it('show the uploaded page logo instead of the original', async () => {
+    const { merchantMember } = await import('@/lib/members');
+    const { withPageOverride } = await import('@/lib/managed-pages');
+    const author = withPageOverride(merchantMember('kheow-bin-taekwondo-academy'), { name: '', headline: '', bio: '', avatar: 'https://example.com/new-logo.jpg' });
+    expect(author?.avatar).toBe('https://example.com/new-logo.jpg');
+    expect(withPageOverride(merchantMember('kheow-bin-taekwondo-academy'), undefined)?.avatar).not.toBe('https://example.com/new-logo.jpg');
+  });
+});

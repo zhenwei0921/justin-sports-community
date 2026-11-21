@@ -125,3 +125,4 @@
 ## Day 3 (Send as + managed page images)
 - [x] Send as switcher in direct chats, new messages and groups (personal / JustIn Sports / managed pages). Verified Kheow Bin → Zhen Wei DM with correct name/logo and unread badge.
 - [x] Managed page logo/avatar and cover upload with restore; shows on the page, Inbox, groups, chats and notifications. Verified upload, visitor view and restore. Seeded members now show real names in chats instead of "Member".
+- [x] Club/academy posts on Community, post pages, saved and Manage now use the page's uploaded logo (seeded posts included).

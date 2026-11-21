@@ -14,6 +14,7 @@ import { programmePhotos } from '@/lib/programme-photos';
 import linYuHome from '@/assets/lin-yu-home-7.jpg';
 import brandLogo from '@/assets/justin-logo.jpg.asset.json';
 import type { ClubId } from '@/lib/clubs';
+import { findMerchant } from '@/lib/catalog';
 import type { CommunityCategory, PostTag } from '@/lib/community';
 import type { Region } from '@/lib/catalog';
 
@@ -30,6 +31,12 @@ export const members: Member[] = [
   { id: 'emma-wong', name: 'Emma Wong', handle: '@emmakicks', badge: 'Black Belt', bio: 'Poomsae, discipline and a lot of stretching.', clubs: ['taekwondo', 'fitness'], avatar: p.taekwondo[1], sessions: 175, followers: 654, following: 120 },
 ];
 
+
+/** Clubs and academies as post authors, so page logo edits apply wherever they appear. */
+export function merchantMember(id: string): Member | undefined {
+  const m = findMerchant(id);
+  return m ? { id, name: m.name, handle: `@${id}`, badge: m.kind === 'academy' ? 'Academy' : 'Club', bio: m.bio, clubs: [], avatar: m.image ?? '', sessions: 0, followers: m.followers, following: 0 } : undefined;
+}
 
 const ME_KEY = 'justin-member';
 export type Me = { name: string; sport: ClubId };
@@ -85,5 +92,5 @@ export function useCommunity() {
   if(brand && !displayMembers.some(m=>m.id===brand.id))displayMembers.push(brand);
   const allMembers = [...(meMember ? [meMember] : []), ...displayMembers, ...cloudMembers];
   const visibleSeeds = states.isSuccess ? seedPosts.flatMap(p => { const state = states.data.find(s => s.post_key === p.id); return state?.hidden ? [] : [{ ...p, text: state?.content ?? p.text, likes: seedLikes.data?.[p.id] ?? 0 }]; }) : [];
-  return { me, meMember, posts: [...cloudPosts, ...visibleSeeds], error: cloud.error?.message || states.error?.message, allMembers, addPost, findMember: (id: string) => withPageOverride(allMembers.find(m => m.id === id), overrides.get(id)) };
+  return { me, meMember, posts: [...cloudPosts, ...visibleSeeds], error: cloud.error?.message || states.error?.message, allMembers, addPost, findMember: (id: string) => withPageOverride(allMembers.find(m => m.id === id) ?? merchantMember(id), overrides.get(id)) };
 }
