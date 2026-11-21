@@ -121,3 +121,7 @@
 - [x] Groups merged with direct chats in Inbox, sorted by latest activity, with previews, times and unread badges; JustIn Sports sees groups that include its managed pages (entity-labelled)
 - [x] Verified: Zhen Wei created a group → JustIn Sports received it with name/avatar → replied → Zhen Wei saw the unread reply
 - [x] Group settings: any member renames, changes photo and adds people; owner removes members and transfers ownership; owner leaving passes ownership to the longest-standing member. Verified rename, photo, transfer and reload on mobile.
+
+## Day 3 (Send as + managed page images)
+- [x] Send as switcher in direct chats, new messages and groups (personal / JustIn Sports / managed pages). Verified Kheow Bin → Zhen Wei DM with correct name/logo and unread badge.
+- [x] Managed page logo/avatar and cover upload with restore; shows on the page, Inbox, groups, chats and notifications. Verified upload, visitor view and restore. Seeded members now show real names in chats instead of "Member".

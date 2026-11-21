@@ -23,11 +23,11 @@ async function authorize(db: Db, identity: string) {
   if (r.error || !r.data) throw new Error('This identity is unavailable.');
 }
 /** The member key this identity speaks as in the group (JustIn Sports also speaks for its managed pages). */
-async function memberAs(db: Db, groupId: string, identity: string, userId: string) {
+async function memberAs(db: Db, groupId: string, identity: string, userId: string, prefer?: string) {
   await authorize(db, identity);
   const r = await db.from('group_chat_members').select('member_key').eq('chat_id', groupId).eq('user_id', userId).in('member_key', inboxKeys(identity));
   const keys = (r.data ?? []).map(m => m.member_key);
-  const own = keys.includes(identity) ? identity : keys[0];
+  const own = prefer && keys.includes(prefer) ? prefer : keys.includes(identity) ? identity : keys[0];
   if (r.error || !own) throw new Error('This group is private.');
   return own;
 }
@@ -97,7 +97,7 @@ export const loadGroupMessages = createServerFn({ method: 'POST' }).middleware([
   const db = context.supabase; const own = await memberAs(db, data.groupId, data.identity, context.userId);
   const [group, members, msgs] = await Promise.all([
     db.from('group_chats').select('title,created_by_key,avatar_path').eq('id', data.groupId).single(),
-    db.from('group_chat_members').select('member_key,role').eq('chat_id', data.groupId).order('joined_at'),
+    db.from('group_chat_members').select('member_key,role,user_id').eq('chat_id', data.groupId).order('joined_at'),
     db.from('group_chat_messages').select('id,sender_key,content,created_at,attachment_path,attachment_kind,attachment_name').eq('chat_id', data.groupId).order('created_at', { ascending: false }).limit(200),
   ]);
   if (group.error || members.error || msgs.error) throw new Error('This group could not be loaded.');
@@ -110,18 +110,22 @@ export const loadGroupMessages = createServerFn({ method: 'POST' }).middleware([
     const signed = await supabaseAdmin.storage.from('member-media').createSignedUrls(paths, 600);
     for (const s of signed.data ?? []) if (s.path && s.signedUrl) urls.set(s.path, s.signedUrl);
   }
+  // Keys this identity may speak as here (JustIn Sports can hold several managed pages in one group).
+  const allowed = new Set(inboxKeys(data.identity));
+  const myKeys = (members.data ?? []).filter(m => m.user_id === context.userId && allowed.has(m.member_key)).map(m => m.member_key);
   const person = (key: string) => ({ name: people.get(key)?.name || 'Member', avatar: people.get(key)?.avatar ?? '' });
   const avatar = (await signGroupAvatars([group.data.avatar_path])).get(group.data.avatar_path) ?? '';
   return {
     title: pageLabel(data.identity, own) + group.data.title, name: group.data.title, avatar, avatarPath: group.data.avatar_path,
     role: (members.data ?? []).find(m => m.member_key === own)?.role ?? 'member',
-    members: (members.data ?? []).map(m => ({ key: m.member_key, role: m.role, you: m.member_key === own, ...person(m.member_key) })),
-    messages: (msgs.data ?? []).reverse().map(m => ({ id: m.id, key: m.sender_key, ...person(m.sender_key), mine: m.sender_key === own, content: m.content, createdAt: m.created_at, attachmentUrl: m.attachment_path ? urls.get(m.attachment_path) ?? null : null, attachmentKind: m.attachment_kind, attachmentName: m.attachment_name })),
+    own, sendAs: myKeys.map(k => ({ key: k, name: person(k).name })),
+    members: (members.data ?? []).map(m => ({ key: m.member_key, role: m.role, you: myKeys.includes(m.member_key), ...person(m.member_key) })),
+    messages: (msgs.data ?? []).reverse().map(m => ({ id: m.id, key: m.sender_key, ...person(m.sender_key), mine: myKeys.includes(m.sender_key), content: m.content, createdAt: m.created_at, attachmentUrl: m.attachment_path ? urls.get(m.attachment_path) ?? null : null, attachmentKind: m.attachment_kind, attachmentName: m.attachment_name })),
   };
 });
 
 export const sendGroupMessage = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => sendGroupSchema.parse(i)).handler(async ({ data, context }) => {
-  const own = await memberAs(context.supabase, data.groupId, data.identity, context.userId);
+  const own = await memberAs(context.supabase, data.groupId, data.identity, context.userId, data.as);
   const file = data.attachment;
   if (file && !validGroupAttachmentPath(file.path, context.userId, data.groupId)) throw new Error('This attachment is not allowed.');
   const r = await context.supabase.from('group_chat_messages').insert({ chat_id: data.groupId, sender_key: own, sender_user: context.userId, content: data.text || `📎 ${file?.name ?? ''}`, attachment_path: file?.path ?? null, attachment_kind: file?.kind ?? null, attachment_name: file?.name ?? null });

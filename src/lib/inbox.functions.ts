@@ -4,7 +4,7 @@ import type { Database } from '@/integrations/supabase/types';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { resolvePeople } from '@/lib/identity-display';
 import { inboxKeys, ownInboxKey, pageLabel } from '@/lib/managed-pages';
-import { canReadChat, inboxIdentitySchema, openChatSchema, threadSchema, sendMessageSchema, readMessagesSchema, notificationSchema, validChatAttachmentPath } from '@/lib/inbox';
+import { canSendAs, canReadChat, inboxIdentitySchema, openChatSchema, threadSchema, sendMessageSchema, readMessagesSchema, notificationSchema, validChatAttachmentPath } from '@/lib/inbox';
 
 type Client = SupabaseClient<Database>;
 const keyList = (identity: string) => `(${inboxKeys(identity).join(',')})`;
@@ -36,13 +36,15 @@ export const loadInbox = createServerFn({ method:'POST' }).middleware([requireSu
     ]);
     if (last.error || unread.error) throw new Error('Your chats could not be loaded.');
     const own = side(t); const key = t.first_key === own ? t.second_key : t.first_key;
-    return { id:t.id,key,name:pageLabel(data.identity,own)+(people.get(key)?.name || 'Member'),avatar:people.get(key)?.avatar ?? '',preview:last.data?.content ?? '',previewKind:last.data?.attachment_kind ?? null,previewName:last.data?.attachment_name ?? null,updatedAt:t.updated_at,unread:unread.count ?? 0 };
+    return { id:t.id,key,own,name:pageLabel(data.identity,own)+(people.get(key)?.name || 'Member'),avatar:people.get(key)?.avatar ?? '',preview:last.data?.content ?? '',previewKind:last.data?.attachment_kind ?? null,previewName:last.data?.attachment_name ?? null,updatedAt:t.updated_at,unread:unread.count ?? 0 };
   }));
   return { chats,notifications:(notices.data ?? []).map(n => ({ ...n,actorName:pageLabel(data.identity,n.recipient_key)+(people.get(n.actor_key)?.name || 'Member'),actorAvatar:people.get(n.actor_key)?.avatar ?? '' })) };
 });
 export const openChat = createServerFn({ method:'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => openChatSchema.parse(input)).handler(async ({ data,context }) => {
   await authorize(context.supabase,data.identity);
-  const result = await context.supabase.rpc('open_direct_thread',{sender:data.identity,recipient:data.recipient});
+  const sender = data.as ?? data.identity;
+  if (!canSendAs(data.identity,sender,inboxKeys(data.identity))) throw new Error('You cannot send as this identity.');
+  const result = await context.supabase.rpc('open_direct_thread',{sender,recipient:data.recipient});
   if (result.error || !result.data) throw new Error('This member does not have a messaging account yet.');
   return { id:result.data };
 });

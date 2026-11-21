@@ -6,7 +6,7 @@ export const createGroupSchema = inboxIdentitySchema.extend({
   title: z.string().trim().min(1, 'Name your group.').max(80),
   members: z.array(chatKeySchema).min(1, 'Choose at least one person.').max(49, 'A group can have up to 50 people.'),
 });
-export const sendGroupSchema = groupSchema.extend({ text: z.string().trim().max(2000).default(''), attachment: chatAttachmentSchema.optional() })
+export const sendGroupSchema = groupSchema.extend({ text: z.string().trim().max(2000).default(''), attachment: chatAttachmentSchema.optional(), as: chatKeySchema.optional() })
   .refine(v => v.text.length > 0 || !!v.attachment, { message: 'Write a message or add an attachment.' });
 
 export const updateGroupSchema = groupSchema.extend({ title: z.string().trim().min(1, 'Name your group.').max(80), avatar: z.string().max(400).default('') });

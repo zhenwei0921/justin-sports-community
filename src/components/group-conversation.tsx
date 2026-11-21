@@ -16,7 +16,7 @@ export function GroupConversation({ groupId, identity, zh, onBack }: { groupId: 
   const load = useServerFn(loadGroupMessages); const send = useServerFn(sendGroupMessage); const read = useServerFn(markGroupRead); const leave = useServerFn(leaveGroup);
   const q = useQuery({ queryKey: ['group', identity, groupId], queryFn: () => load({ data: { identity, groupId } }), refetchInterval: 5000 });
   const [text, setText] = useState(''); const [file, setFile] = useState<File | null>(null); const [recording, setRecording] = useState(false);
-  const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [settings, setSettings] = useState(false);
+  const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [settings, setSettings] = useState(false); const [as, setAs] = useState('');
   const bottom = useRef<HTMLDivElement>(null);
   const lastId = q.data?.messages[q.data.messages.length - 1]?.id ?? '';
   useEffect(() => { bottom.current?.scrollIntoView({ block: 'nearest' }); }, [lastId]);
@@ -30,7 +30,7 @@ export function GroupConversation({ groupId, identity, zh, onBack }: { groupId: 
     try {
       let attachment;
       if (file) { if (!user) throw new Error(t('Please sign in again.', '请重新登录。')); attachment = await uploadChatFile(file, `${user.id}/group-chats/${groupId}`); uploaded = attachment.path; }
-      await send({ data: { identity, groupId, text, attachment } }); uploaded = '';
+      await send({ data: { identity, groupId, text, attachment, ...(as ? { as } : {}) } }); uploaded = '';
       setText(''); setFile(null);
       await Promise.all([cache.invalidateQueries({ queryKey: ['group', identity, groupId] }), cache.invalidateQueries({ queryKey: ['groups', identity] })]);
     } catch (err) { setError(err instanceof Error ? err.message : t('Message not sent.', '消息未发送。')); }
@@ -69,6 +69,7 @@ export function GroupConversation({ groupId, identity, zh, onBack }: { groupId: 
     </div>
     <form onSubmit={submit} className="border-t border-border p-4">
       {error && <p role="alert" className="mb-2 text-sm text-destructive">{error}</p>}
+      {g.sendAs.length > 1 && <label className="mb-2 flex items-center gap-2 text-xs text-muted-foreground"><span className="shrink-0">{t('Send as', '发送身份')}</span><select aria-label={t('Send as', '发送身份')} className="min-w-0 flex-1 rounded-md border border-input bg-background p-1.5 text-sm text-foreground" value={as || g.own} onChange={e => setAs(e.target.value)}>{g.sendAs.map(o => <option key={o.key} value={o.key}>{o.name}</option>)}</select></label>}
       {recording && <p role="status" className="mb-2 text-sm text-primary">● {t('Recording… tap stop when done', '录音中…完成后点停止')}</p>}
       {file && <div className="mb-2 flex items-center gap-2 text-sm"><Paperclip size={14} /><span className="truncate">{file.name}</span><Button type="button" variant="ghost" size="icon" aria-label={t('Remove attachment', '移除附件')} onClick={() => setFile(null)}><X size={14} /></Button></div>}
       <div className="flex items-end gap-3">

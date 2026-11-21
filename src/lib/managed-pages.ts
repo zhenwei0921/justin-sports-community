@@ -32,10 +32,22 @@ export const pageProfileSchema = z.object({
   bio: z.string().trim().max(1000),
 });
 export type PageProfile = z.infer<typeof pageProfileSchema>;
-/** Applies JustIn Sports edits to a managed page; empty fields keep the original text. */
-export function withPageOverride<T extends { name: string; bio: string } | undefined | null>(page: T, edit?: PageProfile): T {
+/** JustIn Sports edits plus signed URLs of the uploaded logo/avatar and cover (empty = keep original). */
+export type PageOverride = PageProfile & { avatar?: string | undefined; cover?: string | undefined };
+/** Applies JustIn Sports edits to a managed page; empty fields keep the original text and photo. */
+export function withPageOverride<T extends { name: string; bio: string } | undefined | null>(page: T, edit?: PageOverride): T {
   if (!page || !edit) return page;
-  return { ...page, name: edit.name || page.name, bio: edit.bio || page.bio, ...('badge' in page && edit.headline ? { badge: edit.headline } : {}) } as T;
+  return {
+    ...page, name: edit.name || page.name, bio: edit.bio || page.bio,
+    ...('badge' in page && edit.headline ? { badge: edit.headline } : {}),
+    ...(edit.avatar && 'avatar' in page ? { avatar: edit.avatar } : {}),
+    ...(edit.avatar && 'image' in page ? { image: edit.avatar } : {}),
+  } as T;
+}
+/** Uploaded page photos must sit in `<uid>/managed-pages/<pageId>/<file>`. */
+export function validPageImagePath(path: string, userId: string, pageId: string) {
+  const parts = path.split('/');
+  return path === '' || (parts.length === 4 && parts[0] === userId && parts[1] === 'managed-pages' && parts[2] === pageId && /^[A-Za-z0-9._-]{1,200}\.(jpg|jpeg|png|webp)$/i.test(parts[3] ?? ''));
 }
 
 /** Clubs and academies created while using the JustIn Sports identity join its managed pages automatically. */

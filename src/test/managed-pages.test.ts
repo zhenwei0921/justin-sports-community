@@ -47,3 +47,32 @@ describe('JustIn-created clubs', () => {
     expect(isJustinCreatedClub({ ownerKey: 'lin-yu' })).toBe(false);
   });
 });
+
+describe('managed page photos', () => {
+  it('replaces the logo/avatar only when a new photo was uploaded', async () => {
+    const { withPageOverride } = await import('@/lib/managed-pages');
+    const club = { name: 'Kheow Bin', bio: 'Old', image: '/old.jpg' };
+    expect(withPageOverride(club, { name: '', headline: '', bio: '', avatar: 'https://signed/new.jpg' })?.image).toBe('https://signed/new.jpg');
+    expect(withPageOverride(club, { name: '', headline: '', bio: '' })?.image).toBe('/old.jpg');
+    const member = { name: 'Sophie', bio: '', avatar: '/a.jpg' };
+    expect(withPageOverride(member, { name: '', headline: '', bio: '', avatar: 'https://signed/b.jpg' })?.avatar).toBe('https://signed/b.jpg');
+  });
+  it('only accepts photos inside that page folder of the uploader', async () => {
+    const { validPageImagePath } = await import('@/lib/managed-pages');
+    expect(validPageImagePath('u1/managed-pages/kheow-bin-taekwondo-academy/x.jpg', 'u1', 'kheow-bin-taekwondo-academy')).toBe(true);
+    expect(validPageImagePath('u2/managed-pages/kheow-bin-taekwondo-academy/x.jpg', 'u1', 'kheow-bin-taekwondo-academy')).toBe(false);
+    expect(validPageImagePath('u1/managed-pages/smash-crew-pj/x.jpg', 'u1', 'kheow-bin-taekwondo-academy')).toBe(false);
+    expect(validPageImagePath('', 'u1', 'kheow-bin-taekwondo-academy')).toBe(true);
+  });
+});
+
+describe('send as', () => {
+  it('lets JustIn Sports speak as pages it manages, but personal identities only as themselves', async () => {
+    const { inboxKeys } = await import('@/lib/managed-pages');
+    const { canSendAs } = await import('@/lib/inbox');
+    expect(canSendAs('justin-sports', 'kheow-bin-taekwondo-academy', inboxKeys('justin-sports'))).toBe(true);
+    expect(canSendAs('justin-sports', 'mc-someone-club', inboxKeys('justin-sports'))).toBe(false);
+    expect(canSendAs('user-1', 'kheow-bin-taekwondo-academy', inboxKeys('user-1'))).toBe(false);
+    expect(canSendAs('lin-yu', 'justin-sports', inboxKeys('lin-yu'))).toBe(false);
+  });
+});

@@ -695,7 +695,9 @@ export type Database = {
       }
       managed_page_profiles: {
         Row: {
+          avatar_path: string
           bio: string
+          cover_path: string
           headline: string
           name: string
           page_key: string
@@ -703,7 +705,9 @@ export type Database = {
           updated_by: string
         }
         Insert: {
+          avatar_path?: string
           bio?: string
+          cover_path?: string
           headline?: string
           name?: string
           page_key: string
@@ -711,7 +715,9 @@ export type Database = {
           updated_by?: string
         }
         Update: {
+          avatar_path?: string
           bio?: string
+          cover_path?: string
           headline?: string
           name?: string
           page_key?: string
@@ -1255,6 +1261,10 @@ export type Database = {
         Returns: boolean
       }
       is_displayed_managed_avatar: {
+        Args: { object_name: string }
+        Returns: boolean
+      }
+      is_displayed_page_image: {
         Args: { object_name: string }
         Returns: boolean
       }

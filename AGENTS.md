@@ -41,3 +41,5 @@
 
 - Hide managed catalogue items via admin visibility records and hosted events via an owner-set published flag; seed data stays immutable.
 - Group chats are created and administered only through security-definer database functions (members resolved via identity_owner, roles checked per member key) and read/sent through member-key-scoped server functions; JustIn Sports speaks for managed-page members, and per-member read markers drive unread counts for groups and club chats.
+- Managed page photos live in the uploader's managed-pages folder and are referenced from managed page profiles; only referenced photos are publicly signable, and the shared people resolver applies page edits so every surface shows the same name and logo.
+- Send as opens or reuses the direct thread between the chosen identity and the recipient instead of changing a thread's participants; the server allows only the active identity or pages it manages.
