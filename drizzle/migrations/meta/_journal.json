@@ -309,6 +309,13 @@
       "when": 1795268537967,
       "tag": "0043_managed_page_images",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1795367031881,
+      "tag": "0044_profile_list_privacy_and_public_clubs",
+      "breakpoints": true
     }
   ]
 }

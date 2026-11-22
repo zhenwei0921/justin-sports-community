@@ -379,18 +379,21 @@ export type Database = {
           club_id: string
           join_mode: string
           members_public: boolean
+          public_browse: boolean
           updated_at: string
         }
         Insert: {
           club_id: string
           join_mode?: string
           members_public?: boolean
+          public_browse?: boolean
           updated_at?: string
         }
         Update: {
           club_id?: string
           join_mode?: string
           members_public?: boolean
+          public_browse?: boolean
           updated_at?: string
         }
         Relationships: []
@@ -1058,6 +1061,36 @@ export type Database = {
         }
         Relationships: []
       }
+      profile_privacy: {
+        Row: {
+          clubs: string
+          followers: string
+          following: string
+          owner_id: string
+          profile_key: string
+          sessions: string
+          updated_at: string
+        }
+        Insert: {
+          clubs?: string
+          followers?: string
+          following?: string
+          owner_id: string
+          profile_key: string
+          sessions?: string
+          updated_at?: string
+        }
+        Update: {
+          clubs?: string
+          followers?: string
+          following?: string
+          owner_id?: string
+          profile_key?: string
+          sessions?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_path: string
@@ -1228,6 +1261,11 @@ export type Database = {
         Args: { identity_key: string }
         Returns: boolean
       }
+      can_view_profile_list: {
+        Args: { _list: string; _profile: string }
+        Returns: boolean
+      }
+      club_is_browsable: { Args: { _club: string }; Returns: boolean }
       create_group_chat: {
         Args: { creator: string; members: string[]; title: string }
         Returns: string
@@ -1321,6 +1359,12 @@ export type Database = {
         Returns: {
           followers: number
           following: number
+        }[]
+      }
+      profile_follow_keys: {
+        Args: { direction: string; profile_key: string }
+        Returns: {
+          key: string
         }[]
       }
       public_seed_post_states: {

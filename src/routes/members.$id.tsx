@@ -68,7 +68,7 @@ function MemberProfile({ id }: { id: string }) {
   const publicMember = Route.useLoaderData();
   const { user, identity, actor, requireAccount } = useAccount();
   const loadClubs = useServerFn(getProfileClubs);
-  const joined = useQuery({ queryKey: ['profile-clubs', id], queryFn: () => loadClubs({ data: { key: id } }) });
+  const joined = useQuery({ queryKey: ['profile-clubs', id, user?.id ?? 'visitor'], queryFn: () => loadClubs({ data: { key: id } }) });
   const loadHosted = useServerFn(listHostedEvents);
   const catalogStates = useCatalogStates();
   const loadMine = useServerFn(listMyHostedEvents);
@@ -102,6 +102,7 @@ function MemberProfile({ id }: { id: string }) {
   const taggedEvents = mine.flatMap(p => p.tags?.filter(tag => tag.kind === 'event').map(tag => tag.id) ?? []);
   const myHosted = (hosted.data ?? []).filter(e => e.hostKey === id);
   const events = [...myHosted, ...(isBrand ? officialEvents : arenaEvents.filter(e => taggedEvents.includes(e.id) || e.host === member.name))].filter(e => !catalogStates.has(e.id));
+  const hostIds = new Set([...myHosted.map(e => e.id), ...events.filter(e => e.host === member.name || (isBrand && officialEvents.some(o => o.id === e.id))).map(e => e.id)]);
   const entityCard = (c: ProfileClub) => <article className="program-item" key={c.id}>{c.image && <img className="program-photo" src={c.image} alt={c.name} loading="lazy" />}<h3>{c.name}</h3>{c.title && <MemberTitle title={c.title} />}<p>{t(clubs.find(s => s.id === c.sport)?.name ?? c.sport)} · {t(c.region)}</p><Button variant="outline" asChild><Link to="/merchants/$id" params={{ id: c.id }}>{pt('View details')}</Link></Button></article>;
   const entertainment = mine.filter(p => p.video || p.audio || p.category === 'AI Ambassador');
   const tabs = [{ id: 'feed', label: 'Feed', Icon: Rows3 }, { id: 'event', label: 'Event', Icon: CalendarDays }, { id: 'clubs', label: 'Clubs', Icon: Users }, ...(isBrand ? [{ id: 'academies', label: 'Academies', Icon: GraduationCap }] as const : []), { id: 'products', label: 'Products', Icon: ShoppingBag }, { id: 'entertainment', label: 'Entertainment', Icon: Film }] as const;
@@ -138,7 +139,7 @@ function MemberProfile({ id }: { id: string }) {
       {view === 'entertainment' && (entertainment.length ? <div className="plaza-matrix">{entertainment.map(p => <PostCard key={p.id} post={p} member={member} compact manage={ownProfile || adminView} />)}</div> : <p className="text-muted-foreground">{t('No entertainment yet.')}</p>)}
     </div>
     <Dialog open={!!openPost} onOpenChange={open => { if (!open) setOpenPostId(null); }}><DialogContent className="phase-dialog profile-post-dialog"><DialogTitle>{member.name}</DialogTitle><DialogDescription>{t('Feed')}</DialogDescription>{openPost && <PostCard post={openPost} member={member} manage={ownProfile || adminView} onChanged={() => setOpenPostId(null)} />}</DialogContent></Dialog>
-    <ProfileStatList kind={statList} profileKey={id} name={member.name} clubs={myClubs} events={events} onClose={() => setStatList(null)} onEvent={e => setOffer(eventOffer(e))} />
+    <ProfileStatList kind={statList} profileKey={id} name={member.name} clubs={myClubs} events={events} hostIds={hostIds} owner={ownProfile || adminView} onClose={() => setStatList(null)} onEvent={e => setOffer(eventOffer(e))} />
     <QuickCheckout offer={offer} onClose={() => setOffer(null)} />
   </section>;
 }

@@ -32,16 +32,18 @@ export const loadClubChat = createServerFn({ method: 'POST' }).middleware([requi
   const db = context.supabase; await authorize(db, data.identity);
   const [mine, settings, manager] = await Promise.all([
     db.from('club_members').select('status').eq('club_id', data.clubId).eq('member_key', data.identity).eq('user_id', context.userId).maybeSingle(),
-    db.from('club_settings').select('join_mode,members_public').eq('club_id', data.clubId).maybeSingle(),
+    db.from('club_settings').select('join_mode,members_public,public_browse').eq('club_id', data.clubId).maybeSingle(),
     managerAs(db, data.clubId, data.identity),
   ]);
   if (mine.error || settings.error) throw new Error('Club could not be loaded.');
   const joinMode = (settings.data?.join_mode ?? 'open') as 'open' | 'approval';
   const membersPublic = settings.data?.members_public ?? true;
+  const publicBrowse = settings.data?.public_browse ?? false;
   const status = (mine.data?.status ?? (manager ? 'approved' : null)) as 'approved' | 'pending' | null;
   const ownerKey = await clubOwnerKey(db, data.clubId);
-  const base = { status, manager, ownerKey, joinMode, membersPublic, members: 0, messages: [] as Msg[], people: [] as Person[] };
-  if (status !== 'approved' && !manager) return base;
+  const base = { status, manager, ownerKey, joinMode, membersPublic, publicBrowse, members: 0, messages: [] as Msg[], people: [] as Person[] };
+  // Non-members of an open club may see the approved member list; group chat always stays members-only.
+  if (status !== 'approved' && !manager && !publicBrowse) return base;
   const [rows, msgs] = await Promise.all([
     db.from('club_members').select('member_key,status,role,title,title_style').eq('club_id', data.clubId).order('joined_at').limit(500),
     status === 'approved' ? db.from('club_messages').select('id,sender_key,content,created_at,attachment_path,attachment_kind,attachment_name').eq('club_id', data.clubId).order('created_at', { ascending: false }).limit(100) : Promise.resolve({ data: [], error: null }),
@@ -82,7 +84,7 @@ export const sendClubMessage = createServerFn({ method: 'POST' }).middleware([re
 
 export const saveClubSettings = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => clubSettingsSchema.parse(i)).handler(async ({ data, context }) => {
   if (!(await managerAs(context.supabase, data.clubId, data.identity))) throw new Error('Only club managers can change these settings.');
-  const r = await context.supabase.from('club_settings').upsert({ club_id: data.clubId, join_mode: data.joinMode, members_public: data.membersPublic, updated_at: new Date().toISOString() });
+  const r = await context.supabase.from('club_settings').upsert({ club_id: data.clubId, join_mode: data.joinMode, members_public: data.membersPublic, public_browse: data.publicBrowse, updated_at: new Date().toISOString() });
   if (r.error) throw new Error('Only club managers can change these settings.');
   return { ok: true };
 });
@@ -101,7 +103,13 @@ export const reviewClubMember = createServerFn({ method: 'POST' }).middleware([r
 export const loadClubForum = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => clubIdSchema.parse(i)).handler(async ({ data, context }) => {
   const db = context.supabase; await authorize(db, data.identity);
   const [member, manager, moderator] = await Promise.all([db.rpc('is_club_member_as', { _club: data.clubId, _key: data.identity }), managerAs(db, data.clubId, data.identity), moderatorAs(db, data.clubId, data.identity)]);
-  if (member.data !== true && !manager) throw new Error('Join the club to read its forum.');
+  const visitor = member.data !== true && !manager;
+  if (visitor) {
+    const open = await db.rpc('club_is_browsable', { _club: data.clubId });
+    if (open.data !== true) throw new Error('This community is private. Join the club to read its forum.');
+  }
+  // Visitors to an open club cannot read member-only storage, so their photo links are signed server-side after the open check.
+  const storage = visitor ? (await import('@/integrations/supabase/client.server')).supabaseAdmin.storage : db.storage;
   const role = manager ? 'manager' as const : moderator ? 'moderator' as const : 'member' as const;
   const posts = await db.from('club_posts').select('id,user_id,author_key,title,body,announcement,created_at,photos').eq('club_id', data.clubId).order('announcement', { ascending: false }).order('created_at', { ascending: false }).limit(100);
   if (posts.error) throw new Error('Forum could not be loaded.');
@@ -117,7 +125,7 @@ export const loadClubForum = createServerFn({ method: 'POST' }).middleware([requ
     const postLikes = (likes.data ?? []).filter(l => l.post_id === p.id);
     const postReplies = (replies.data ?? []).filter(r => r.post_id === p.id).map(r => { const who = people.get(r.author_key); return { id: r.id, key: r.author_key, name: who?.name || 'Member', avatar: who?.avatar ?? '', title: titles.get(r.author_key) ?? '', body: r.body, createdAt: r.created_at, canDelete: forumRights(role, r.author_key === data.identity).canDelete }; });
     const paths = p.photos.filter(path => validForumPhoto(path, p.user_id, data.clubId));
-    const signed = paths.length ? await db.storage.from('member-media').createSignedUrls(paths, 300) : null;
+    const signed = paths.length ? await storage.from('member-media').createSignedUrls(paths, 300) : null;
     if (signed?.error) throw new Error('Forum photos could not be loaded.');
     const author = people.get(p.author_key);
     return { id: p.id, key: p.author_key, name: author?.name || 'Member', avatar: author?.avatar ?? '', memberTitle: titles.get(p.author_key) ?? '', title: p.title, body: p.body, announcement: p.announcement, createdAt: p.created_at, canDelete: forumRights(role, p.author_key === data.identity).canDelete, likeCount: postLikes.length, liked: postLikes.some(l => l.liker_key === data.identity), replies: postReplies, photos: (signed?.data ?? []).flatMap(photo => photo.signedUrl ? [photo.signedUrl] : []) };

@@ -126,3 +126,4 @@
 - [x] Send as switcher in direct chats, new messages and groups (personal / JustIn Sports / managed pages). Verified Kheow Bin → Zhen Wei DM with correct name/logo and unread badge.
 - [x] Managed page logo/avatar and cover upload with restore; shows on the page, Inbox, groups, chats and notifications. Verified upload, visitor view and restore. Seeded members now show real names in chats instead of "Member".
 - [x] Club/academy posts on Community, post pages, saved and Manage now use the page's uploaded logo (seeded posts included).
+- [x] Day 4 (privacy): Sessions filter (All/Host/Activity/Class/Tournament); per-list privacy (Everyone/Followers only/Only me) for Followers/Following/Sessions/Clubs enforced by the database; club "Open community" switch lets signed-in non-members read the forum and member list (chat stays members-only). Verified owner setting + visitor lock in preview; open-club guest view not yet clicked through.

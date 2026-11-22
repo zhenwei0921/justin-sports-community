@@ -1,9 +1,31 @@
 import { createServerFn } from '@tanstack/react-start';
+import { getRequest } from '@tanstack/react-start/server';
+import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
+import { PRIVACY_LISTS, setPrivacySchema, type ListAccess, type PrivacyLevel } from '@/lib/profile-privacy';
 import { signProfileAvatars } from '@/lib/avatar-signing';
 import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { findMerchant } from '@/lib/catalog';
 import { isMemberClubId } from '@/lib/member-clubs';
+
+/** Publishable-key client that forwards the signed-in viewer's token (if any), so privacy checks know who is looking. */
+function viewerClient() {
+  const url = process.env['SUPABASE_URL']; const key = process.env['SUPABASE_PUBLISHABLE_KEY'];
+  if (!url || !key) throw new Error('This list is temporarily unavailable.');
+  const header = getRequest()?.headers.get('authorization') ?? '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+  const viewer = token && token !== key ? token : '';
+  return createClient(url, key, {
+    auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
+    global: { fetch: (input, init) => {
+      const headers = new Headers(init?.headers);
+      headers.set('apikey', key);
+      if (viewer) headers.set('Authorization', `Bearer ${viewer}`);
+      else if (key.startsWith('sb_') && headers.get('Authorization') === `Bearer ${key}`) headers.delete('Authorization');
+      return fetch(input, { ...init, headers });
+    } },
+  });
+}
 
 export type FollowPerson = { key: string; name: string; badge: string; avatar: string };
 
@@ -11,27 +33,11 @@ export type FollowPerson = { key: string; name: string; badge: string; avatar: s
 export const getFollowList = createServerFn({ method: 'GET' })
   .inputValidator((input: { key: string; direction: 'followers' | 'following' }) => z.object({ key: z.string().trim().min(1).max(100), direction: z.enum(['followers', 'following']) }).parse(input))
   .handler(async ({ data }) => {
-    const url = process.env['SUPABASE_URL']; const key = process.env['SUPABASE_PUBLISHABLE_KEY'];
-    if (!url || !key) throw new Error('This list is temporarily unavailable.');
-    const client = createClient(url, key, {
-      auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
-      global: { fetch: (input, init) => {
-        const headers = new Headers(init?.headers);
-        if (key.startsWith('sb_') && headers.get('Authorization') === `Bearer ${key}`) headers.delete('Authorization');
-        headers.set('apikey', key);
-        return fetch(input, { ...init, headers });
-      } },
-    });
-    let keys: string[] = [];
-    if (data.direction === 'followers') {
-      const r = await client.from('follows').select('follower_key,created_at').eq('followed_key', data.key).order('created_at', { ascending: false }).limit(200);
-      if (r.error) throw new Error('This list could not be loaded.');
-      keys = r.data.map(f => f.follower_key);
-    } else {
-      const r = await client.from('follows').select('followed_key,created_at').eq('follower_key', data.key).order('created_at', { ascending: false }).limit(200);
-      if (r.error) throw new Error('This list could not be loaded.');
-      keys = r.data.map(f => f.followed_key);
-    }
+    const client = viewerClient();
+    // The database returns nothing when the profile hides this list from the viewer.
+    const r = await client.rpc('profile_follow_keys', { profile_key: data.key, direction: data.direction });
+    if (r.error) throw new Error('This list could not be loaded.');
+    const keys: string[] = (r.data ?? []).map((row: { key: string }) => row.key);
     const uuids = keys.filter(k => z.string().uuid().safeParse(k).success);
     const others = keys.filter(k => !uuids.includes(k));
     const [profiles, managed] = await Promise.all([
@@ -58,17 +64,10 @@ export type ProfileClub = { id: string; name: string; kind: string; region: stri
 export const getProfileClubs = createServerFn({ method: 'GET' })
   .inputValidator((input: { key: string }) => z.object({ key: z.string().trim().min(1).max(100) }).parse(input))
   .handler(async ({ data }): Promise<ProfileClub[]> => {
-    const url = process.env['SUPABASE_URL']; const key = process.env['SUPABASE_PUBLISHABLE_KEY'];
-    if (!url || !key) throw new Error('Clubs are temporarily unavailable.');
-    const client = createClient(url, key, {
-      auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
-      global: { fetch: (input, init) => {
-        const headers = new Headers(init?.headers);
-        if (key.startsWith('sb_') && headers.get('Authorization') === `Bearer ${key}`) headers.delete('Authorization');
-        headers.set('apikey', key);
-        return fetch(input, { ...init, headers });
-      } },
-    });
+    const client = viewerClient();
+    const access = await client.rpc('can_view_profile_list', { _profile: data.key, _list: 'clubs' });
+    if (access.error) throw new Error('Clubs could not be loaded.');
+    if (access.data !== true) return [];
     const r = await client.rpc('profile_clubs', { profile_key: data.key });
     if (r.error) throw new Error('Clubs could not be loaded.');
     const joined: string[] = (r.data ?? []).map((row: { club_id: string }) => row.club_id);
@@ -89,4 +88,29 @@ export const getProfileClubs = createServerFn({ method: 'GET' })
       const c = (created.data ?? []).find((row: { id: string }) => row.id === id);
       return c ? [{ id, name: c.name, kind: c.kind, region: c.region, sport: c.sport, title }] : [];
     });
+  });
+
+/** Who may open each profile list, plus the owner's chosen levels. */
+export const getProfileListAccess = createServerFn({ method: 'GET' })
+  .inputValidator((input: { key: string }) => z.object({ key: z.string().trim().min(1).max(100) }).parse(input))
+  .handler(async ({ data }): Promise<ListAccess> => {
+    const client = viewerClient();
+    const [row, ...checks] = await Promise.all([
+      client.from('profile_privacy').select('followers,following,sessions,clubs').eq('profile_key', data.key).maybeSingle(),
+      ...PRIVACY_LISTS.map(list => client.rpc('can_view_profile_list', { _profile: data.key, _list: list })),
+    ]);
+    if (row.error || checks.some(c => c.error)) throw new Error('Privacy settings could not be loaded.');
+    return Object.fromEntries(PRIVACY_LISTS.map((list, i) => [list, { level: ((row.data as Record<string, string> | null)?.[list] ?? 'public') as PrivacyLevel, allowed: checks[i]?.data === true }])) as ListAccess;
+  });
+
+export const setProfileListPrivacy = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .inputValidator(i => setPrivacySchema.parse(i))
+  .handler(async ({ data, context }) => {
+    const allowed = await context.supabase.rpc('can_use_chat_identity', { identity_key: data.profileKey });
+    if (allowed.error || allowed.data !== true) throw new Error('Only the profile owner can change this.');
+    const row: { profile_key: string; owner_id: string; updated_at: string } & Partial<Record<'followers' | 'following' | 'sessions' | 'clubs', string>> = { profile_key: data.profileKey, owner_id: context.userId, updated_at: new Date().toISOString() };
+    row[data.list] = data.level;
+    const r = await context.supabase.from('profile_privacy').upsert(row, { onConflict: 'profile_key' });
+    if (r.error) throw new Error('Privacy setting could not be saved.');
+    return { ok: true };
   });

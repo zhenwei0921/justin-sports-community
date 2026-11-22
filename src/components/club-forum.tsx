@@ -13,7 +13,7 @@ import { EnlargablePhoto } from '@/components/photo-viewer';
 import { PersonLink } from '@/components/person-link';
 import { MemberTitle } from '@/components/member-title';
 
-export function ClubForum({ clubId, manager }: { clubId: string; manager: boolean }) {
+export function ClubForum({ clubId, manager, readOnly = false }: { clubId: string; manager: boolean; readOnly?: boolean }) {
   const { lang } = useLang();
   const t = (en: string, zh: string) => (lang === 'zh' ? zh : en);
   const qc = useQueryClient();
@@ -65,7 +65,7 @@ export function ClubForum({ clubId, manager }: { clubId: string; manager: boolea
     } finally { if (!published && uploaded.length) await supabase.storage.from('member-media').remove(uploaded); }
   }
   return <div className="grid gap-3">
-    <form className="grid gap-2" onSubmit={e => { e.preventDefault(); if (busy || !title.trim() || !body.trim()) return; run(publish); }}>
+    {!readOnly && <form className="grid gap-2" onSubmit={e => { e.preventDefault(); if (busy || !title.trim() || !body.trim()) return; run(publish); }}>
       <input disabled={busy} className="rounded-md border border-input bg-background px-3 py-2" aria-label={t('Topic title', '主题标题')} placeholder={t('Topic title', '主题标题')} maxLength={120} value={title} onChange={e => setTitle(e.target.value)} />
       <textarea disabled={busy} className="min-h-20 rounded-md border border-input bg-background px-3 py-2" aria-label={t('Discussion', '讨论内容')} placeholder={t('Share an update or start a discussion…', '分享动态或发起讨论…')} maxLength={4000} value={body} onChange={e => setBody(e.target.value)} />
       <input ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp" className="hidden" aria-label={t('Forum photos', 'Forum照片')} onChange={e => { const files = Array.from(e.target.files ?? []); e.target.value = ''; void addPhotos(files); }} />
@@ -75,7 +75,7 @@ export function ClubForum({ clubId, manager }: { clubId: string; manager: boolea
         {manager ? <label className="flex items-center gap-2 text-sm"><Switch checked={announcement} onCheckedChange={setAnnouncement} />{t('Post as announcement', '作为公告发布')}</label> : <span />}
         <Button type="submit" disabled={busy || !title.trim() || !body.trim()}>{t('Post', '发布')}</Button>
       </div>
-    </form>
+    </form>}
     {error && <p role="alert" className="text-destructive">{error}</p>}
     {forum.isLoading ? <p>{t('Loading…', '加载中…')}</p> : forum.error ? <p role="alert">{forum.error.message}</p> : forum.data?.length ? <ul className="grid gap-2">{forum.data.map(p => <li key={p.id} className="rounded-md border border-border p-3">
       <div className="flex items-start justify-between gap-2">
@@ -86,17 +86,17 @@ export function ClubForum({ clubId, manager }: { clubId: string; manager: boolea
       {p.photos.length > 0 && <div className="my-3 grid grid-cols-2 sm:grid-cols-3 gap-2">{p.photos.map((src, i) => <EnlargablePhoto key={src} src={src} alt={`${p.title} · ${i + 1}`} photos={p.photos.map(url => ({ src: url, caption: p.title }))} className="aspect-square w-full object-cover rounded-md" />)}</div>}
       <div className="flex flex-wrap items-center gap-2 text-muted-foreground"><PersonLink id={p.key} name={p.name} avatar={p.avatar} size={28} /><MemberTitle title={p.memberTitle} /><small>· {new Date(p.createdAt).toLocaleString()}</small></div>
       <div className="mt-2 flex items-center gap-3 text-sm">
-        <Button size="sm" variant="ghost" disabled={busy} aria-pressed={p.liked} aria-label={t('Like topic', '点赞主题')} onClick={() => run(() => like({ data: { clubId, identity, postId: p.id } }))}><Heart className={p.liked ? 'fill-primary text-primary' : ''} />{p.likeCount}</Button>
+        <Button size="sm" variant="ghost" disabled={busy || readOnly} aria-pressed={p.liked} aria-label={t('Like topic', '点赞主题')} onClick={() => run(() => like({ data: { clubId, identity, postId: p.id } }))}><Heart className={p.liked ? 'fill-primary text-primary' : ''} />{p.likeCount}</Button>
         <span className="flex items-center gap-1 text-muted-foreground"><MessageCircle size={16} />{p.replies.length}</span>
       </div>
       {p.replies.length > 0 && <ul className="mt-2 grid gap-2 border-l-2 border-border pl-3">{p.replies.map(r => <li key={r.id} className="text-sm">
         <div className="flex items-center justify-between gap-2"><span className="flex items-center gap-1"><PersonLink id={r.key} name={r.name} avatar={r.avatar} size={22} /><MemberTitle title={r.title} /></span>{r.canDelete && <Button size="icon" variant="ghost" className="h-7 w-7" disabled={busy} aria-label={t('Delete reply', '删除回复')} onClick={() => run(() => removeReply({ data: { clubId, identity, replyId: r.id } }))}><Trash2 size={14} /></Button>}</div>
         <p className="whitespace-pre-wrap">{r.body}</p>
       </li>)}</ul>}
-      <form className="mt-2 flex gap-2" onSubmit={e => { e.preventDefault(); const body = (drafts[p.id] ?? '').trim(); if (!body || busy) return; run(async () => { await reply({ data: { clubId, identity, postId: p.id, body } }); setDrafts(d => ({ ...d, [p.id]: '' })); }); }}>
+      {!readOnly && <form className="mt-2 flex gap-2" onSubmit={e => { e.preventDefault(); const body = (drafts[p.id] ?? '').trim(); if (!body || busy) return; run(async () => { await reply({ data: { clubId, identity, postId: p.id, body } }); setDrafts(d => ({ ...d, [p.id]: '' })); }); }}>
         <input disabled={busy} maxLength={1000} className="flex-1 rounded-md border border-input bg-background px-3 py-1.5 text-sm" aria-label={t('Write a reply', '写回复')} placeholder={t('Write a reply…', '写回复…')} value={drafts[p.id] ?? ''} onChange={e => setDrafts(d => ({ ...d, [p.id]: e.target.value }))} />
         <Button type="submit" size="sm" variant="outline" disabled={busy || !(drafts[p.id] ?? '').trim()}>{t('Reply', '回复')}</Button>
-      </form>
+      </form>}
     </li>)}</ul> : <p className="text-muted-foreground">{t('No topics yet. Start the first one!', '还没有主题，来发起第一个吧！')}</p>}
   </div>;
 }
