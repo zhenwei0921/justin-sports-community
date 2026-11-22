@@ -42,5 +42,4 @@
 - Hide managed catalogue items via admin visibility records and hosted events via an owner-set published flag; seed data stays immutable.
 - Group chats are created and administered only through security-definer database functions (members resolved via identity_owner, roles checked per member key) and read/sent through member-key-scoped server functions; JustIn Sports speaks for managed-page members, and per-member read markers drive unread counts for groups and club chats.
 - Only managed-page photos referenced by page profiles are publicly signable; the shared people resolver applies page edits site-wide. Send as reuses the thread for the chosen identity, never changing participants.
-- Profile list privacy lives in profile_privacy and is enforced by can_view_profile_list inside security-definer list functions, with server functions forwarding the viewer's token; follow rows are not publicly readable so hidden lists cannot be bypassed.
-- Club guest browsing uses club_settings.public_browse (default off) via club_is_browsable RLS policies; group chat never opens to non-members.
+- Enforce profile list privacy and club guest browsing in the database (can_view_profile_list, club_is_browsable); follow rows stay non-public so hidden lists can't be bypassed.
