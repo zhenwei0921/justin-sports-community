@@ -487,6 +487,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .phase-form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .phase-form select, .arena-filters select { width: 100%; min-width: 0; border: 1px solid var(--input); border-radius: var(--radius); padding: .5rem; background: var(--background); color: var(--foreground); }
 .arena-filters { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 1rem; margin-block: 1.5rem; align-items: end; }
+.arena-location { min-width: 0; display: grid; gap: .4rem; font-size: .8rem; color: var(--muted-foreground); }
+.location-trigger { display: flex; width: 100%; min-width: 0; align-items: center; gap: .5rem; border: 1px solid var(--input); border-radius: var(--radius); padding: .5rem; background: var(--background); color: var(--foreground); font-size: .875rem; text-align: left; }
 .arena-filters label { min-width: 0; display: grid; gap: .4rem; font-size: .8rem; color: var(--muted-foreground); }
 .arena-filters label:first-child { display: flex; gap: .5rem; align-items: center; }
 .arena-empty { text-align: center; padding: 3rem 1rem; display: grid; gap: 1rem; justify-items: center; }

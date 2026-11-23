@@ -1,4 +1,9 @@
 # Website roadmap
+- [ ] Day 6 — discovery & global locations
+  - [x] Worldwide location library (area → country → city, EN/中文, aliases, legacy Malaysian regions) and searchable picker in Arena filter. Verified on mobile: "PJ" → Selangor filters cards; 6 tests passed.
+  - [ ] Arena map view with city fly-to and pins (next session).
+  - [ ] 4-step onboarding with home location, sports and intent (next session).
+  - [ ] Community interest/popular/latest sorting and global/local feed (next session).
 - [x] JustIn Sports profile: public Clubs (4) and Academies (2) tabs; private Manage Console (Clubs & Academies, Arena Events, Content with edit/archive/delete and restore). Verified signed-in navigation, visitor has no Manage button and /manage requires sign-in.
 - [x] Restore button on archived posts, permanent-delete confirmation, and Details album photo captions (album-only, not published). Verified signed-in on mobile; 8 profile management tests passed.
 - [x] Details album add/remove (separate from posts), post settings (edit caption, save, archive/restore, delete) and profile More with Archive and Saved. Signed-in archive → Archive view → restore, Saved view and album add/remove after reload verified; 96 tests passed. Lin Yu posts were not modified.

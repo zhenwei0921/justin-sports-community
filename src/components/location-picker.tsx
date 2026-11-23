@@ -1,0 +1,51 @@
+import { useState } from 'react';
+import { Check, ChevronsUpDown, Globe2, MapPin } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { geoAreas, geoAreaZh, geoCountries, findCity, locationLabel, popularHubs, searchGeo } from '@/lib/geo';
+import { cn } from '@/lib/utils';
+
+/** Searchable worldwide location picker. Value: '' | 'country:XX' | city id; free text is allowed for unlisted places. */
+export function LocationPicker({ value, onChange, zh = false, allowAnywhere = true, label }: { value: string; onChange: (v: string) => void; zh?: boolean; allowAnywhere?: boolean; label?: string }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const matches = new Set(searchGeo(query).map(x => x.id));
+  const pick = (v: string) => { onChange(v); setOpen(false); setQuery(''); };
+  const Item = ({ v, text, sub }: { v: string; text: string; sub?: string }) => (
+    <CommandItem value={v} onSelect={() => pick(v)}>
+      <Check className={cn('size-4', value === v ? 'opacity-100' : 'opacity-0')} />
+      <span className="truncate">{text}</span>{sub && <span className="ml-auto text-xs text-muted-foreground truncate">{sub}</span>}
+    </CommandItem>
+  );
+  const typed = query.trim();
+  return <Popover open={open} onOpenChange={setOpen}>
+    <PopoverTrigger asChild>
+      <button type="button" role="combobox" aria-expanded={open} aria-label={label ?? (zh ? '地区' : 'Location')} className="location-trigger">
+        {value ? <MapPin className="size-4 shrink-0" /> : <Globe2 className="size-4 shrink-0" />}
+        <span className="truncate">{locationLabel(value, zh)}</span><ChevronsUpDown className="ml-auto size-4 shrink-0 opacity-60" />
+      </button>
+    </PopoverTrigger>
+    <PopoverContent className="w-[min(22rem,calc(100vw-2rem))] p-0" align="start">
+      <Command shouldFilter={false}>
+        <CommandInput placeholder={zh ? '搜索国家或城市，如 PJ、Sing、悉尼' : 'Search country or city, e.g. PJ, Sing, Sydney'} value={query} onValueChange={setQuery} />
+        <CommandList className="max-h-80">
+                    {typed && !findCity(typed) && matches.size === 0 && <CommandGroup heading={zh ? '自定义地点' : 'Custom location'}><Item v={typed} text={zh ? `使用「${typed}」` : `Use “${typed}”`} /></CommandGroup>}
+          {!typed && <CommandGroup heading={zh ? '热门枢纽' : 'Popular hubs'}>
+            {allowAnywhere && <Item v="" text={zh ? '全球所有地区' : 'Anywhere'} />}
+            {popularHubs.map(id => <Item key={id} v={id} text={locationLabel(id, zh)} />)}
+          </CommandGroup>}
+          {geoAreas.map(area => {
+            const countries = geoCountries.filter(k => k.area === area && k.cities.some(x => matches.has(x.id)));
+            if (!countries.length) return null;
+            return <CommandGroup key={area} heading={zh ? geoAreaZh[area] : area}>
+              {countries.map(k => [
+                <Item key={k.code} v={`country:${k.code}`} text={zh ? `${k.zh}（全部）` : `All of ${k.name}`} />,
+                ...k.cities.filter(x => matches.has(x.id)).map(x => <Item key={x.id} v={x.id} text={`   ${zh ? x.zh : x.name}`} sub={zh ? x.name : x.zh} />),
+              ])}
+            </CommandGroup>;
+          })}
+        </CommandList>
+      </Command>
+    </PopoverContent>
+  </Popover>;
+}
