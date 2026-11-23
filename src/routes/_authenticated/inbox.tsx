@@ -14,6 +14,7 @@ import { ChatAttachment } from '@/components/chat-attachments';
 import { z } from 'zod';
 import { PersonLink, PersonAvatar } from '@/components/person-link';
 import { findMerchant } from '@/lib/catalog';
+import { noticeClubId, noticeTarget } from '@/lib/notification-links';
 import { managedPages } from '@/lib/managed-pages';
 import { useAccount } from '@/components/account-provider';
 import { useLang } from '@/lib/i18n';
@@ -32,7 +33,7 @@ export const Route = createFileRoute('/_authenticated/inbox')({
 });
 
 function noticeText(kind:string,target:string,txt:(en:string,zh:string)=>string){
-  const club=findMerchant(target)?.name ?? txt('your club','你的社团');
+  const club=findMerchant(noticeClubId(kind,target))?.name ?? txt('your club','你的社团');
   if(kind==='like')return txt('liked your post.','赞了你的贴文。');
   if(kind==='comment')return txt('commented on your post.','评论了你的贴文。');
   if(kind==='post')return txt('shared a new post.','发布了新贴文。');
@@ -40,7 +41,11 @@ function noticeText(kind:string,target:string,txt:(en:string,zh:string)=>string)
   if(kind==='forum_like')return txt(`liked your topic in the ${club} forum.`,`赞了你在 ${club} 论坛的主题。`);
   if(kind==='forum_reply')return txt(`replied to your topic in the ${club} forum.`,`回复了你在 ${club} 论坛的主题。`);
   if(kind==='join')return txt(`joined ${club}.`,`加入了 ${club}。`);
-  if(kind==='join_request')return txt(`asked to join ${club}.`,`申请加入 ${club}。`);
+  if(kind==='join_request')return txt(`asked to join ${club}. Review it in Manage.`,`申请加入 ${club}，请在管理中审核。`);
+  if(kind==='announcement')return txt(`posted an announcement in ${club}.`,`在 ${club} 发布了公告。`);
+  if(kind==='join_approved')return txt('approved your request to join. Welcome!','已通过你的加入申请，欢迎！');
+  if(kind==='join_declined')return txt('declined your request to join.','未通过你的加入申请。');
+  if(kind==='enquiry')return txt('sent a team enquiry via Lin Yu AI.','通过林雨 AI 提交了合作咨询。');
   return txt('followed you.','关注了你。');
 }
 function InboxPage() {
@@ -90,7 +95,7 @@ function InboxView({identity,name}:{identity:string;name:string}) {
   }
   useEffect(()=>{bottom.current?.scrollIntoView({block:'nearest'});},[messages.data?.length]);
   async function submit(e:FormEvent){e.preventDefault();if(!thread||busy||(!text.trim()&&!file))return;setBusy(true);setError('');let uploaded='';try{let attachment:{path:string;kind:ChatAttachmentKind;name:string}|undefined;if(file){if(!user)throw new Error(txt('Please sign in again.','请重新登录。'));const ext=(file.name.split('.').pop()||'bin').replace(/[^A-Za-z0-9]/g,'').slice(0,10)||'bin';const path=`${user.id}/direct-chats/${thread}/${crypto.randomUUID()}.${ext}`;const up=await supabase.storage.from('member-media').upload(path,file,{contentType:file.type||'application/octet-stream',upsert:false});if(up.error)throw new Error(txt('The attachment could not be uploaded.','附件上传失败。'));uploaded=path;attachment={path,kind:chatAttachmentKind(file.type),name:file.name.slice(0,160)};}await send({data:{identity,threadId:thread,text,attachment}});uploaded='';setText('');setFile(null);await refresh();}catch(e){setError(e instanceof Error?e.message:'Message not sent.');}finally{if(uploaded)void supabase.storage.from('member-media').remove([uploaded]);setBusy(false);}}
-  async function openNotification(notification:NonNullable<typeof inbox.data>['notifications'][number]){setError('');try{await readNotice({data:{identity,notificationId:notification.id}});await refresh();if(notification.kind==='follow')await navigate({to:'/members/$id',params:{id:notification.actor_key}});else if(notification.kind==='forum'||notification.kind==='forum_like'||notification.kind==='forum_reply'||notification.kind==='join'||notification.kind==='join_request')await navigate({to:'/communities/$id',params:{id:notification.target_id}});else await navigate({to:'/posts/$id',params:{id:notification.target_id}});}catch(e){setError(e instanceof Error?e.message:'Notification unavailable.');}}
+  async function openNotification(notification:NonNullable<typeof inbox.data>['notifications'][number]){setError('');try{await readNotice({data:{identity,notificationId:notification.id}});await refresh();const to=noticeTarget(notification.kind,notification.target_id,notification.actor_key);if(to.to==='/inbox')await navigate({to:'/inbox',search:{tab:to.tab,thread:undefined}});else if(to.to==='/communities/$id')await navigate({to:'/communities/$id',params:{id:to.id},search:{tab:to.tab,post:to.post}});else await navigate({to:to.to,params:{id:to.id}});}catch(e){setError(e instanceof Error?e.message:'Notification unavailable.');}}
   async function create(e:FormEvent){e.preventDefault();if(busy||!recipient.trim())return;setBusy(true);setError('');try{const id=recipient.trim().replace(/^.*\/(members|merchants)\//,'').split(/[?#/]/)[0] ?? '';if(newAs!==identity){setBusy(false);if(await speakAs(newAs,id)){setNewChat(false);setRecipient('');}return;}const result=await start({data:{identity,recipient:id}});await refresh();setNewChat(false);setRecipient('');await navigate({to:'/inbox',search:{thread:result.id,tab:'messages'}});}catch(e){setError(e instanceof Error?e.message:'Chat unavailable.');}finally{setBusy(false);}}
   return <section className="site-container section inbox-page">
     <div className="flex flex-wrap items-end justify-between gap-4 mb-6"><div><p className="section-label mb-2">{name}</p><h1 className="section-heading">{txt('INBOX.','收件箱。')}</h1></div><div className="flex gap-2"><Button variant={tab==='messages'?'sport':'outline'} onClick={()=>void navigate({to:'/inbox',search:{tab:'messages',thread}})}><Mail size={18}/>{txt('Messages','消息')}</Button><Button variant={tab==='notifications'?'sport':'outline'} onClick={()=>void navigate({to:'/inbox',search:{tab:'notifications',thread:undefined}})}><Bell size={18}/>{txt('Notifications','通知')}{!!inbox.data?.notifications.filter(n=>!n.read_at).length && <span>{inbox.data.notifications.filter(n=>!n.read_at).length}</span>}</Button></div></div>

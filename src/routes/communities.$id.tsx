@@ -8,9 +8,11 @@ import { useAccount } from '@/components/account-provider';
 import { ClubChat } from '@/components/club-chat';
 import { Button } from '@/components/ui/button';
 import { useLang } from '@/lib/i18n';
+import { z } from 'zod';
 
 const clubQuery = (id: string) => queryOptions({ queryKey: ['member-club', id], queryFn: () => getMemberClub({ data: { id } }) });
 export const Route = createFileRoute('/communities/$id')({
+  validateSearch: z.object({ tab: z.enum(['forum', 'manage']).optional().catch(undefined), post: z.string().uuid().optional().catch(undefined) }),
   loader: async ({ params, context }) => {
     const merchant = findMerchant(params.id);
     if (merchant) return { name: merchant.name };
@@ -31,6 +33,7 @@ export const Route = createFileRoute('/communities/$id')({
 function CommunityPage() {
   const { id } = Route.useParams();
   const { name } = Route.useLoaderData();
+  const { tab, post } = Route.useSearch();
   const { user, requireAccount } = useAccount();
   const { lang } = useLang();
   const t = (en: string, zh: string) => lang === 'zh' ? zh : en;
@@ -39,6 +42,6 @@ function CommunityPage() {
       <p className="section-label flex items-center gap-2"><MessageCircle size={18} />{t('Our Community', '我们的社群')}</p>
       <h1 className="font-display text-3xl sm:text-4xl break-words"><Link to="/merchants/$id" params={{ id }} className="inline-flex items-center gap-2 hover:text-primary">{name}<ArrowUpRight className="shrink-0" size={24} /></Link></h1>
     </header>
-    {user ? <ClubChat key={id} clubId={id} /> : <Button variant="sport" onClick={() => requireAccount()}><UserPlus />{t('Sign in to join', '登录后加入')}</Button>}
+    {user ? <ClubChat key={`${id}-${tab ?? ''}-${post ?? ''}`} clubId={id} initialTab={tab} focusPost={post} /> : <Button variant="sport" onClick={() => requireAccount()}><UserPlus />{t('Sign in to join', '登录后加入')}</Button>}
   </section>;
 }

@@ -14,7 +14,7 @@ import { PersonLink, PersonAvatar } from '@/components/person-link';
 import { MemberTitle, TitleBadge, TITLE_STYLES, parseTitle, type TitleStyle } from '@/components/member-title';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 
-export function ClubChat({ clubId }: { clubId: string }) {
+export function ClubChat({ clubId, initialTab, focusPost }: { clubId: string; initialTab?: 'forum' | 'manage' | undefined; focusPost?: string | undefined }) {
   const { lang } = useLang();
   const t = (en: string, zh: string) => lang === 'zh' ? zh : en;
   const roleLabel = (r: string) => r === 'owner' ? t('Owner', '创建者') : r === 'admin' ? t('Admin', '管理员') : r === 'moderator' ? t('Moderator', '版主') : t('Member', '成员');
@@ -24,7 +24,7 @@ export function ClubChat({ clubId }: { clubId: string }) {
   const key = ['club-chat', clubId, identity];
   const chat = useQuery({ queryKey: key, queryFn: () => load({ data: { clubId, identity } }), enabled: !!identity, refetchInterval: 8000 });
   const [text, setText] = useState('');
-  const [tab, setTab] = useState<'chat' | 'forum' | 'members' | 'manage'>('chat');
+  const [tab, setTab] = useState<'chat' | 'forum' | 'members' | 'manage'>(initialTab ?? 'chat');
   const [busy, setBusy] = useState(false);
   const [edit, setEdit] = useState<{ key: string; name: string; text: string; style: TitleStyle } | null>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -62,7 +62,7 @@ export function ClubChat({ clubId }: { clubId: string }) {
         <Button type="submit" disabled={busy || recording || (!text.trim() && !file)} aria-label={t('Send', '发送')}><Send /></Button>
       </form>
     </> : <div><p>{t('Join as a member to use the group chat.', '成为成员后即可使用群聊。')}</p><Button disabled={busy} onClick={() => run(() => member({ data: { clubId, identity, join: true } }))}><Users />{t('Join our club', '加入社团')}</Button></div>)}
-    {tab === 'forum' && (d.status === 'approved' || d.manager ? <ClubForum clubId={clubId} manager={d.manager || d.people.some(p => p.key === identity && p.role === 'moderator')} /> : visitor ? <ClubForum clubId={clubId} manager={false} readOnly /> : <p>{t('Join as a member to use the forum.', '成为成员后即可使用论坛。')}</p>)}
+    {tab === 'forum' && (d.status === 'approved' || d.manager ? <ClubForum clubId={clubId} focusPost={focusPost} manager={d.manager || d.people.some(p => p.key === identity && p.role === 'moderator')} /> : visitor ? <ClubForum clubId={clubId} focusPost={focusPost} manager={false} readOnly /> : <p>{t('Join as a member to use the forum.', '成为成员后即可使用论坛。')}</p>)}
     {tab === 'members' && <ul className="grid gap-2">{d.people.filter(p => p.status === 'approved').map(p => <li key={p.key} className="flex items-center justify-between gap-2"><span className="flex items-center gap-2"><PersonLink id={p.key} name={p.name} avatar={p.avatar} size={36} /><span className={`rounded-full px-2 py-0.5 text-xs ${p.role === 'member' ? 'bg-muted text-muted-foreground' : 'bg-primary/15 text-primary'}`}>{roleLabel(p.role)}</span><MemberTitle title={p.title} /></span>{d.manager && <DropdownMenu><DropdownMenuTrigger asChild><Button size="icon" variant="ghost" disabled={busy} aria-label={t(`Edit ${p.name}`, `编辑 ${p.name}`)}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
       <DropdownMenuItem onSelect={() => setEdit({ key: p.key, name: p.name, ...parseTitle(p.title) })}>{t('Set custom title', '设置自定义称号')}</DropdownMenuItem>
       {p.key !== identity && p.role !== 'owner' && <>{(['admin', 'moderator', 'member'] as const).filter(r => r !== p.role).map(r => <DropdownMenuItem key={r} onSelect={() => run(() => setRole({ data: { clubId, identity, memberKey: p.key, role: r } }))}>{t(`Set as ${roleLabel(r)}`, `设为${roleLabel(r)}`)}</DropdownMenuItem>)}

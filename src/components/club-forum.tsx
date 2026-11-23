@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { Heart, ImagePlus, Megaphone, MessageCircle, Trash2, X } from 'lucide-react';
@@ -13,7 +13,7 @@ import { EnlargablePhoto } from '@/components/photo-viewer';
 import { PersonLink } from '@/components/person-link';
 import { MemberTitle } from '@/components/member-title';
 
-export function ClubForum({ clubId, manager, readOnly = false }: { clubId: string; manager: boolean; readOnly?: boolean }) {
+export function ClubForum({ clubId, manager, readOnly = false, focusPost }: { clubId: string; manager: boolean; readOnly?: boolean; focusPost?: string | undefined }) {
   const { lang } = useLang();
   const t = (en: string, zh: string) => (lang === 'zh' ? zh : en);
   const qc = useQueryClient();
@@ -24,6 +24,9 @@ export function ClubForum({ clubId, manager, readOnly = false }: { clubId: strin
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const key = ['club-forum', clubId, identity];
   const forum = useQuery({ queryKey: key, queryFn: () => load({ data: { clubId, identity } }), enabled: !!identity, refetchInterval: 240000 });
+  const focusFound = !!focusPost && !!forum.data?.some(p => p.id === focusPost);
+  // Notification deep link: scroll the linked announcement into view once it has loaded.
+  useEffect(() => { if (focusFound) document.getElementById(`forum-${focusPost}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, [focusFound, focusPost]);
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [announcement, setAnnouncement] = useState(false);
@@ -77,7 +80,7 @@ export function ClubForum({ clubId, manager, readOnly = false }: { clubId: strin
       </div>
     </form>}
     {error && <p role="alert" className="text-destructive">{error}</p>}
-    {forum.isLoading ? <p>{t('Loading…', '加载中…')}</p> : forum.error ? <p role="alert">{forum.error.message}</p> : forum.data?.length ? <ul className="grid gap-2">{forum.data.map(p => <li key={p.id} className="rounded-md border border-border p-3">
+    {forum.isLoading ? <p>{t('Loading…', '加载中…')}</p> : forum.error ? <p role="alert">{forum.error.message}</p> : forum.data?.length ? <ul className="grid gap-2">{forum.data.map(p => <li key={p.id} id={`forum-${p.id}`} className={`rounded-md border p-3 ${p.id === focusPost ? 'border-primary ring-2 ring-primary/40' : 'border-border'}`}>
       <div className="flex items-start justify-between gap-2">
         <strong className="flex items-center gap-1">{p.announcement && <Megaphone size={15} className="text-primary" aria-label={t('Announcement', '公告')} />}{p.title}</strong>
         {p.canDelete && <Button size="icon" variant="ghost" aria-label={t('Delete post', '删除帖子')} disabled={busy} onClick={() => run(() => remove({ data: { clubId, identity, postId: p.id } }))}><Trash2 /></Button>}
