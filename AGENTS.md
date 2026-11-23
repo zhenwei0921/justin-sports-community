@@ -44,4 +44,3 @@
 - Only managed-page photos referenced by page profiles are publicly signable; the shared people resolver applies page edits site-wide. Send as reuses the thread for the chosen identity, never changing participants.
 - Enforce profile-list privacy and club guest browsing in DB functions; follow rows stay non-public.
 - Notifications come only from DB triggers; Inbox deep-link routing lives in notification-links (unforgeable, testable).
-- Locations use src/lib/geo.ts city ids via matchesLocation; legacy region names map on, so no data migration.
