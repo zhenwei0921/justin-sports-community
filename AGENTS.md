@@ -43,4 +43,4 @@
 - Group chats are created and administered only through security-definer database functions (members resolved via identity_owner, roles checked per member key) and read/sent through member-key-scoped server functions; JustIn Sports speaks for managed-page members, and per-member read markers drive unread counts for groups and club chats.
 - Only managed-page photos referenced by page profiles are publicly signable; the shared people resolver applies page edits site-wide. Send as reuses the thread for the chosen identity, never changing participants.
 - Enforce profile-list privacy and club guest browsing in DB functions; follow rows stay non-public.
-- Club/enquiry notifications are produced only by database triggers, and Inbox routing for every notification kind lives in the browser-safe notification-links module; this keeps notices unforgeable and deep links testable.
+- Notifications come only from DB triggers; Inbox deep-link routing lives in notification-links (unforgeable, testable).
