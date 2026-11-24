@@ -2,17 +2,17 @@ import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import { useLang } from '@/lib/i18n';
 import type { Post } from '@/lib/members';
-import type { Region } from '@/lib/catalog';
+import { matchesLocation } from '@/lib/geo';
 
 export const communityCategories = ['All', 'Training', 'Nutrition', 'Gear Review', 'Recovery', 'Lifestyle', 'AI Ambassador'] as const;
 export type CommunityCategory = typeof communityCategories[number];
 export type CommunityTab = 'Explore' | 'Following' | 'Clubs' | 'Nearby';
 export const DEFAULT_COMMUNITY_TAB: CommunityTab = 'Explore';
 export type PostTag = { kind: 'product' | 'event' | 'merchant'; id: string };
-export type CommunityPreferences = { interests: string[]; city: Region; category: string; sport: string; sort: 'interests' | 'popular' | 'latest'; clubIds?: string[] };
+export type CommunityPreferences = { interests: string[]; city: string; category: string; sport: string; sort: 'interests' | 'popular' | 'latest'; clubIds?: string[] };
 export function selectCommunityPosts(posts: Post[], tab: CommunityTab, followed: string[], preferences: CommunityPreferences) {
   const filtered = posts.filter(p => (tab !== 'Following' || followed.includes(p.memberId)) &&
-    (tab !== 'Nearby' || p.region === preferences.city) &&
+    (tab !== 'Nearby' || matchesLocation(p.region, preferences.city)) &&
     (tab !== 'Clubs' || (preferences.clubIds ?? []).includes(p.memberId)) &&
     (preferences.category === 'All' || p.category === preferences.category) &&
     (!preferences.sport || p.sport === preferences.sport));

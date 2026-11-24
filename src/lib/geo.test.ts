@@ -30,3 +30,14 @@ describe('global location dictionary', () => {
     expect(locationLabel('country:SG', true)).toBe('新加坡');
   });
 });
+import { toMapPins, mapView } from './geo';
+describe('map pins', () => {
+  it('places legacy regions on city coordinates and skips unknown places', () => {
+    const pins = toMapPins([{ id: 'a', region: 'Penang', title: 'A', subtitle: '', kind: 'place' }, { id: 'b', region: 'Atlantis', title: 'B', subtitle: '', kind: 'event' }]);
+    expect(pins.map(p => p.key)).toEqual(['a']);
+  });
+  it('zooms to a city and to a country', () => {
+    expect(mapView('my-kl').zoom).toBe(11);
+    expect(mapView('country:SG').zoom).toBe(6);
+  });
+});

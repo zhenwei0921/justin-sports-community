@@ -724,3 +724,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .club-forum-card.is-announcement { border-top:3px solid var(--primary); }
 .club-forum-card.is-announcement .club-forum-kind { color:var(--primary); }
 .club-cover-body { font-size:15px; line-height:1.55; color:var(--foreground); white-space:pre-line; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:8; -webkit-box-orient:vertical; overflow:hidden; }
+.arena-leaflet { height: 22rem; width: 100%; border-radius: 1rem; z-index: 0; margin-block: 1rem; }
+.arena-pin { fill: var(--primary); fill-opacity: .9; stroke: var(--background); stroke-width: 2; }
+.arena-pin.is-event { fill: var(--accent); }
+.arena-view-toggle { display: flex; gap: .5rem; margin-top: 1rem; }

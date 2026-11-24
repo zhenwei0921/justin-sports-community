@@ -95,3 +95,21 @@ export function searchGeo(query: string): GeoCity[] {
     return [city.name, city.zh, ...city.aliases, k?.name ?? '', k?.zh ?? '', city.country].some(s => s.toLowerCase().includes(q));
   });
 }
+
+export type MapPin = { key: string; lat: number; lng: number; title: string; subtitle: string; kind: 'place' | 'event'; merchantId?: string };
+/** Places items on their city's coordinates, spreading items in the same city so pins stay clickable. Unknown places are skipped. */
+export function toMapPins(items: { id: string; region: string; title: string; subtitle: string; kind: 'place' | 'event'; merchantId?: string }[]): MapPin[] {
+  const seen = new Map<string, number>();
+  return items.flatMap(it => {
+    const c = findCity(it.region); if (!c) return [];
+    const n = seen.get(c.id) ?? 0; seen.set(c.id, n + 1);
+    const a = n * 2.4, r = n ? 0.012 * Math.sqrt(n) : 0;
+    return [{ key: it.id, lat: c.lat + r * Math.sin(a), lng: c.lng + r * Math.cos(a), title: it.title, subtitle: it.subtitle, kind: it.kind, ...(it.merchantId ? { merchantId: it.merchantId } : {}) }];
+  });
+}
+/** Map view for a location filter value: city → zoom 11, country → its first city at zoom 6, otherwise a regional view. */
+export function mapView(selected: string): { center: [number, number]; zoom: number } {
+  const c = findCity(selected); if (c) return { center: [c.lat, c.lng], zoom: 11 };
+  if (selected.startsWith('country:')) { const k = findCountry(selected.slice(8)); const f = k?.cities[0]; if (f) return { center: [f.lat, f.lng], zoom: 6 }; }
+  return { center: [3.14, 101.69], zoom: 5 };
+}

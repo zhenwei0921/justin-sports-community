@@ -1,14 +1,16 @@
 import { useHiddenCatalog } from '@/hooks/use-catalog-states';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { MapPin, Search, ArrowUpRight } from 'lucide-react';
-import { useState } from 'react';
+import { useState, lazy, Suspense } from 'react';
+import { ClientOnly } from '@tanstack/react-router';
+const ArenaMap = lazy(() => import('@/components/arena-map'));
 import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 import { CreateClub } from '@/components/create-club';
 import { listMemberClubs } from '@/lib/member-clubs.functions';
 import { MerchantCard } from '@/components/sports-site';
 import { merchants, sports, sportName, findMerchant } from '@/lib/catalog';
 import { LocationPicker } from '@/components/location-picker';
-import { matchesLocation } from '@/lib/geo';
+import { matchesLocation, toMapPins, mapView } from '@/lib/geo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { QuickCheckout } from '@/components/quick-checkout';
@@ -39,6 +41,7 @@ function Arena() {
   const [sport, setSport] = useState('');
   const [region, setRegion] = useState('');
   const [query, setQuery] = useState('');
+  const [showMap, setShowMap] = useState(true);
   const [offer, setOffer] = useState<Offer | null>(null);
   const { user } = useAccount();
   const { lang } = useLang();
@@ -50,7 +53,8 @@ function Arena() {
   return <section className="section site-container">
     <div className="section-head"><h1 className="section-heading">{t('THE')} <em>{t('ARENA.')}</em></h1><div className="phase-actions flex-wrap"><HostEvent onSave={addDraft} /><CreateClub /></div></div>
     {user && <ActivityRecommendations zh={lang === 'zh'} />}
-    <div className="arena-map"><MapPin /> {t('Map of nearby clubs and events — coming soon')}</div>
+    <div className="arena-view-toggle"><Button variant={showMap ? 'sport' : 'outline'} size="sm" onClick={() => setShowMap(v => !v)}><MapPin />{showMap ? t('Hide map') : t('Show map')}</Button></div>
+    {showMap && <ClientOnly fallback={<div className="arena-leaflet arena-map" />}><Suspense fallback={<div className="arena-leaflet arena-map" />}><ArenaMap {...mapView(region)} pins={toMapPins([...(list ?? []).map(e => ({ id: e.id, region: e.region, title: e.title, subtitle: `${e.date} · ${e.place}`, kind: 'event' as const, ...(e.merchantId ? { merchantId: e.merchantId } : {}) })), ...(list ? [] : [...merchantList, ...communityList].map(m => ({ id: m.id, region: m.region, title: m.name, subtitle: sportName(m.sport), kind: 'place' as const, merchantId: m.id })))])} /></Suspense></ClientOnly>}
     <div className="arena-filters"><label><Search size={16} /><Input aria-label={t('Search Arena')} placeholder={t('Search Arena')} value={query} onChange={e => setQuery(e.target.value)} /></label><label><span>{t('Sport')}</span><select value={sport} onChange={e => setSport(e.target.value)} aria-label={t('Sport')}><option value="">{t('All sports')}</option>{sports.map(s => <option key={s.id} value={s.id}>{t(s.name)}</option>)}</select></label><div className="arena-location"><span>{t('Region')}</span><LocationPicker value={region} onChange={setRegion} zh={lang === 'zh'} label={t('Region')} /></div></div>
     <nav className="profile-tabs arena-tabs">{tabs.map(x => <Link key={x} to="/arena" search={{ tab: x }} className={x === tab ? 'is-active' : ''}>{t(x.charAt(0).toUpperCase() + x.slice(1))}</Link>)}</nav>
     {list ? <div className="program-grid">{list.map(e => <article key={e.id} className="program-item offer-item">{e.image ? <img className="program-photo" src={e.image} alt={e.title} loading="lazy" /> : <div className="program-photo offer-no-photo" aria-hidden="true">{t(sportName(e.sport))}</div>}<span className="section-label">{t(sportName(e.sport))} · {t(e.region)}</span>{e.id.startsWith('draft-') && <p className="text-primary">{t('Local preview')}</p>}<h3>{t(e.title)}</h3><p>{e.date} · {e.place}</p><p>{e.spots} {t('places')}</p>{e.merchantId ? <Link to="/merchants/$id" params={{ id: e.merchantId }} className="text-primary">{findMerchant(e.merchantId)?.name ?? t('View host')}</Link> : <p>{e.host}</p>}<div className="offer-bottom"><strong>{e.price ? `RM ${e.price}` : t('Free')}</strong><Button variant="outline" onClick={() => setOffer(eventOffer(e))}>{t('View details')}<ArrowUpRight /></Button></div></article>)}</div>

@@ -88,7 +88,7 @@ const words: Record<string, string> = {
   'Choose a valid image.': '请选择有效图片。', 'No results': '没有相关结果', 'Clear filters': '清除筛选', 'Free': '免费', 'View host': '查看主办方',
   'Local preview': '本地预览', 'places': '个名额', 'Sessions & packages': '聚会与配套', 'Membership': '会员',
   'Kuala Lumpur': '吉隆坡', 'Selangor': '雪兰莪', 'Penang': '槟城', 'Johor': '柔佛', 'Our location': '我们的地点',
-  'Training Programme': '训练项目', 'Ages 5–18': '年龄 5–18 岁', 'Map of nearby clubs and events — coming soon': '附近社群与活动地图即将推出',
+  'Training Programme': '训练项目', 'Ages 5–18': '年龄 5–18 岁', 'Show map': '显示地图', 'Hide map': '隐藏地图',
 };
 export function usePhaseTwoText() {
   const { lang, t } = useLang();

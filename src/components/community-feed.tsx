@@ -1,3 +1,4 @@
+import { LocationPicker } from '@/components/location-picker';
 import { Link } from '@tanstack/react-router';
 import { useSocial } from '@/lib/social';
 import { useEffect, useMemo, useState } from 'react';
@@ -10,7 +11,8 @@ import { CommunityComposer } from '@/components/community-composer';
 import { PostCard } from '@/components/community-post';
 import { ClubAnnouncementCard } from '@/components/club-announcement-card';
 import { clubs } from '@/lib/clubs';
-import { findMerchant, merchants, regions, type Region } from '@/lib/catalog';
+import { findMerchant, merchants } from '@/lib/catalog';
+import { useLang } from '@/lib/i18n';
 import { useCommunity, type Member } from '@/lib/members';
 import { useAccount } from '@/components/account-provider';
 import { loadClubAnnouncements, loadMyClubs } from '@/lib/club-chat.functions';
@@ -24,7 +26,8 @@ export function CommunityFeed({ selectedPost }: { selectedPost?: string }) {
   const { followed } = useSocial();
   const { user, actor } = useAccount();
   const [interests, setInterests] = useDeviceState<string[]>('justin-interests', []);
-  const [city, setCity] = useDeviceState<Region>('justin-community-city', 'Kuala Lumpur');
+  const { lang } = useLang();
+  const [city, setCity] = useDeviceState<string>('justin-community-city', 'my-kl');
   const [category, setCategory] = useState('All');
   const [sport, setSport] = useState('');
   const [sort, setSort] = useState<CommunityPreferences['sort']>('interests');
@@ -53,7 +56,7 @@ export function CommunityFeed({ selectedPost }: { selectedPost?: string }) {
   }
   return <section id="feed" className="site-container plaza-page">
     <header className="plaza-heading"><div><p className="section-label">JustIn Sports</p><h1>{t('Community')}<span>.</span></h1></div><CommunityComposer /></header>
-    <div className="plaza-topbar"><div className="plaza-tabs" role="tablist" aria-label={t('Community')}>{(['Explore', 'Following', 'Clubs', 'Nearby'] as const).map(value => <Button key={value} variant="ghost" role="tab" aria-selected={tab === value} className={tab === value ? 'is-active' : ''} onClick={() => setTab(value)}>{t(value)}</Button>)}</div><label className="plaza-city"><MapPin size={16} /><select aria-label={t('City')} value={city} onChange={e => setCity(e.target.value as Region)}>{regions.map(r => <option key={r} value={r}>{t(r)}</option>)}</select></label></div>
+    <div className="plaza-topbar"><div className="plaza-tabs" role="tablist" aria-label={t('Community')}>{(['Explore', 'Following', 'Clubs', 'Nearby'] as const).map(value => <Button key={value} variant="ghost" role="tab" aria-selected={tab === value} className={tab === value ? 'is-active' : ''} onClick={() => setTab(value)}>{t(value)}</Button>)}</div><div className="plaza-city"><LocationPicker value={city} onChange={setCity} zh={lang === 'zh'} label={t('City')} /></div></div>
     <div className="plaza-interest-row"><div className="plaza-categories">{communityCategories.map(c => <Button variant="ghost" key={c} aria-pressed={category === c} className={category === c ? 'is-active' : ''} onClick={() => setCategory(c)}>{t(c)}</Button>)}</div><Button variant="outline" size="icon" title={t('Edit interests')} aria-label={t('Edit interests')} onClick={() => { setDraftInterests(interests); setEdit(true); }}><SlidersHorizontal size={18} /></Button></div>
     <div className="plaza-filter-row"><span><Sparkles size={15} />{t('Interest sorting preview · AI in Phase 4')}</span><div><select aria-label={t('Sport')} value={sport} onChange={e => setSport(e.target.value)}><option value="">{t('All sports')}</option>{clubs.map(c => <option key={c.id} value={c.id}>{t(c.name)}</option>)}</select><select aria-label={t('Sort posts')} value={sort} onChange={e => setSort(e.target.value as CommunityPreferences['sort'])}><option value="interests">{t('Interest-based')}</option><option value="popular">{t('Popular')}</option><option value="latest">{t('Latest')}</option></select></div></div>
     {error && <p role="alert">{error}</p>}
