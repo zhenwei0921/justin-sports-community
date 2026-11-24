@@ -12,7 +12,7 @@ export type PostTag = { kind: 'product' | 'event' | 'merchant'; id: string };
 export type CommunityPreferences = { interests: string[]; city: string; category: string; sport: string; sort: 'interests' | 'popular' | 'latest'; clubIds?: string[] };
 export function selectCommunityPosts(posts: Post[], tab: CommunityTab, followed: string[], preferences: CommunityPreferences) {
   const filtered = posts.filter(p => (tab !== 'Following' || followed.includes(p.memberId)) &&
-    (tab !== 'Nearby' || matchesLocation(p.region, preferences.city)) &&
+    matchesLocation(p.region, preferences.city) &&
     (tab !== 'Clubs' || (preferences.clubIds ?? []).includes(p.memberId)) &&
     (preferences.category === 'All' || p.category === preferences.category) &&
     (!preferences.sport || p.sport === preferences.sport));

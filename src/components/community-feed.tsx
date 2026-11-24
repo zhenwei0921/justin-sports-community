@@ -27,7 +27,7 @@ export function CommunityFeed({ selectedPost }: { selectedPost?: string }) {
   const { user, actor } = useAccount();
   const [interests, setInterests] = useDeviceState<string[]>('justin-interests', []);
   const { lang } = useLang();
-  const [city, setCity] = useDeviceState<string>('justin-community-city', 'my-kl');
+  const [city, setCity] = useDeviceState<string>('justin-community-city', '');
   const [category, setCategory] = useState('All');
   const [sport, setSport] = useState('');
   const [sort, setSort] = useState<CommunityPreferences['sort']>('interests');
