@@ -5,8 +5,8 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { geoAreas, geoAreaZh, geoCountries, findCity, locationLabel, popularHubs, searchGeo } from '@/lib/geo';
 import { cn } from '@/lib/utils';
 
-/** Searchable worldwide location picker. Value: '' | 'country:XX' | city id; free text is allowed for unlisted places. */
-export function LocationPicker({ value, onChange, zh = false, allowAnywhere = true, label }: { value: string; onChange: (v: string) => void; zh?: boolean; allowAnywhere?: boolean; label?: string }) {
+/** Searchable worldwide location picker. Value: '' | 'country:XX' | city id; free text is allowed for unlisted places. Set citiesOnly for publish forms that need one concrete place. */
+export function LocationPicker({ value, onChange, zh = false, allowAnywhere = true, citiesOnly = false, label }: { value: string; onChange: (v: string) => void; zh?: boolean; allowAnywhere?: boolean; citiesOnly?: boolean; label?: string }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const matches = new Set(searchGeo(query).map(x => x.id));
@@ -39,8 +39,8 @@ export function LocationPicker({ value, onChange, zh = false, allowAnywhere = tr
             if (!countries.length) return null;
             return <CommandGroup key={area} heading={zh ? geoAreaZh[area] : area}>
               {countries.map(k => [
-                <Item key={k.code} v={`country:${k.code}`} text={zh ? `${k.zh}（全部）` : `All of ${k.name}`} />,
-                ...k.cities.filter(x => matches.has(x.id)).map(x => <Item key={x.id} v={x.id} text={`   ${zh ? x.zh : x.name}`} sub={zh ? x.name : x.zh} />),
+                ...(citiesOnly ? [] : [<Item key={k.code} v={`country:${k.code}`} text={zh ? `${k.zh}（全部）` : `All of ${k.name}`} />]),
+                ...k.cities.filter(x => matches.has(x.id)).map(x => <Item key={x.id} v={x.id} text={citiesOnly ? (zh ? x.zh : x.name) : `   ${zh ? x.zh : x.name}`} sub={zh ? x.name : x.zh} />),
               ])}
             </CommandGroup>;
           })}

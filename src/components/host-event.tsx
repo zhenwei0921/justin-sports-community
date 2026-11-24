@@ -5,7 +5,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
-import { sports, regions } from '@/lib/catalog';
+import { sports } from '@/lib/catalog';
+import { findCity } from '@/lib/geo';
+import { LocationPicker } from '@/components/location-picker';
+import { useLang } from '@/lib/i18n';
 import { hostedEventSchema, usePhaseTwoText, type useArenaEvents } from '@/lib/phase-two';
 import { useCommunity } from '@/lib/members';
 
@@ -20,6 +23,8 @@ export function HostEvent({ onSave }: { onSave: ReturnType<typeof useArenaEvents
 function HostForm({ onSave, onClose }: { onSave: ReturnType<typeof useArenaEvents>['addDraft']; onClose: () => void }) {
   const t = usePhaseTwoText();
   const { me } = useCommunity();
+  const zh = useLang().lang === 'zh';
+  const [region, setRegion] = useState('my-kl');
   const [image, setImage] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -38,7 +43,7 @@ function HostForm({ onSave, onClose }: { onSave: ReturnType<typeof useArenaEvent
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); setError('');
     const data = Object.fromEntries(new FormData(e.currentTarget));
-    const result = hostedEventSchema.safeParse({ ...data, image });
+    const result = hostedEventSchema.safeParse({ ...data, image, region: findCity(region)?.name ?? region });
     if (!result.success) { setError('Please check the event details.'); return; }
     onSave(result.data).then(onClose, () => setError('Could not publish your event. Please try again.'));
   }
@@ -47,7 +52,7 @@ function HostForm({ onSave, onClose }: { onSave: ReturnType<typeof useArenaEvent
     <label>{t('Host name')}<Input name="host" required maxLength={80} defaultValue={me?.name ?? ''} /></label>
     <div className="phase-form-row"><label>{t('Activity')}<select name="kind" aria-label={t('Activity')}><option value="activity">{t('Activity')}</option><option value="tournament">{t('Tournament')}</option></select></label><label>{t('Sport')}<select name="sport" aria-label={t('Sport')}>{sports.map(s => <option key={s.id} value={s.id}>{t(s.name)}</option>)}</select></label></div>
     <label>{t('Date and time')}<Input name="date" type="datetime-local" required /></label>
-    <div className="phase-form-row"><label>{t('Region')}<select name="region" aria-label={t('Region')}>{regions.map(r => <option key={r} value={r}>{t(r)}</option>)}</select></label><label>{t('Location')}<Input name="place" required maxLength={160} /></label></div>
+    <div className="phase-form-row"><label>{t('Region')}<LocationPicker value={region} onChange={setRegion} zh={zh} allowAnywhere={false} citiesOnly label={t('Region')} /></label><label>{t('Location')}<Input name="place" required maxLength={160} /></label></div>
     <div className="phase-form-row"><label>{t('Capacity')}<Input name="spots" type="number" min={1} step={1} required defaultValue={20} /></label><label>{t('Price (RM)')}<Input name="price" type="number" min={0} step="0.01" required defaultValue={0} /></label></div>
     <label>{t('Description')}<Textarea name="description" required maxLength={1500} /></label>
     <label>{t('Cover photo')}<Input type="file" accept="image/*" onChange={e => { void onPhoto(e.target.files?.[0]); }} /></label>

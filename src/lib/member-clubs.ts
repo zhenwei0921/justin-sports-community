@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { regions, sports } from '@/lib/catalog';
+import { sports } from '@/lib/catalog';
 
 /** Member-created club IDs always start with "club-" so they never collide with catalogue IDs. */
 export const MEMBER_CLUB_PREFIX = 'club-';
@@ -13,7 +13,7 @@ export const createClubSchema = z.object({
   name: z.string().trim().min(2).max(80),
   kind: z.enum(['club', 'academy']),
   sport: z.string().refine(s => sports.some(x => x.id === s), 'Choose a sport.'),
-  region: z.string().refine(r => (regions as readonly string[]).includes(r), 'Choose a region.'),
+  region: z.string().trim().min(2, 'Choose a location.').max(80),
   bio: z.string().trim().max(600).default(''),
   address: z.string().trim().max(160).default(''),
   hours: z.string().trim().max(120).default(''),

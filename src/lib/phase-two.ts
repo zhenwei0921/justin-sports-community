@@ -40,7 +40,7 @@ export const hostedEventSchema = z.object({
   host: z.string().trim().min(1).max(80),
   kind: z.enum(['activity', 'tournament']),
   sport: z.string().refine(s => sports.some(x => x.id === s)),
-  region: z.enum(['Kuala Lumpur', 'Selangor', 'Penang', 'Johor']),
+  region: z.string().trim().min(2, 'Choose a location.').max(80),
   date: z.string().min(1).refine(s => Number.isFinite(Date.parse(s))),
   place: z.string().trim().min(1).max(160),
   spots: z.coerce.number().int().positive(),

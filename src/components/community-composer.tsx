@@ -7,7 +7,9 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/compone
 import { communityCategories, communityPostSchema, useCommunityText, type CommunityCategory, type PostTag } from '@/lib/community';
 import { compressCommunityPhoto, readMedia, textPostCover, videoCover } from '@/lib/community-media';
 import { clubs, type ClubId } from '@/lib/clubs';
-import { arenaEvents, merchants, regions, type Region } from '@/lib/catalog';
+import { arenaEvents, merchants } from '@/lib/catalog';
+import { findCity } from '@/lib/geo';
+import { LocationPicker } from '@/components/location-picker';
 import { merchantOffers } from '@/lib/phase-two';
 import { MAX_POST_PHOTOS, useCommunity } from '@/lib/members';
 
@@ -23,7 +25,7 @@ export function CommunityComposer() {
   const [text, setText] = useState('');
   const [sport, setSport] = useState<ClubId>('running');
   const [category, setCategory] = useState<CommunityCategory>('Lifestyle');
-  const [city, setCity] = useState<Region>('Kuala Lumpur');
+  const [city, setCity] = useState('my-kl');
   const [photos, setPhotos] = useState<string[]>([]);
   const [video, setVideo] = useState<string>();
   const [cover, setCover] = useState<string>();
@@ -70,7 +72,7 @@ export function CommunityComposer() {
     setBusy(true);
     try {
       const image = (customCover && video ? cover : undefined) ?? photos[0] ?? cover ?? (!video ? await textPostCover(text.trim(), category) : undefined);
-      await addPost({ text: text.trim(), sport, category, region: city, photos: customCover && video && cover ? [cover, ...photos].slice(0, MAX_POST_PHOTOS) : photos.length ? photos : image ? [image] : [], ...(image ? { image } : {}), ...(video ? { video } : {}), ...(audio ? { audio, audioName } : {}), tags });
+      await addPost({ text: text.trim(), sport, category, region: findCity(city)?.name ?? city, photos: customCover && video && cover ? [cover, ...photos].slice(0, MAX_POST_PHOTOS) : photos.length ? photos : image ? [image] : [], ...(image ? { image } : {}), ...(video ? { video } : {}), ...(audio ? { audio, audioName } : {}), tags });
       setOpen(false); setText(''); setPhotos([]); setVideo(undefined); setCover(undefined); setCustomCover(false); setAudio(undefined); setAudioName(''); setTags([]);
     } catch (e) { setError(e instanceof Error ? e.message : t('Could not publish. Please try again.')); }
     finally { setBusy(false); }
@@ -83,7 +85,7 @@ export function CommunityComposer() {
       <form className="phase-form" onSubmit={submit}><PublishAsSelect />
         <label>{t('Caption')}<Textarea value={text} onChange={e => setText(e.target.value)} maxLength={1500} rows={4} placeholder={t('Share a moment…')} /></label>
         <div className="phase-form-row"><label>{t('Sport')}<select value={sport} onChange={e => setSport(e.target.value as ClubId)}>{clubs.map(c => <option key={c.id} value={c.id}>{t(c.name)}</option>)}</select></label><label>{t('Category')}<select value={category} onChange={e => setCategory(e.target.value as CommunityCategory)}>{communityCategories.filter(c => c !== 'All').map(c => <option key={c}>{t(c)}</option>)}</select></label></div>
-        <label>{t('City')}<select value={city} onChange={e => setCity(e.target.value as Region)}>{regions.map(r => <option key={r} value={r}>{t(r)}</option>)}</select></label>
+        <label>{t('City')}<LocationPicker value={city} onChange={setCity} zh={zh} allowAnywhere={false} citiesOnly label={t('City')} /></label>
         <div className="community-upload-tools">
           <label title={t('Photos')}><ImagePlus size={20} /><span>{photos.length}/{MAX_POST_PHOTOS}</span><input type="file" multiple accept="image/*" aria-label={t('Add photos')} disabled={busy || photos.length >= MAX_POST_PHOTOS} onChange={e => upload(e, 'photos')} /></label>
           <label title={t('Video')}><Film size={20} /><span>{t('Video')}</span><input type="file" accept="video/*" aria-label={t('Video')} disabled={busy} onChange={e => upload(e, 'video')} /></label>

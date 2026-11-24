@@ -9,9 +9,10 @@ describe('member-created clubs', () => {
     expect(createClubSchema.parse({ ...input, kind: 'academy' }).kind).toBe('academy');
     expect(createClubSchema.safeParse({ ...input, kind: 'admin' }).success).toBe(false);
   });
-  it('requires a discoverable sport and region', () => {
+  it('requires a discoverable sport and a named location', () => {
     expect(createClubSchema.safeParse({ ...input, sport: 'invented-sport' }).success).toBe(false);
-    expect(createClubSchema.safeParse({ ...input, region: 'invented-region' }).success).toBe(false);
+    expect(createClubSchema.safeParse({ ...input, region: '' }).success).toBe(false);
+    expect(createClubSchema.safeParse({ ...input, region: 'Sydney' }).success).toBe(true);
   });
   it('namespaces generated IDs and accepts them in community actions', () => {
     const id = memberClubId('Neighbourhood Runners', 'abc12345');

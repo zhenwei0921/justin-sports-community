@@ -3,7 +3,7 @@
 import { clubs, type ClubId } from '@/lib/clubs';
 import { programmePhotos } from '@/lib/programme-photos';
 
-export type Region = 'Kuala Lumpur' | 'Selangor' | 'Penang' | 'Johor';
+export type Region = string;
 export const regions: Region[] = ['Kuala Lumpur', 'Selangor', 'Penang', 'Johor'];
 
 export type Sport = { id: string; name: string; zh: string; image?: string | undefined; featured?: ClubId | undefined };

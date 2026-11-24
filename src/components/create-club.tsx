@@ -9,7 +9,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { useAccount } from '@/components/account-provider';
 import { useLang } from '@/lib/i18n';
-import { sports, regions } from '@/lib/catalog';
+import { sports } from '@/lib/catalog';
+import { findCity } from '@/lib/geo';
+import { LocationPicker } from '@/components/location-picker';
 import { createClubSchema } from '@/lib/member-clubs';
 import { createMemberClub } from '@/lib/member-clubs.functions';
 
@@ -20,13 +22,14 @@ export function CreateClub() {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [region, setRegion] = useState('my-kl');
   const save = useServerFn(createMemberClub);
   const cache = useQueryClient();
   const navigate = useNavigate();
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
-    const result = createClubSchema.safeParse(Object.fromEntries(new FormData(e.currentTarget)));
+    const result = createClubSchema.safeParse({ ...Object.fromEntries(new FormData(e.currentTarget)), region: findCity(region)?.name ?? region });
     if (!result.success) { setError(t('Please check the club details.', '请检查社团资料。')); return; }
     setBusy(true); setError('');
     try {
@@ -42,7 +45,7 @@ export function CreateClub() {
       <form className="phase-form" onSubmit={submit}>
         <label>{t('Name', '名称')}<Input name="name" required minLength={2} maxLength={80} /></label>
         <div className="phase-form-row"><label>{t('Type', '类型')}<select name="kind"><option value="club">{t('Club', '社团')}</option><option value="academy">{t('Academy', '学院')}</option></select></label><label>{t('Sport', '运动')}<select name="sport">{sports.map(s => <option key={s.id} value={s.id}>{lang === 'zh' ? s.zh || s.name : s.name}</option>)}</select></label></div>
-        <label>{t('Region', '地区')}<select name="region">{regions.map(r => <option key={r} value={r}>{r}</option>)}</select></label>
+        <label>{t('Region', '地区')}<LocationPicker value={region} onChange={setRegion} zh={lang === 'zh'} allowAnywhere={false} citiesOnly label={t('Region', '地区')} /></label>
         <label>{t('Introduction', '简介')}<Textarea name="bio" maxLength={600} rows={3} /></label>
         <label>{t('Address', '地址')}<Input name="address" maxLength={160} /></label>
         <label>{t('Opening hours', '开放时间')}<Input name="hours" maxLength={120} /></label>
