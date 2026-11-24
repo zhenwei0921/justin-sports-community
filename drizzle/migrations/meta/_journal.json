@@ -330,6 +330,13 @@
       "when": 1795436739645,
       "tag": "0046_fix_club_join_notify_ambiguity",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1795543361989,
+      "tag": "0047_posts_managed_page_publishing",
+      "breakpoints": true
     }
   ]
 }
