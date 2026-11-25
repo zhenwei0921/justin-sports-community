@@ -2,7 +2,7 @@ import { inboxKeys, isManagedPage } from './managed-pages';
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { postManagementSchema, profileKeySchema } from './profile-management';
+import { postManagementSchema, profileKeySchema, reorderPhotos } from './profile-management';
 import { seedPosts } from './seed-posts';
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
@@ -20,7 +20,7 @@ export const seedPostStates = createServerFn({ method: 'GET' }).handler(async ()
 
 export const managePost = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => postManagementSchema.parse(i)).handler(async ({ data, context }) => {
   const seed = seedPosts.find(p => p.id === data.postId);
-  const cloud = seed ? null : await context.supabase.from('posts').select('id,author_id,author_key').eq('id', data.postId).eq('author_id', context.userId).maybeSingle();
+  const cloud = seed ? null : await context.supabase.from('posts').select('id,author_id,author_key,photos,video_path').eq('id', data.postId).eq('author_id', context.userId).maybeSingle();
   if (!seed && (!cloud?.data || cloud.error)) throw new Error('You cannot change this post.');
   const authorKey = seed ? (seed.memberId === 'lin-yu' ? 'lin-yu' : 'justin-sports') : cloud?.data?.author_key || context.userId;
   if (authorKey !== context.userId) {
@@ -36,9 +36,18 @@ export const managePost = createServerFn({ method: 'POST' }).middleware([require
     });
     if (result.error) throw new Error('Post could not be updated.');
   } else {
+    const edit: Database['public']['Tables']['posts']['Update'] = { content: data.text ?? '' };
+    if (data.action === 'edit') {
+      if (data.sport) edit.sport = data.sport;
+      if (data.category) edit.category = data.category;
+      if (data.region !== undefined) edit.region = data.region;
+      if (data.photoOrder) { const photos = reorderPhotos(cloud?.data?.photos ?? [], data.photoOrder); if (!photos) throw new Error('Photos changed. Reopen and try again.'); edit.photos = photos; }
+      if (data.category === 'AI Ambassador' && authorKey !== 'lin-yu') throw new Error('This category is reserved for AI Ambassadors.');
+      if (!edit.content && !(edit.photos ?? cloud?.data?.photos ?? []).length && !cloud?.data?.video_path) throw new Error('Keep some text, a photo or the video.');
+    }
     const result = data.action === 'delete'
       ? await context.supabase.from('posts').delete().eq('id', data.postId).eq('author_id', context.userId).select('id').single()
-      : await context.supabase.from('posts').update(data.action === 'edit' ? { content: data.text ?? '' } : { archived: data.action === 'archive' }).eq('id', data.postId).eq('author_id', context.userId).select('id').single();
+      : await context.supabase.from('posts').update(data.action === 'edit' ? edit : { archived: data.action === 'archive' }).eq('id', data.postId).eq('author_id', context.userId).select('id').single();
     if (result.error) throw new Error('Post could not be updated.');
   }
   return { success: true };

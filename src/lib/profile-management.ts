@@ -1,3 +1,4 @@
+import { postCategories } from './posts';
 import { z } from 'zod';
 
 export const profileKeySchema = z.string().min(1).max(100);
@@ -5,7 +6,15 @@ export const postManagementSchema = z.object({
   postId: z.string().min(1).max(100),
   action: z.enum(['edit', 'archive', 'restore', 'delete']),
   text: z.string().trim().max(1500).optional(),
-}).refine(data => data.action !== 'edit' || data.text !== undefined, 'Add a caption.');
+  sport: z.string().trim().min(1).max(50).optional(),
+  category: z.enum(postCategories).optional(),
+  region: z.string().trim().max(80).optional(),
+  /** New order of the post's existing photos, as indices into the stored list; omitted indices are removed. */
+  photoOrder: z.array(z.number().int().min(0).max(19)).max(20).optional(),
+}).refine(data => data.action !== 'edit' || data.text !== undefined, 'Add a caption.')
+  .refine(data => !data.photoOrder || new Set(data.photoOrder).size === data.photoOrder.length, 'Each photo can appear once.');
+/** Applies a validated photo order to stored paths; returns null when an index is out of range. */
+export function reorderPhotos(paths: string[], order: number[]) { return order.every(i => i < paths.length) ? order.map(i => paths[i] as string) : null; }
 export const albumChangeSchema = z.object({
   profileKey: profileKeySchema, sourceKey: z.string().min(1).max(500),
   path: z.string().max(500).default(''), caption: z.string().trim().max(200, 'Keep captions under 200 characters.').optional(), hidden: z.boolean(),
