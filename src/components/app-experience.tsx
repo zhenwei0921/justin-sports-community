@@ -1,0 +1,132 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
+import { useQuery } from '@tanstack/react-query';
+import { useServerFn } from '@tanstack/react-start';
+import { CalendarPlus, Home, ImagePlus, Mail, Map, Monitor, PackagePlus, Plus, UserRound, Users } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { CommunityComposer } from '@/components/community-composer';
+import { HostEvent } from '@/components/host-event';
+import { CreateClub } from '@/components/create-club';
+import { AddProduct } from '@/components/add-product';
+import { useAccount } from '@/components/account-provider';
+import { useLang } from '@/lib/i18n';
+import { useArenaEvents } from '@/lib/phase-two';
+import { inboxUnreadCount } from '@/lib/inbox.functions';
+import type { AppCreateAction } from '@/lib/app-navigation';
+import { shouldOpenCommunity } from '@/lib/app-navigation';
+import { members } from '@/lib/members';
+
+type AppExperienceValue = { appMode: boolean; mobileApp: boolean; toggleAppMode: () => void };
+const AppExperienceContext = createContext<AppExperienceValue | null>(null);
+
+export function useAppExperience() {
+  const value = useContext(AppExperienceContext);
+  if (!value) throw new Error('App experience provider is missing.');
+  return value;
+}
+
+export function AppExperienceProvider({ children }: { children: ReactNode }) {
+  const navigate = useNavigate();
+  const pathname = useRouterState({ select: state => state.location.pathname });
+  const [mobileApp, setMobileApp] = useState(false);
+  const [desktopApp, setDesktopApp] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [splash, setSplash] = useState(true);
+  const appMode = mobileApp || desktopApp;
+
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 700px)');
+    const update = () => setMobileApp(query.matches || window.matchMedia('(display-mode: standalone)').matches);
+    update();
+    setDesktopApp(localStorage.getItem('justin-app-mode') === 'on');
+    setReady(true);
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+
+  useEffect(() => {
+    if (ready && shouldOpenCommunity(pathname, appMode)) void navigate({ to: '/community', replace: true });
+  }, [appMode, navigate, pathname, ready]);
+
+  useEffect(() => {
+    if (!ready) return;
+    if (!appMode) { setSplash(false); return; }
+    setSplash(true);
+  }, [appMode, ready]);
+
+  function toggleAppMode() {
+    const next = !desktopApp;
+    setDesktopApp(next);
+    localStorage.setItem('justin-app-mode', next ? 'on' : 'off');
+  }
+
+  return <AppExperienceContext.Provider value={{ appMode, mobileApp, toggleAppMode }}>
+    <div className={`app-shell${appMode ? ' is-app-mode' : ''}`}>
+      {children}
+      <CreateActionHub />
+      <AppBottomNav />
+      {appMode && !mobileApp && <Button variant="outline" className="app-exit" onClick={toggleAppMode}><Monitor />Back to website</Button>}
+      {splash && <div className={`app-splash${!ready ? ' is-boot' : ''}`} role="status" aria-label="JustIn Sports is loading" onAnimationEnd={event => { if (event.animationName === 'app-splash-exit') setSplash(false); }}><img src="/splash-screen.jpg" alt="" fetchPriority="high" /></div>}
+    </div>
+  </AppExperienceContext.Provider>;
+}
+
+function CreateActionHub() {
+  const [action, setAction] = useState<AppCreateAction | 'hub' | null>(null);
+  const { requireAccount } = useAccount();
+  const { addDraft } = useArenaEvents();
+  const { lang } = useLang();
+  const zh = lang === 'zh';
+  const close = () => setAction(null);
+  useEffect(() => {
+    const open = () => setAction('hub');
+    window.addEventListener('justin-open-create', open);
+    return () => window.removeEventListener('justin-open-create', open);
+  }, []);
+  const choose = (next: AppCreateAction) => { if (!requireAccount()) { close(); return; } setAction(next); };
+  const actions = [
+    { id: 'post' as const, label: zh ? '发布动态' : 'Create post', detail: zh ? '照片、视频与音乐' : 'Photos, video and music', Icon: ImagePlus },
+    { id: 'event' as const, label: zh ? '主办活动' : 'Host an event', detail: zh ? '聚会、活动或赛事' : 'A session, activity or tournament', Icon: CalendarPlus },
+    { id: 'club' as const, label: zh ? '创建社团' : 'Create a club', detail: zh ? '建立你的运动社群' : 'Start your sports community', Icon: Users },
+    { id: 'product' as const, label: zh ? '上架商品' : 'List a product', detail: zh ? '分享到商城与个人主页' : 'Add it to the Store and your profile', Icon: PackagePlus },
+  ];
+  return <>
+    <Dialog open={action === 'hub'} onOpenChange={open => { if (!open) close(); }}>
+      <DialogContent className="create-hub-sheet" aria-describedby="create-hub-description">
+        <DialogTitle>{zh ? '此刻，想分享什么？' : 'What will you create?'}</DialogTitle>
+        <DialogDescription id="create-hub-description">{zh ? '一个入口，连接你的整个运动生活。' : 'One place for your whole sports life.'}</DialogDescription>
+        <div className="create-hub-grid">{actions.map(({ id, label, detail, Icon }) => <button type="button" key={id} onClick={() => choose(id)}><span className="create-hub-icon"><Icon /></span><span><strong>{label}</strong><small>{detail}</small></span></button>)}</div>
+      </DialogContent>
+    </Dialog>
+    {action === 'post' && <CommunityComposer open onOpenChange={open => { if (!open) close(); }} hideTrigger />}
+    {action === 'event' && <HostEvent open onOpenChange={open => { if (!open) close(); }} hideTrigger onSave={addDraft} />}
+    {action === 'club' && <CreateClub open onOpenChange={open => { if (!open) close(); }} hideTrigger />}
+    {action === 'product' && <AddProduct open onOpenChange={open => { if (!open) close(); }} hideTrigger />}
+  </>;
+}
+
+function AppBottomNav() {
+  const pathname = useRouterState({ select: state => state.location.pathname });
+  const { user, actor, account } = useAccount();
+  const { lang } = useLang();
+  const zh = lang === 'zh';
+  const unread = useServerFn(inboxUnreadCount);
+  const unreadQuery = useQuery({ queryKey: ['inbox-unread', user?.id, actor], queryFn: () => unread({ data: { identity: actor } }), enabled: !!user && !!actor, refetchInterval: 20000 });
+  const profileActive = pathname === '/my-profile' || (!!actor && pathname === `/members/${actor}`);
+  const profileAvatar = members.find(member => member.id === actor)?.avatar || account?.avatar;
+  return <nav className="app-bottom-nav" aria-label={zh ? 'App 主导航' : 'App navigation'}>
+    <Link to="/community" className={pathname.startsWith('/community') ? 'is-active' : ''} aria-current={pathname.startsWith('/community') ? 'page' : undefined}><Home /><span>{zh ? '首页' : 'Home'}</span></Link>
+    <Link to="/arena" search={{ tab: 'activity' }} className={pathname === '/arena' ? 'is-active' : ''} aria-current={pathname === '/arena' ? 'page' : undefined}><Map /><span>Arena</span></Link>
+    <CreateButton />
+    {user ? <Link to="/inbox" search={{ tab: 'messages', thread: undefined }} className={pathname === '/inbox' ? 'is-active' : ''} aria-current={pathname === '/inbox' ? 'page' : undefined}><span className="app-inbox-icon"><Mail />{!!unreadQuery.data && <b>{unreadQuery.data > 99 ? '99+' : unreadQuery.data}</b>}</span><span>{zh ? '消息' : 'Inbox'}</span></Link>
+      : <Link to="/auth" search={{ mode: 'signin', redirect: '/inbox' }}><Mail /><span>{zh ? '消息' : 'Inbox'}</span></Link>}
+    {user && actor ? <Link to="/members/$id" params={{ id: actor }} className={profileActive ? 'is-active' : ''} aria-current={profileActive ? 'page' : undefined}>{profileAvatar ? <img className="app-profile-avatar" src={profileAvatar} alt="" /> : <UserRound />}<span>{zh ? '我的' : 'Me'}</span></Link>
+      : <Link to="/auth" search={{ mode: 'signin', redirect: '/my-profile' }}><UserRound /><span>{zh ? '我的' : 'Me'}</span></Link>}
+  </nav>;
+}
+
+function CreateButton() {
+  const { lang } = useLang();
+  return <button type="button" className="app-create-button" aria-label={lang === 'zh' ? '打开发布中心' : 'Open create actions'} onClick={() => window.dispatchEvent(new Event('justin-open-create'))}><span><Plus /></span><small>{lang === 'zh' ? '发布' : 'Create'}</small></button>;
+}

@@ -34,13 +34,15 @@ export function ProductPhotos({ product }: { product: ShopProduct }) {
   return <div className="flex gap-1 mt-2 overflow-x-auto">{product.photos.map(p => <img key={p.path} src={p.url} alt={product.title} loading="lazy" className="w-14 h-14 rounded object-cover shrink-0" />)}</div>;
 }
 
-export function AddProduct() {
+export function AddProduct({ open: controlledOpen, onOpenChange, hideTrigger = false }: { open?: boolean; onOpenChange?: (open: boolean) => void; hideTrigger?: boolean } = {}) {
   const t = useCommunityText();
   const { user, actor, requireAccount } = useAccount();
   const author = usePublishAuthor();
   const cache = useQueryClient();
   const save = useServerFn(createShopProduct);
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = (next: boolean) => { if (controlledOpen === undefined) setInternalOpen(next); onOpenChange?.(next); };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [files, setFiles] = useState<File[]>([]);
@@ -63,7 +65,7 @@ export function AddProduct() {
     } finally { setBusy(false); }
   }
   return <>
-    <Button variant="sport" onClick={() => { if (requireAccount()) setOpen(true); }}><PackagePlus />{t('List a product')}</Button>
+    {!hideTrigger && <Button variant="sport" onClick={() => { if (requireAccount()) setOpen(true); }}><PackagePlus />{t('List a product')}</Button>}
     <Dialog open={open} onOpenChange={setOpen}><DialogContent className="phase-dialog">
       <DialogTitle>{t('List a product')}</DialogTitle>
       <DialogDescription>{t('Your product appears in the Store and on your profile Products tab.')}</DialogDescription>

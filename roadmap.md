@@ -1,4 +1,13 @@
 # Website roadmap
+
+## Day 8 (App foundation & installable home-screen experience)
+- [x] Mobile/standalone mode opens Community, with the supplied JustIn splash fading into the app; desktop header Smartphone control opens a phone-width App view and Back to website restores the site.
+- [x] Installable manifest, existing app icons, multi-size iOS startup images, standalone display, safe-area spacing; no offline service worker added.
+- [x] Persistent Home / Arena / Create / Inbox / Me bottom navigation, live profile avatar and identity-scoped unread badge; Lin Yu chat control sits above the bar.
+- [x] Central Create sheet reuses the real Create Post / Host Event / Create Club / List Product forms; all four verified signed-in without submitting new content.
+- [x] Community adds Store and compact mobile filters; Arena defaults to Activity, exposes Sport / Club / Academy / Activity / Tournament / Class / Programme / Venue, and provides Map / AI pick / Filter controls with the map hidden initially in App mode.
+- [x] Mobile and desktop browser checks, four signed-in creation dialogs, typecheck and 21 relevant tests passed; no runtime page errors observed.
+- [ ] Web-only sport wordmark replacement remains the conditional bonus deferred to Day 14 to respect the 4-credit cap.
 - [x] Day 6 — discovery & global locations
   - [x] Worldwide location library (area → country → city, EN/中文, aliases, legacy Malaysian regions) and searchable picker in Arena filter. Verified on mobile: "PJ" → Selangor filters cards; 6 tests passed.
   - [x] Arena map view (show/hide) with pins and fly-to on location change; verified 10 pins on mobile.

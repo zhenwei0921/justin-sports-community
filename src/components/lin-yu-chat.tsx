@@ -69,7 +69,7 @@ function FloatingChat() {
   const [open, setOpen] = useState(false); const { lang } = useLang();
   const pathname = useRouterState({ select: s => s.location.pathname });
   if (pathname === '/inbox' || pathname === '/lin-yu-chat') return null;
-  return <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
+  return <div className="linyu-floating-chat fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
     {open && <div className="flex h-[min(650px,calc(100dvh-120px))] w-[min(400px,calc(100vw-40px))] flex-col rounded-md border border-border bg-background shadow-lg"><div className="flex justify-end gap-1 border-b border-border p-2"><Button variant="ghost" size="icon" asChild><Link to="/lin-yu-chat" aria-label="Open Lin Yu chat"><Maximize2 size={18}/></Link></Button><Button variant="ghost" size="icon" aria-label="Close Lin Yu chat" onClick={() => setOpen(false)}><X size={18}/></Button></div><LinYuChatPanel /></div>}
     <Button variant="outline" className="h-14 gap-3 rounded-full pl-1 pr-5" onClick={() => setOpen(v => !v)} aria-label="Chat with Lin Yu"><img src={avatar} alt="" className="h-11 w-11 rounded-full object-cover"/>{lang === 'zh' ? '聊聊 · 林雨' : 'Chat · Lin Yu'}</Button>
   </div>;

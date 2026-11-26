@@ -4,7 +4,7 @@ import { useSocial } from '@/lib/social';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { SlidersHorizontal, MapPin, Sparkles } from 'lucide-react';
+import { SlidersHorizontal, ChevronDown, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { CommunityComposer } from '@/components/community-composer';
@@ -31,6 +31,7 @@ export function CommunityFeed({ selectedPost }: { selectedPost?: string }) {
   const [category, setCategory] = useState('All');
   const [sport, setSport] = useState('');
   const [sort, setSort] = useState<CommunityPreferences['sort']>('interests');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [edit, setEdit] = useState(false);
   const [draftInterests, setDraftInterests] = useState<string[]>([]);
   const myClubs = useServerFn(loadMyClubs);
@@ -56,9 +57,10 @@ export function CommunityFeed({ selectedPost }: { selectedPost?: string }) {
   }
   return <section id="feed" className="site-container plaza-page">
     <header className="plaza-heading"><div><p className="section-label">JustIn Sports</p><h1>{t('Community')}<span>.</span></h1></div><CommunityComposer /></header>
-    <div className="plaza-topbar"><div className="plaza-tabs" role="tablist" aria-label={t('Community')}>{(['Explore', 'Following', 'Clubs', 'Nearby'] as const).map(value => <Button key={value} variant="ghost" role="tab" aria-selected={tab === value} className={tab === value ? 'is-active' : ''} onClick={() => setTab(value)}>{t(value)}</Button>)}</div><div className="plaza-city"><LocationPicker value={city} onChange={setCity} zh={lang === 'zh'} label={t('City')} /></div></div>
+    <div className="plaza-topbar"><div className="plaza-tabs" role="tablist" aria-label={t('Community')}>{(['Explore', 'Following', 'Clubs', 'Nearby'] as const).map(value => <Button key={value} variant="ghost" role="tab" aria-selected={tab === value} className={tab === value ? 'is-active' : ''} onClick={() => setTab(value)}>{t(value)}</Button>)}<Link to="/store" className="plaza-store-tab">{t('Store')}</Link></div><div className="plaza-city"><LocationPicker value={city} onChange={setCity} zh={lang === 'zh'} label={t('City')} /></div></div>
     <div className="plaza-interest-row"><div className="plaza-categories">{communityCategories.map(c => <Button variant="ghost" key={c} aria-pressed={category === c} className={category === c ? 'is-active' : ''} onClick={() => setCategory(c)}>{t(c)}</Button>)}</div><Button variant="outline" size="icon" title={t('Edit interests')} aria-label={t('Edit interests')} onClick={() => { setDraftInterests(interests); setEdit(true); }}><SlidersHorizontal size={18} /></Button></div>
-    <div className="plaza-filter-row"><span><Sparkles size={15} />{t('Interest sorting preview · AI in Phase 4')}</span><div><select aria-label={t('Sport')} value={sport} onChange={e => setSport(e.target.value)}><option value="">{t('All sports')}</option>{clubs.map(c => <option key={c.id} value={c.id}>{t(c.name)}</option>)}</select><select aria-label={t('Sort posts')} value={sort} onChange={e => setSort(e.target.value as CommunityPreferences['sort'])}><option value="interests">{t('Interest-based')}</option><option value="popular">{t('Popular')}</option><option value="latest">{t('Latest')}</option></select></div></div>
+    <Button variant="ghost" className={`plaza-compact-filter${filtersOpen ? ' is-open' : ''}`} aria-expanded={filtersOpen} onClick={() => setFiltersOpen(value => !value)}><Sparkles size={15} /><span>{t(category)} · {sport ? t(clubs.find(club => club.id === sport)?.name ?? sport) : t('All sports')}</span><ChevronDown size={16} /></Button>
+    <div className={`plaza-filter-row${filtersOpen ? ' is-open' : ''}`}><span><Sparkles size={15} />{t('Interest sorting preview · AI in Phase 4')}</span><div><select aria-label={t('Sport')} value={sport} onChange={e => setSport(e.target.value)}><option value="">{t('All sports')}</option>{clubs.map(c => <option key={c.id} value={c.id}>{t(c.name)}</option>)}</select><select aria-label={t('Sort posts')} value={sort} onChange={e => setSort(e.target.value as CommunityPreferences['sort'])}><option value="interests">{t('Interest-based')}</option><option value="popular">{t('Popular')}</option><option value="latest">{t('Latest')}</option></select></div></div>
     {error && <p role="alert">{error}</p>}
     {tab === 'Clubs' && !user && <div className="arena-empty"><h2>{t('Sign in to see your clubs')}</h2><Button asChild variant="sportOutline"><Link to="/auth" search={{ mode: 'signin', redirect: '/community' }}>{t('Sign in')}</Link></Button></div>}
     {tab === 'Clubs' && user && announcementsQuery.isFetching && <p role="status">{t('Loading…')}</p>}

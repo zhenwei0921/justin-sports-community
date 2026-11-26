@@ -14,11 +14,13 @@ import { useCommunity } from '@/lib/members';
 
 import { useAccount } from '@/components/account-provider';
 
-export function HostEvent({ onSave }: { onSave: ReturnType<typeof useArenaEvents>['addDraft'] }) {
+export function HostEvent({ onSave, open: controlledOpen, onOpenChange, hideTrigger = false }: { onSave: ReturnType<typeof useArenaEvents>['addDraft']; open?: boolean; onOpenChange?: (open: boolean) => void; hideTrigger?: boolean }) {
   const { requireAccount } = useAccount();
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = (next: boolean) => { if (controlledOpen === undefined) setInternalOpen(next); onOpenChange?.(next); };
   const t = usePhaseTwoText();
-  return <><Button variant="sport" onClick={() => { if (requireAccount()) setOpen(true); }}><CalendarPlus />{t('Host an event')}</Button><Dialog open={open} onOpenChange={setOpen}><DialogContent className="phase-dialog"><DialogTitle>{t('Host an event')}</DialogTitle><DialogDescription>{t('Your event is published to the Arena and appears on your profile.')}</DialogDescription>{open && <HostForm onSave={onSave} onClose={() => setOpen(false)} />}</DialogContent></Dialog></>;
+  return <>{!hideTrigger && <Button variant="sport" onClick={() => { if (requireAccount()) setOpen(true); }}><CalendarPlus />{t('Host an event')}</Button>}<Dialog open={open} onOpenChange={setOpen}><DialogContent className="phase-dialog"><DialogTitle>{t('Host an event')}</DialogTitle><DialogDescription>{t('Your event is published to the Arena and appears on your profile.')}</DialogDescription>{open && <HostForm onSave={onSave} onClose={() => setOpen(false)} />}</DialogContent></Dialog></>;
 }
 function HostForm({ onSave, onClose }: { onSave: ReturnType<typeof useArenaEvents>['addDraft']; onClose: () => void }) {
   const t = usePhaseTwoText();

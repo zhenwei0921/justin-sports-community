@@ -15,11 +15,13 @@ import { LocationPicker } from '@/components/location-picker';
 import { createClubSchema } from '@/lib/member-clubs';
 import { createMemberClub } from '@/lib/member-clubs.functions';
 
-export function CreateClub() {
+export function CreateClub({ open: controlledOpen, onOpenChange, hideTrigger = false }: { open?: boolean; onOpenChange?: (open: boolean) => void; hideTrigger?: boolean } = {}) {
   const { requireAccount, actor } = useAccount();
   const { lang } = useLang();
   const t = (en: string, zh: string) => lang === 'zh' ? zh : en;
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = (next: boolean) => { if (controlledOpen === undefined) setInternalOpen(next); onOpenChange?.(next); };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [region, setRegion] = useState('my-kl');
@@ -40,7 +42,7 @@ export function CreateClub() {
     } catch (e) { setError(e instanceof Error ? e.message : t('Please try again.', '请重试。')); }
     finally { setBusy(false); }
   }
-  return <><Button variant="sportOutline" onClick={() => { if (requireAccount()) { setError(''); setOpen(true); } }}><Users />{t('Create a club', '创建社团')}</Button>
+  return <>{!hideTrigger && <Button variant="sportOutline" onClick={() => { if (requireAccount()) { setError(''); setOpen(true); } }}><Users />{t('Create a club', '创建社团')}</Button>}
     <Dialog open={open} onOpenChange={v => { if (!busy) setOpen(v); }}><DialogContent className="phase-dialog"><DialogTitle>{t('Create a club', '创建社团')}</DialogTitle><DialogDescription>{t('Your club or academy', '你的社团或学院')}</DialogDescription>
       <form className="phase-form" onSubmit={submit}>
         <label>{t('Name', '名称')}<Input name="name" required minLength={2} maxLength={80} /></label>

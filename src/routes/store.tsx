@@ -29,7 +29,7 @@ function StorePage() {
   const loadProducts = useServerFn(listShopProducts);
   const listed = useQuery({ queryKey: ['shop-products'], queryFn: () => loadProducts() });
   const products = merchantOffers.filter(o => o.kind === 'product' || o.kind === 'membership');
-  return <section className="section site-container">
+  return <section className="section site-container store-page">
     <div className="section-head">
       <div><p className="section-label mb-4">{t('JustIn Store')}</p><h1 className="section-heading">{t('GEAR UP.')} <em>{t('JOIN IN.')}</em></h1></div>
       <AddProduct />

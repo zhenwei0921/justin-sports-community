@@ -14,8 +14,9 @@ import { AmbassadorSport } from '@/components/ambassador';
 import { EnlargablePhoto } from '@/components/photo-viewer';
 import { useLang, LangToggle } from '@/lib/i18n';
 import { useAccount } from '@/components/account-provider';
-import { LogOut, UserRound } from 'lucide-react';
+import { LogOut, Smartphone, UserRound } from 'lucide-react';
 import { InboxLink } from '@/components/inbox-link';
+import { useAppExperience } from '@/components/app-experience';
 
 export function Brand() {
   const path = useRouterState({ select: s => s.location.pathname });
@@ -29,6 +30,7 @@ export function Header() {
   const [sportsOpen, setSportsOpen] = useState(false);
   const { t, lang } = useLang();
   const { user, account, identity, switchIdentity, signOut } = useAccount();
+  const { appMode, toggleAppMode } = useAppExperience();
   return <header className="site-header">
     <div className="site-container header-inner">
       <Brand />
@@ -47,6 +49,7 @@ export function Header() {
       </nav>
       <LangToggle />
       {user && <InboxLink />}
+      <Button variant="ghost" size="icon" className="app-mode-toggle" aria-label={appMode ? 'Back to website' : 'Open App mode'} aria-pressed={appMode} title={appMode ? 'Back to website' : 'Open App mode'} onClick={toggleAppMode}><Smartphone /></Button>
       {user ? <div className="header-join flex items-center gap-2"><Button variant="sportOutline" asChild><Link to="/members/$id" params={{ id: identity || user.id }}><UserRound />{lang === 'zh' ? '我的主页' : 'My Profile'}</Link></Button><Button variant="ghost" size="icon" aria-label={lang === 'zh' ? '登出' : 'Sign Out'} onClick={() => void signOut()}><LogOut /></Button></div> : <><Button variant="ghost" asChild className="header-join"><Link to="/auth" search={{mode:'signin',redirect:'/my-profile'}}>{lang === 'zh' ? '登录' : 'Sign In'}</Link></Button><Button variant="sport" asChild className="header-join"><Link to="/auth" search={{mode:'signup',redirect:'/my-profile'}}>{t('Find your community')} <ArrowUpRight /></Link></Button></>}
       <Button variant="ghost" size="icon" className="menu-toggle" aria-label={open ? t('Close menu') : t('Open menu')} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</Button>
     </div>

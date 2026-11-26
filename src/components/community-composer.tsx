@@ -16,12 +16,14 @@ import { MAX_POST_PHOTOS, useCommunity } from '@/lib/members';
 import { useAccount } from '@/components/account-provider';
 import { useLang } from '@/lib/i18n';
 
-export function CommunityComposer() {
+export function CommunityComposer({ open: controlledOpen, onOpenChange, hideTrigger = false }: { open?: boolean; onOpenChange?: (open: boolean) => void; hideTrigger?: boolean } = {}) {
   const t = useCommunityText();
   const zh = useLang().lang === 'zh';
   const { requireAccount, account, identity } = useAccount();
   const { addPost } = useCommunity();
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = (next: boolean) => { if (controlledOpen === undefined) setInternalOpen(next); onOpenChange?.(next); };
   const [text, setText] = useState('');
   const [sport, setSport] = useState<ClubId>('running');
   const [category, setCategory] = useState<CommunityCategory>('Lifestyle');
@@ -78,7 +80,7 @@ export function CommunityComposer() {
     finally { setBusy(false); }
   }
   return <>
-    <Button variant="sport" onClick={() => { if (requireAccount()) { setOpen(true); setError(''); } }}><Plus size={18} />{t('Create post')}</Button>
+    {!hideTrigger && <Button variant="sport" onClick={() => { if (requireAccount()) { setOpen(true); setError(''); } }}><Plus size={18} />{t('Create post')}</Button>}
     <Dialog open={open} onOpenChange={setOpen}><DialogContent className="phase-dialog community-composer">
       <DialogTitle>{t('Create post')}</DialogTitle>
       <DialogDescription>{identity === 'lin-yu' || identity === 'justin-sports' ? account?.identities.find(i => i.id === identity)?.name : account?.profile.name}</DialogDescription>

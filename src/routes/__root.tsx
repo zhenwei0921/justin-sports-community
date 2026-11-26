@@ -16,6 +16,7 @@ import { Header, Footer } from '@/components/sports-site';
 import { LangProvider } from '@/lib/i18n';
 import { AccountProvider } from '@/components/account-provider';
 import { LinYuChatProvider } from '@/components/lin-yu-chat';
+import { AppExperienceProvider } from '@/components/app-experience';
 
 function NotFoundComponent() {
   return (
@@ -81,7 +82,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { name: "theme-color", content: "#151615" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
+      { name: "apple-mobile-web-app-title", content: "JustIn Sports" },
       { title: "JustIn Sports" },
       { name: "description", content: "Five sports. One community. JustIn Sports." },
       { property: "og:title", content: "JustIn Sports" },
@@ -96,6 +101,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { rel: "icon", href: "/favicon.png?v=justin-20261125", type: "image/png", sizes: "64x64" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png?v=justin-20261125", sizes: "180x180" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
+      { rel: "preload", href: "/splash-screen.jpg", as: "image" },
+      { rel: "apple-touch-startup-image", href: "/splash-750x1334.jpg", media: "(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2)" },
+      { rel: "apple-touch-startup-image", href: "/splash-828x1792.jpg", media: "(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2)" },
+      { rel: "apple-touch-startup-image", href: "/splash-1170x2532.jpg", media: "(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)" },
+      { rel: "apple-touch-startup-image", href: "/splash-1179x2556.jpg", media: "(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3)" },
+      { rel: "apple-touch-startup-image", href: "/splash-1290x2796.jpg", media: "(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;1,600;1,700&family=DM+Sans:wght@400;500;600;700&display=swap" },
     ],
   }),
@@ -126,11 +138,13 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <LangProvider>
         <AccountProvider>
+        <AppExperienceProvider>
         <LinYuChatProvider>
         <Header />
         <main><Outlet /></main>
         <Footer />
         </LinYuChatProvider>
+        </AppExperienceProvider>
         </AccountProvider>
       </LangProvider>
     </QueryClientProvider>
