@@ -142,3 +142,4 @@
 - [x] Club/academy posts on Community, post pages, saved and Manage now use the page's uploaded logo (seeded posts included).
 - [x] Day 4 (privacy): Sessions filter (All/Host/Activity/Class/Tournament); per-list privacy (Everyone/Followers only/Only me) for Followers/Following/Sessions/Clubs enforced by the database; club "Open community" switch lets signed-in non-members read the forum and member list (chat stays members-only). Verified owner setting + visitor lock in preview; open-club guest view not yet clicked through.
 - [x] Day 5: Lin Yu AI enquiries notify both the JustIn Sports Inbox and the owner's personal notifications; join requests reach the owner and all club admins, applicants get approved/declined notices; announcements notify members and open the exact topic in the forum. Backend triggers verified in rolled-back SQL; notification-link tests pass. Browser click-through not run.
+- [x] 手机 App 长按 Me 切换身份（网页版不变）

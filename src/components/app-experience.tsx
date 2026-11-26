@@ -1,8 +1,8 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { CalendarPlus, Home, ImagePlus, Mail, Map, Monitor, PackagePlus, Plus, UserRound, Users } from 'lucide-react';
+import { CalendarPlus, Home, ImagePlus, Mail, Map, Monitor, PackagePlus, Plus, UserRound, Users, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { CommunityComposer } from '@/components/community-composer';
@@ -121,7 +121,7 @@ function AppBottomNav() {
     <CreateButton />
     {user ? <Link to="/inbox" search={{ tab: 'messages', thread: undefined }} className={pathname === '/inbox' ? 'is-active' : ''} aria-current={pathname === '/inbox' ? 'page' : undefined}><span className="app-inbox-icon"><Mail />{!!unreadQuery.data && <b>{unreadQuery.data > 99 ? '99+' : unreadQuery.data}</b>}</span><span>{zh ? '消息' : 'Inbox'}</span></Link>
       : <Link to="/auth" search={{ mode: 'signin', redirect: '/inbox' }}><Mail /><span>{zh ? '消息' : 'Inbox'}</span></Link>}
-    {user && actor ? <Link to="/members/$id" params={{ id: actor }} className={profileActive ? 'is-active' : ''} aria-current={profileActive ? 'page' : undefined}>{profileAvatar ? <img className="app-profile-avatar" src={profileAvatar} alt="" /> : <UserRound />}<span>{zh ? '我的' : 'Me'}</span></Link>
+    {user && actor ? <MeTab actor={actor} active={profileActive} avatar={profileAvatar} zh={zh} />
       : <Link to="/auth" search={{ mode: 'signin', redirect: '/my-profile' }}><UserRound /><span>{zh ? '我的' : 'Me'}</span></Link>}
   </nav>;
 }
@@ -129,4 +129,35 @@ function AppBottomNav() {
 function CreateButton() {
   const { lang } = useLang();
   return <button type="button" className="app-create-button" aria-label={lang === 'zh' ? '打开发布中心' : 'Open create actions'} onClick={() => window.dispatchEvent(new Event('justin-open-create'))}><span><Plus /></span><small>{lang === 'zh' ? '发布' : 'Create'}</small></button>;
+}
+
+function MeTab({ actor, active, avatar, zh }: { actor: string; active: boolean; avatar?: string | undefined; zh: boolean }) {
+  const { user, account, switchIdentity } = useAccount();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressed = useRef(false);
+  const start = () => { longPressed.current = false; timer.current = setTimeout(() => { longPressed.current = true; navigator.vibrate?.(15); setOpen(true); }, 500); };
+  const cancel = () => { if (timer.current) clearTimeout(timer.current); timer.current = null; };
+  const options = user && account ? [{ id: user.id, name: account.profile.name, avatar: account.avatar, role: zh ? '个人账户' : 'Personal' }, ...account.identities.map(i => ({ id: i.id, name: i.name, avatar: members.find(m => m.id === i.id)?.avatar, role: zh ? '管理身份' : 'Managed' }))] : [];
+  const pick = async (id: string) => { setOpen(false); if (id !== actor) await switchIdentity(id); void navigate({ to: '/members/$id', params: { id } }); };
+  return <>
+    <Link to="/members/$id" params={{ id: actor }} className={active ? 'is-active' : ''} aria-current={active ? 'page' : undefined} aria-label={zh ? '我的（长按切换身份）' : 'Me (long-press to switch identity)'}
+      onPointerDown={start} onPointerUp={cancel} onPointerLeave={cancel} onPointerCancel={cancel} onContextMenu={e => e.preventDefault()}
+      onClick={e => { if (longPressed.current) { e.preventDefault(); longPressed.current = false; } }}
+      style={{ WebkitTouchCallout: 'none', userSelect: 'none' }}>
+      {avatar ? <img className="app-profile-avatar" src={avatar} alt="" draggable={false} /> : <UserRound />}<span>{zh ? '我的' : 'Me'}</span>
+    </Link>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent className="create-hub-sheet">
+        <DialogTitle>{zh ? '切换身份' : 'Switch identity'}</DialogTitle>
+        <DialogDescription>{zh ? '发帖、消息和主页将跟随所选身份。' : 'Posts, messages and profile follow the selected identity.'}</DialogDescription>
+        <div className="grid gap-2">{options.map(o => <button type="button" key={o.id} onClick={() => void pick(o.id)} className="flex items-center gap-3 rounded-lg border border-border p-3 text-left">
+          {o.avatar ? <img src={o.avatar} alt="" className="h-10 w-10 rounded-full object-cover" /> : <UserRound className="h-10 w-10" />}
+          <span className="flex-1"><strong className="block">{o.name}</strong><small className="text-muted-foreground">{o.role}</small></span>
+          {o.id === actor && <Check className="text-primary" />}
+        </button>)}</div>
+      </DialogContent>
+    </Dialog>
+  </>;
 }
