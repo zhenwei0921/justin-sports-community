@@ -23,8 +23,9 @@ const allSections = [...new Set([...personSections, ...venueSections])] as [Deta
 export const profileDetailsSchema = z.object({
   sports: list(z.string().trim().min(1).max(40), 12),
   level: z.enum(skillLevels).default(''),
+  skills: z.record(z.enum(['beginner', 'intermediate', 'advanced', 'professional'])).default({}),
   venues: list(z.string().trim().min(1).max(80), 8),
-  availability: line(160),
+  availability: line(500),
   visible: list(z.enum(allSections), allSections.length),
   story: line(4000),
   experience: list(z.object({ title: line(80), org: line(80), years: line(30) }), 12),
@@ -51,13 +52,13 @@ export function normalizeDetails(raw: unknown, kind: DetailKind): ProfileDetails
   const parsed = profileDetailsSchema.safeParse(raw ?? {});
   if (!parsed.success) return emptyDetails(kind);
   const allowed = sectionsFor(kind);
-  return { ...parsed.data, visible: parsed.data.visible.filter(s => allowed.includes(s)) };
+  return { ...parsed.data, skills: Object.fromEntries(parsed.data.sports.map(s => [s, parsed.data.skills[s] || parsed.data.level || 'beginner'])), level: '', visible: parsed.data.visible.filter(s => allowed.includes(s)) };
 }
 /** Remove blank rows before saving so empty template lines never show publicly. */
 export function cleanDetails(details: ProfileDetails, kind: DetailKind): ProfileDetails {
   const filled = <T extends Record<string, string>>(rows: T[]) => rows.filter(r => Object.values(r).some(v => v.trim()));
   const next = profileDetailsSchema.parse({
-    ...details,
+    ...details, level: '', skills: Object.fromEntries(details.sports.map(s => [s, details.skills[s] || details.level || 'beginner'])),
     experience: filled(details.experience), achievements: filled(details.achievements), hours: filled(details.hours),
     schedule: filled(details.schedule), prices: filled(details.prices), coaches: filled(details.coaches), players: filled(details.players),
     sports: details.sports.filter(Boolean), venues: details.venues.filter(Boolean), gear: details.gear.filter(Boolean), facilities: details.facilities.filter(Boolean),

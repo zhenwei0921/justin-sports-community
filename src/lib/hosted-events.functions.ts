@@ -3,6 +3,9 @@ import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { hostedEventSchema } from '@/lib/phase-two';
+import { resolvePeople } from '@/lib/identity-display';
+import { isMemberClubId } from '@/lib/member-clubs';
+import { findMerchant } from '@/lib/catalog';
 import type { ArenaEvent } from '@/lib/catalog';
 
 export type HostedEvent = ArenaEvent & { hostKey: string };
@@ -23,18 +26,24 @@ function publicClient() {
 
 /** Cloud-published Arena events; invalid stored rows are skipped rather than shown. */
 export const listHostedEvents = createServerFn({ method: 'GET' }).handler(async (): Promise<HostedEvent[]> => {
-  const r = await publicClient().from('hosted_events').select('id,host_key,details').eq('published', true).order('created_at', { ascending: false }).limit(200);
+  const client = publicClient();
+  const r = await client.from('hosted_events').select('id,host_key,details').eq('published', true).order('created_at', { ascending: false }).limit(200);
   if (r.error) throw new Error('Events could not be loaded.');
+  const people = await resolvePeople(client, (r.data ?? []).map(r => r.host_key));
   return (r.data ?? []).flatMap(row => {
     const v = hostedEventSchema.safeParse(row.details);
-    return v.success ? [{ ...v.data, id: `hosted-${row.id}`, hostKey: row.host_key }] : [];
+    return v.success ? [{ ...v.data, id: `hosted-${row.id}`, hostKey: row.host_key, host: people.get(row.host_key)?.name || v.data.host, hostAvatar: people.get(row.host_key)?.avatar || '', ...((isMemberClubId(row.host_key) || findMerchant(row.host_key)) ? { merchantId: row.host_key } : {}) }] : [];
   });
 });
 
 export const publishHostedEvent = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => z.object({ identity: z.string().trim().min(1).max(100), event: z.unknown() }).transform(v => ({ identity: v.identity, event: hostedEventSchema.parse(v.event) })).parse(i))
   .handler(async ({ data, context }) => {
-    const r = await context.supabase.from('hosted_events').insert({ owner_id: context.userId, host_key: data.identity, details: data.event }).select('id').single();
+    const allowed = await context.supabase.rpc('can_use_chat_identity', { identity_key: data.identity });
+    if (allowed.error || !allowed.data) throw new Error('You cannot host as this identity.');
+    const people = await resolvePeople(context.supabase, [data.identity]);
+    const event = { ...data.event, host: people.get(data.identity)?.name || data.event.host };
+    const r = await context.supabase.from('hosted_events').insert({ owner_id: context.userId, host_key: data.identity, details: event }).select('id').single();
     if (r.error) throw new Error('Your event could not be published. Please try again.');
     return { id: `hosted-${r.data.id}` };
   });

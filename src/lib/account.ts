@@ -21,7 +21,7 @@ export const profileSchema = z.object({
   avatar_path: z.string().max(500),
   sports: z.array(z.string().max(50)).max(30),
   content_interests: z.array(z.string().max(50)).max(20),
-  skills: z.record(z.enum(['beginner', 'intermediate', 'advanced'])),
+  skills: z.record(z.enum(['beginner', 'intermediate', 'advanced', 'professional'])),
   availability: z.string().trim().max(500),
 });
 export function validateAvatar(file: Pick<File, 'type' | 'size'>) {

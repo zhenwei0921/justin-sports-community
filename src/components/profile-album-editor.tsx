@@ -14,14 +14,14 @@ import { compressCommunityPhoto } from '@/lib/community-media';
 import { supabase } from '@/integrations/supabase/client';
 import type { Member, Post } from '@/lib/members';
 
-export function ProfileAlbumEditor({ member, posts }: { member: Member; posts: Post[] }) {
+export function ProfileAlbumEditor({ member, posts, editable, independent = false }: { member: Member; posts: Post[]; editable?: boolean; independent?: boolean }) {
   const { user, account } = useAccount(); const client = useQueryClient();
-  const own = !!user && (member.id === user.id || !!account?.identities.some(i => i.id === member.id));
+  const own = editable ?? (!!user && (member.id === user.id || !!account?.identities.some(i => i.id === member.id)));
   const load = useServerFn(loadProfileAlbum); const change = useServerFn(changeProfileAlbum);
   const query = useQuery({ queryKey: ['profile-album', member.id], queryFn: () => load({ data: { profileKey: member.id } }) });
   const [edit, setEdit] = useState(false); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   const [open, setOpen] = useState<number | null>(null); const [captioning, setCaptioning] = useState<{ sourceKey: string; src: string } | null>(null); const [caption, setCaption] = useState(''); const input = useRef<HTMLInputElement>(null);
-  const originals = Array.from(new Map(memberGroups(member, posts).flatMap(g => g.slides).map(s => [albumSourceKey(s.src), { ...s, sourceKey: albumSourceKey(s.src) }])).values());
+  const originals = Array.from(new Map(memberGroups(member, independent ? [] : posts).flatMap(g => g.slides).map(s => [albumSourceKey(s.src), { ...s, sourceKey: albumSourceKey(s.src) }])).values());
   const photos = applyAlbumChanges([...originals, ...(query.data ?? []).filter(s => s.src).map(s => ({ src: s.src, caption: s.caption, sourceKey: s.source_key }))], query.data ?? []);
   async function remove(sourceKey: string) {
     setBusy(true); setError(''); try { await change({ data: { profileKey: member.id, sourceKey, hidden: true } }); await client.invalidateQueries({ queryKey: ['profile-album', member.id] }); }

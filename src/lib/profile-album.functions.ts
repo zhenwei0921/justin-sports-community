@@ -20,13 +20,8 @@ export const loadProfileAlbum = createServerFn({ method: 'GET' }).inputValidator
 });
 
 export const changeProfileAlbum = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => albumChangeSchema.parse(i)).handler(async ({ data, context }) => {
-  if (data.profileKey !== context.userId) {
-    const [role, identity] = await Promise.all([
-      context.supabase.rpc('has_role', { _user_id: context.userId, _role: 'admin' }),
-      context.supabase.from('managed_identities').select('id').eq('id', data.profileKey).eq('owner_id', context.userId).maybeSingle(),
-    ]);
-    if (role.error || !role.data || identity.error || !identity.data) throw new Error('You cannot edit this album.');
-  }
+  const allowed = await context.supabase.rpc('can_use_chat_identity', { identity_key: data.profileKey });
+  if (allowed.error || !allowed.data) throw new Error('You cannot edit this album.');
   if (data.path) {
     if (!validAlbumPath(data.path, context.userId) || data.sourceKey !== data.path) throw new Error('Invalid album photo.');
     const file = await context.supabase.storage.from('member-media').createSignedUrl(data.path, 60);

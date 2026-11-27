@@ -23,13 +23,8 @@ export const managePost = createServerFn({ method: 'POST' }).middleware([require
   const cloud = seed ? null : await context.supabase.from('posts').select('id,author_id,author_key,photos,video_path').eq('id', data.postId).eq('author_id', context.userId).maybeSingle();
   if (!seed && (!cloud?.data || cloud.error)) throw new Error('You cannot change this post.');
   const authorKey = seed ? (seed.memberId === 'lin-yu' ? 'lin-yu' : 'justin-sports') : cloud?.data?.author_key || context.userId;
-  if (authorKey !== context.userId) {
-    const [role, identity] = await Promise.all([
-      context.supabase.rpc('has_role', { _user_id: context.userId, _role: 'admin' }),
-      context.supabase.from('managed_identities').select('id').eq('id', isManagedPage(authorKey) ? 'justin-sports' : authorKey).eq('owner_id', context.userId).maybeSingle(),
-    ]);
-    if (role.error || !role.data || identity.error || !identity.data) throw new Error('You cannot change this post.');
-  }
+  const allowed = await context.supabase.rpc('can_use_chat_identity', { identity_key: authorKey });
+  if (allowed.error || !allowed.data) throw new Error('You cannot change this post.');
   if (seed) {
     const result = await context.supabase.from('seed_post_overrides').upsert({ post_key: seed.id, owner_id: context.userId, author_key: authorKey,
       ...(data.action === 'edit' ? { content: data.text ?? '' } : data.action === 'delete' ? { deleted: true } : { archived: data.action === 'archive' }),

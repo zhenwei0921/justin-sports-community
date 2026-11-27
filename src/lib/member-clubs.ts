@@ -17,6 +17,12 @@ export const createClubSchema = z.object({
   bio: z.string().trim().max(600).default(''),
   address: z.string().trim().max(160).default(''),
   hours: z.string().trim().max(120).default(''),
+  logo_path: z.string().max(200).default(''),
+  cover_path: z.string().max(200).default(''),
 });
 export type CreateClubInput = z.input<typeof createClubSchema>;
-export type MemberClub = { id: string; name: string; kind: 'club' | 'academy'; sport: string; region: string; bio: string; address: string; hours: string; ownerId: string; ownerKey?: string | undefined };
+export type MemberClub = { id: string; name: string; kind: 'club' | 'academy'; sport: string; region: string; bio: string; address: string; hours: string; ownerId: string; ownerKey?: string | undefined; logo?: string; cover?: string; logoPath?: string; coverPath?: string };
+
+export function validClubImagePath(path: string, owner: string) { return path === '' || new RegExp(`^${owner}/clubs/[0-9a-f-]{36}\\.jpg$`).test(path); }
+
+export function ownedPublishClubs<T extends { ownerKey?: string | undefined }>(clubs: T[], actor: string) { return clubs.filter(c => c.ownerKey === actor); }

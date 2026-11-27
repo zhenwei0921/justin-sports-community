@@ -733,10 +733,12 @@ export type Database = {
         Row: {
           address: string
           bio: string
+          cover_path: string
           created_at: string
           hours: string
           id: string
           kind: string
+          logo_path: string
           name: string
           owner_id: string
           owner_key: string | null
@@ -746,10 +748,12 @@ export type Database = {
         Insert: {
           address?: string
           bio?: string
+          cover_path?: string
           created_at?: string
           hours?: string
           id: string
           kind: string
+          logo_path?: string
           name: string
           owner_id: string
           owner_key?: string | null
@@ -759,10 +763,12 @@ export type Database = {
         Update: {
           address?: string
           bio?: string
+          cover_path?: string
           created_at?: string
           hours?: string
           id?: string
           kind?: string
+          logo_path?: string
           name?: string
           owner_id?: string
           owner_key?: string | null

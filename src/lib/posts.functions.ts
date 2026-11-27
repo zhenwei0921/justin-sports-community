@@ -53,7 +53,9 @@ export const listCloudPosts = createServerFn({ method: 'GET' }).handler(async ()
   const avatarByPath = new Map((signedAvatars.data ?? []).map(s => [s.path, s.signedUrl]));
   for (const [path, url] of await signProfileAvatars(authors.data ?? [])) avatarByPath.set(path, url);
   const authorById = new Map((authors.data ?? []).map(a => [a.id, a]));
+  const people = await resolvePeople(client, [...new Set(posts.map(p => p.author_key || p.author_id))]);
   return posts.map(p => {
+    const display = people.get(p.author_key || p.author_id);
     const author = managed.data?.find(a => a.identity_id === p.author_key) ?? authorById.get(p.author_id);
     return {
       id: p.id, memberId: p.author_key || p.author_id, sport: p.sport, category: p.category, region: p.region,
@@ -62,7 +64,7 @@ export const listCloudPosts = createServerFn({ method: 'GET' }).handler(async ()
       likes: (likes.data ?? []).filter(l => l.post_id === p.id).length,
       commentCount: (comments.data ?? []).filter(c => c.post_id === p.id).length,
       cloud: true as const,
-      author: { name: author?.name ?? 'Member', badge: author?.label ?? 'user', avatar: author?.avatar_path ? avatarByPath.get(author.avatar_path) ?? '' : '' },
+      author: { name: display?.name || author?.name || 'Member', badge: display?.badge || author?.label || 'user', avatar: display?.avatar || (author?.avatar_path ? avatarByPath.get(author.avatar_path) ?? '' : '') },
     };
   });
 });

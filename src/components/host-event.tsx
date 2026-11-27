@@ -1,4 +1,4 @@
-import { PublishAsSelect } from '@/lib/publish-as';
+import { PublishAsSelect, usePublishAuthor } from '@/lib/publish-as';
 import { useState, type FormEvent } from 'react';
 import { CalendarPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -24,7 +24,7 @@ export function HostEvent({ onSave, open: controlledOpen, onOpenChange, hideTrig
 }
 function HostForm({ onSave, onClose }: { onSave: ReturnType<typeof useArenaEvents>['addDraft']; onClose: () => void }) {
   const t = usePhaseTwoText();
-  const { me } = useCommunity();
+  const { me, findMember } = useCommunity(); const author = usePublishAuthor(); const hostName = findMember(author)?.name ?? me?.name ?? '';
   const zh = useLang().lang === 'zh';
   const [region, setRegion] = useState('my-kl');
   const [image, setImage] = useState<string>();
@@ -47,11 +47,11 @@ function HostForm({ onSave, onClose }: { onSave: ReturnType<typeof useArenaEvent
     const data = Object.fromEntries(new FormData(e.currentTarget));
     const result = hostedEventSchema.safeParse({ ...data, image, region: findCity(region)?.name ?? region });
     if (!result.success) { setError('Please check the event details.'); return; }
-    onSave(result.data).then(onClose, () => setError('Could not publish your event. Please try again.'));
+    setBusy(true); onSave(result.data).then(onClose, () => setError('Could not publish your event. Please try again.')).finally(() => setBusy(false));
   }
   return <form className="phase-form" onSubmit={submit}><PublishAsSelect />
     <label>{t('Event title')}<Input name="title" required maxLength={100} /></label>
-    <label>{t('Host name')}<Input name="host" required maxLength={80} defaultValue={me?.name ?? ''} /></label>
+    <label>{t('Host name')}<Input name="host" required maxLength={80} key={author} defaultValue={hostName} /></label>
     <div className="phase-form-row"><label>{t('Activity')}<select name="kind" aria-label={t('Activity')}><option value="activity">{t('Activity')}</option><option value="tournament">{t('Tournament')}</option></select></label><label>{t('Sport')}<select name="sport" aria-label={t('Sport')}>{sports.map(s => <option key={s.id} value={s.id}>{t(s.name)}</option>)}</select></label></div>
     <label>{t('Date and time')}<Input name="date" type="datetime-local" required /></label>
     <div className="phase-form-row"><label>{t('Region')}<LocationPicker value={region} onChange={setRegion} zh={zh} allowAnywhere={false} citiesOnly label={t('Region')} /></label><label>{t('Location')}<Input name="place" required maxLength={160} /></label></div>

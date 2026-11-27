@@ -18,14 +18,14 @@ const sectionTitles: Record<DetailSection, string> = {
 };
 const levelNames: Record<string, string> = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced', professional: 'Professional / Coach' };
 
-export function ProfileDetailsPanel({ id, kind, own }: { id: string; kind: DetailKind; own: boolean }) {
+export function ProfileDetailsPanel({ id, kind, own, fallback }: { id: string; kind: DetailKind; own: boolean; fallback?: ProfileDetails }) {
   const t = useCommunityText();
   const load = useServerFn(getProfileDetails);
   const query = useQuery({ queryKey: ['profile-details', id, kind], queryFn: () => load({ data: { id, kind } }) });
   const [editing, setEditing] = useState(false);
   if (query.isPending) return <p role="status" className="text-muted-foreground">{t('Loading…')}</p>;
   if (query.error) return <p role="alert" className="text-destructive">{query.error.message}</p>;
-  const details = query.data.details;
+  const details = query.data.details ?? fallback;
   if (editing) return <DetailsEditor id={id} kind={kind} initial={details ?? emptyDetails(kind)} onDone={() => setEditing(false)} />;
   return <section className="details-panel" aria-label={t('Sports profile')}>
     <div className="flex flex-wrap items-center gap-3"><h2 className="text-xl font-bold">{t(kind === 'venue' ? 'Venue profile' : 'Sports profile')}</h2>{own && <Button variant="outline" size="sm" onClick={() => setEditing(true)}><Pencil />{t(details ? 'Edit details' : 'Set up details')}</Button>}</div>
@@ -39,8 +39,8 @@ function DetailsView({ details: d, kind }: { details: ProfileDetails; kind: Deta
   const hasTags = d.sports.length || d.level || d.venues.length || d.availability;
   return <div className="grid gap-4">
     {hasTags ? <div className="details-tags">
-      {d.sports.length > 0 && <div><span className="details-key">{t('Sports')}</span><div className="details-chips">{d.sports.map(s => <span key={s} className="details-chip">{t(sportName(s))}</span>)}</div></div>}
-      {d.level && <div><span className="details-key">{t('Level')}</span><span className="details-chip is-lime">{t(levelNames[d.level] ?? d.level)}</span></div>}
+      {d.sports.length > 0 && <div><span className="details-key">{t('Sports')}</span><div className="details-chips">{d.sports.map(s => <span key={s} className="details-chip">{t(sportName(s))}{d.skills[s] && ` · ${t(levelNames[d.skills[s] ?? ''] ?? '')}`}</span>)}</div></div>}
+      
       {d.venues.length > 0 && <div><span className="details-key">{t(kind === 'venue' ? 'Venues' : 'Home courts')}</span><div className="details-chips">{d.venues.map(v => <span key={v} className="details-chip"><MapPin size={13} />{v}</span>)}</div></div>}
       {d.availability && <div><span className="details-key">{t('Usually active')}</span><span className="details-chip"><Clock size={13} />{d.availability}</span></div>}
     </div> : null}
@@ -88,7 +88,7 @@ function DetailsEditor({ id, kind, initial, onDone }: { id: string; kind: Detail
   const toggle = (s: DetailSection, on: boolean) => set('visible', on ? [...d.visible.filter(v => v !== s), s] : d.visible.filter(v => v !== s));
   async function submit() {
     setBusy(true); setError('');
-    try { await save({ data: { id, kind, details: d } }); await client.invalidateQueries({ queryKey: ['profile-details', id] }); onDone(); }
+    try { await save({ data: { id, kind, details: d } }); await Promise.all([client.invalidateQueries({ queryKey: ['profile-details', id] }), client.invalidateQueries({ queryKey: ['account'] }), client.invalidateQueries({ queryKey: ['activity-recommendations'] })]); onDone(); }
     catch (e) { setError(e instanceof Error ? e.message : 'Could not save.'); } finally { setBusy(false); }
   }
   const section = (s: DetailSection, body: React.ReactNode) => <fieldset key={s} className="details-block"><div className="flex flex-wrap items-center justify-between gap-3"><legend className="font-bold">{t(sectionTitles[s])}</legend><Label className="flex items-center gap-2 text-sm"><Switch checked={d.visible.includes(s)} onCheckedChange={on => toggle(s, on)} aria-label={`${t('Show on profile')}: ${t(sectionTitles[s])}`} />{t('Show on profile')}</Label></div>{body}</fieldset>;
@@ -110,9 +110,9 @@ function DetailsEditor({ id, kind, initial, onDone }: { id: string; kind: Detail
     <h2 className="text-xl font-bold">{t('Edit details')}</h2>
     <fieldset className="details-block"><legend className="font-bold">{t('Sport tags')}</legend>
       <div className="details-chips" role="group" aria-label={t('Sports')}>{sports.map(s => { const on = d.sports.includes(s.id); return <Button key={s.id} size="sm" variant={on ? 'sport' : 'outline'} aria-pressed={on} disabled={!on && d.sports.length >= 12} onClick={() => set('sports', on ? d.sports.filter(x => x !== s.id) : [...d.sports, s.id])}>{t(s.name)}</Button>; })}</div>
-      <div className="details-chips" role="group" aria-label={t('Level')}>{skillLevels.filter(Boolean).map(l => <Button key={l} size="sm" variant={d.level === l ? 'sport' : 'outline'} aria-pressed={d.level === l} onClick={() => set('level', d.level === l ? '' : l)}>{t(levelNames[l] ?? l)}</Button>)}</div>
+      <div className="grid gap-3 sm:grid-cols-2">{d.sports.map(s => <Label key={s} className="grid gap-2">{t(sportName(s))}<select className="h-11 rounded-md border border-input bg-background px-3" aria-label={`${sportName(s)} level`} value={d.skills[s] ?? 'beginner'} onChange={e => { const level = e.target.value; if (level === 'beginner' || level === 'intermediate' || level === 'advanced' || level === 'professional') set('skills', { ...d.skills, [s]: level }); }}>{skillLevels.filter(Boolean).map(l => <option key={l} value={l}>{t(levelNames[l] ?? l)}</option>)}</select></Label>)}</div>
       <TagsEditor label={kind === 'venue' ? 'Venues' : 'Home courts'} placeholder="e.g. PJ Badminton Hall" values={d.venues} max={8} onChange={v => set('venues', v)} />
-      <Input aria-label={t('Usually active')} placeholder={t('Usually active, e.g. Weekend mornings')} maxLength={160} value={d.availability} onChange={e => set('availability', e.target.value)} />
+      <Input aria-label={t('Usually active')} placeholder={t('Usually active, e.g. Weekend mornings')} maxLength={500} value={d.availability} onChange={e => set('availability', e.target.value)} />
     </fieldset>
     {sectionsFor(kind).map(s => section(s, bodies[s]))}
     {error && <p role="alert" className="text-destructive">{error}</p>}

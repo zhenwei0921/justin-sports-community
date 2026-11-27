@@ -1,0 +1,1 @@
+CREATE POLICY "Read displayed club branding" ON storage.objects FOR SELECT TO anon,authenticated USING (bucket_id='member-media' AND split_part(name,'/',2)='clubs' AND public.is_displayed_page_image(name));

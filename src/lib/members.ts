@@ -1,6 +1,7 @@
 import { usePageOverrides } from '@/components/managed-page-editor';
 import { withPageOverride } from '@/lib/managed-pages';
 import { usePublishAuthor } from '@/lib/publish-as';
+import { listMemberClubs } from '@/lib/member-clubs.functions';
 import { seedPosts } from '@/lib/seed-posts';
 export { seedPosts } from '@/lib/seed-posts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -48,6 +49,7 @@ export function useCommunity() {
   const managed=useQuery({queryKey:['public-managed-profiles'],queryFn:()=>Promise.all(['justin-sports','lin-yu'].map(id=>publicProfile({data:{id}}))),staleTime:60000});
   const { user, account, identity } = useAccount();
   const overrides = usePageOverrides();
+  const clubs = useQuery({ queryKey: ['member-clubs'], queryFn: () => listMemberClubs() });
   const author = usePublishAuthor();
   const postIdentity = author && author !== user?.id ? author : undefined;
   const client = useQueryClient();
@@ -90,7 +92,8 @@ export function useCommunity() {
   const displayMembers = members.map(member=>{const cloud=managed.data?.find(p=>p?.id===member.id);return cloud?{...member,name:cloud.name,badge:cloud.badge,bio:cloud.bio,avatar:cloud.avatar||member.avatar}:member;});
   const brand=managed.data?.find(p=>p?.id==='justin-sports');
   if(brand && !displayMembers.some(m=>m.id===brand.id))displayMembers.push(brand);
-  const allMembers = [...(meMember ? [meMember] : []), ...displayMembers, ...cloudMembers];
+  const clubMembers: Member[] = (clubs.data ?? []).map(c => ({ id: c.id, name: c.name, handle: '@' + c.id, badge: c.kind, bio: c.bio, clubs: [], avatar: c.logo ?? '', sessions: 0, followers: 0, following: 0 }));
+  const allMembers = [...(meMember ? [meMember] : []), ...displayMembers, ...clubMembers, ...cloudMembers];
   const visibleSeeds = states.isSuccess ? seedPosts.flatMap(p => { const state = states.data.find(s => s.post_key === p.id); return state?.hidden ? [] : [{ ...p, text: state?.content ?? p.text, likes: seedLikes.data?.[p.id] ?? 0 }]; }) : [];
   return { me, meMember, posts: [...cloudPosts, ...visibleSeeds], error: cloud.error?.message || states.error?.message, allMembers, addPost, findMember: (id: string) => withPageOverride(allMembers.find(m => m.id === id) ?? merchantMember(id), overrides.get(id)) };
 }
