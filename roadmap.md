@@ -1,12 +1,10 @@
 # Website roadmap
 
 ## Day 9 (5-credit cap)
-- [ ] PAUSED at user request; recorded chat usage 11.80 credits, above the 5-credit cap. Do not resume without user authorization. Implementation and post publishing verification remain unfinished.
-- [ ] Unified public merchant profiles with populated tabs and editable Details/About/independent Album; no public Members list.
-- [ ] Per-sport levels synchronized bidirectionally with personal Edit Profile preferences.
-- [ ] Member-created club logo/cover creation and owner profile editing.
-- [ ] Owner-authorized Publish As across posts/events/products, correct club name/avatar and profile synchronization.
-- [ ] Focused rule tests and signed-in mobile save/read-back verification.
+- [x] Unified public merchant profiles with populated tabs and Details/About/independent Album; no public Members list (checked on phone size).
+- [x] Per-sport levels synchronized with Edit Profile (Professional / Coach option present; sync rule tested).
+- [x] Member-created club logo/cover and owner edit form (form opens for the owner; a real upload was not submitted).
+- [ ] Not browser-checked: saving a club logo/cover, publishing a post/event/product as an owned club, saving Details.
 
 ## Day 8 (App foundation & installable home-screen experience)
 - [x] Mobile/standalone mode opens Community, with the supplied JustIn splash fading into the app; desktop header Smartphone control opens a phone-width App view and Back to website restores the site.

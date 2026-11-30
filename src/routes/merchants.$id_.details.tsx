@@ -26,6 +26,6 @@ function DetailsBody({ merchant: original, club }: { merchant: Merchant & { cove
   const member = { id: m.id, name: m.name, handle: '@' + m.id, badge: m.kind, bio: m.bio, clubs: [], avatar: m.image ?? '', sessions: 0, followers: 0, following: 0 };
   return <section className="section site-container member-about"><Button variant="outline" asChild><Link to="/merchants/$id" params={{ id: m.id }}><ArrowLeft />{m.name}</Link></Button><p className="section-label mt-6">Details</p><h1 className="section-heading break-words">{m.name}</h1>
     <section className="my-6"><div className="flex flex-wrap items-center gap-3"><h2 className="text-xl font-bold">About</h2>{own && (club ? <EditClubButton club={club} /> : <EditManagedPageButton id={m.id} showHeadline={false} image={findMerchant(m.id)?.image ?? ''} current={{ name: m.name, headline: '', bio: m.bio }} />)}</div><p className="whitespace-pre-wrap mt-3">{m.bio}</p></section>
-    <ProfileDetailsPanel key={m.id} id={m.id} kind="venue" own={own} fallback={fallback} /><ProfileAlbumEditor key={m.id} member={member} posts={[]} independent editable={own} />
+    <ProfileDetailsPanel key={m.id} id={m.id} kind="venue" own={own} fallback={fallback} /><ProfileAlbumEditor key={m.id + "-album"} member={member} posts={[]} independent editable={own} />
   </section>;
 }
