@@ -61,6 +61,19 @@ export function AppExperienceProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('justin-app-mode', next ? 'on' : 'off');
   }
 
+  // Soft keyboard: publish the visible viewport so a full-screen chat ends exactly above the keyboard and the latest message stays in view.
+  useEffect(() => {
+    const vv = window.visualViewport; if (!vv) return;
+    const root = document.documentElement;
+    const sync = () => {
+      const open = window.innerHeight - vv.height - vv.offsetTop > 120;
+      root.style.setProperty('--vvh', `${vv.height}px`); root.style.setProperty('--vv-top', `${vv.offsetTop}px`);
+      if (open !== root.classList.contains('kb-open')) root.classList.toggle('kb-open', open);
+      requestAnimationFrame(() => document.querySelectorAll('.inbox-messages, .club-chat-list').forEach(el => { if (open) el.scrollTop = el.scrollHeight; }));
+    };
+    sync(); vv.addEventListener('resize', sync); vv.addEventListener('scroll', sync);
+    return () => { vv.removeEventListener('resize', sync); vv.removeEventListener('scroll', sync); };
+  }, []);
   return <AppExperienceContext.Provider value={{ appMode, mobileApp, toggleAppMode }}>
     <div className={`app-shell${appMode ? ' is-app-mode' : ''}`}>
       {children}

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { useLang } from '@/lib/i18n';
 import type { Post } from '@/lib/members';
 import { matchesLocation } from '@/lib/geo';
+import { listedInCategory } from '@/lib/posts';
 
 export const communityCategories = ['All', 'Training', 'Nutrition', 'Gear Review', 'Recovery', 'Lifestyle', 'AI Ambassador'] as const;
 export type CommunityCategory = typeof communityCategories[number];
@@ -14,7 +15,7 @@ export function selectCommunityPosts(posts: Post[], tab: CommunityTab, followed:
   const filtered = posts.filter(p => (tab !== 'Following' || followed.includes(p.memberId)) &&
     matchesLocation(p.region, preferences.city) &&
     (tab !== 'Clubs' || (preferences.clubIds ?? []).includes(p.memberId)) &&
-    (preferences.category === 'All' || p.category === preferences.category) &&
+    listedInCategory(p, preferences.category) &&
     (!preferences.sport || p.sport === preferences.sport));
   const score = (p: Post) => (preferences.interests.includes(p.sport) ? 3 : 0) + (preferences.interests.includes(p.category ?? '') ? 3 : 0);
   if (preferences.sort === 'latest') return [...filtered].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));

@@ -1,3 +1,4 @@
+import { canPostInCategory } from '@/lib/posts';
 import { createServerFn } from '@tanstack/react-start';
 import { signProfileAvatars } from '@/lib/avatar-signing';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
@@ -82,6 +83,7 @@ export const createPost = createServerFn({ method: 'POST' }).middleware([require
     const check = await context.supabase.storage.from('member-media').createSignedUrls(media, 60);
     if (check.error || (check.data ?? []).length !== media.length || (check.data ?? []).some(s => s.error)) throw new Error('Some photos could not be found. Please upload them again.');
   }
+  if (!canPostInCategory(data.category, data.identity ?? context.userId)) throw new Error('This category is reserved for AI Ambassadors.');
   const inserted = await context.supabase.from('posts').insert({ author_id: context.userId, author_key: data.identity ?? context.userId, video_path: data.video, audio_path: data.audio, audio_name: data.audioName, sport: data.sport, category: data.category, region: data.region, content: data.text, photos: data.photos, tags: data.tags }).select('id').single();
   if (inserted.error) throw new Error('Your post could not be published. Please try again.');
   return { id: inserted.data.id };

@@ -27,3 +27,9 @@ export const identityOnlySchema = z.object({ identity: actorSchema });
 export function validatePostMediaPath(path: string, userId: string, kind: 'video' | 'audio') {
   return path.startsWith(`${userId}/posts/`) && !path.split('/').some(part => part === '..' || part === '.') && (kind === 'video' ? /\.(mp4|webm|mov)$/i : /\.(mp3|m4a|wav|ogg|webm)$/i).test(path);
 }
+
+/** AI Ambassador is reserved for Lin Yu; her posts also list there whatever topic she picked. */
+export const AMBASSADOR_CATEGORY = 'AI Ambassador';
+export const AMBASSADOR_ID = 'lin-yu';
+export const canPostInCategory = (category: string, authorKey: string) => category !== AMBASSADOR_CATEGORY || authorKey === AMBASSADOR_ID;
+export const listedInCategory = (post: { category?: string | undefined; memberId: string }, category: string) => category === 'All' || post.category === category || (category === AMBASSADOR_CATEGORY && post.memberId === AMBASSADOR_ID);

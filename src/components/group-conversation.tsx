@@ -5,6 +5,7 @@ import { ArrowLeft, Loader2, Paperclip, Send, Settings, Users, X } from 'lucide-
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { PersonLink, PersonAvatar } from '@/components/person-link';
+import { QuickProfile } from '@/components/quick-profile';
 import { ChatAttachControls, ChatAttachment, removeChatFile, uploadChatFile } from '@/components/chat-attachments';
 import { useAccount } from '@/components/account-provider';
 import { GroupSettingsDialog } from '@/components/group-settings-dialog';
@@ -58,7 +59,7 @@ export function GroupConversation({ groupId, identity, zh, onBack }: { groupId: 
     {settings && <GroupSettingsDialog open={settings} onOpenChange={setSettings} groupId={groupId} identity={identity} zh={zh} group={g} onLeave={() => void exit()} />}
     <div className="inbox-messages" role="log" aria-label={t('Group messages', '群聊消息')}>
       {g.messages.length ? g.messages.map((m, i) => { const first = g.messages[i - 1]?.key !== m.key; return <div key={m.id} className={`chat-row ${m.mine ? 'outgoing' : 'incoming'}`}>
-        {!m.mine && (first ? <PersonLink id={m.key} name={m.name} avatar={m.avatar} size={30} hideName /> : <span className="w-[30px] shrink-0" />)}
+        {!m.mine && (first ? <QuickProfile id={m.key} name={m.name} avatar={m.avatar} size={30} /> : <span className="w-[30px] shrink-0" />)}
         <div className={`inbox-message ${m.mine ? 'outgoing' : 'incoming'}`}>
           {!m.mine && first && <PersonLink id={m.key} name={m.name} hideAvatar />}
           {m.attachmentUrl && m.attachmentKind && <ChatAttachment url={m.attachmentUrl} kind={m.attachmentKind} name={m.attachmentName ?? 'file'} />}

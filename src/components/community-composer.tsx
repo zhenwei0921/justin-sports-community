@@ -1,5 +1,6 @@
-import { PublishAsSelect } from '@/lib/publish-as';
-import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { PublishAsSelect, usePublishAuthor } from '@/lib/publish-as';
+import { canPostInCategory } from '@/lib/posts';
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { ImagePlus, Film, Music2, X, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -27,6 +28,8 @@ export function CommunityComposer({ open: controlledOpen, onOpenChange, hideTrig
   const [text, setText] = useState('');
   const [sport, setSport] = useState<ClubId>('running');
   const [category, setCategory] = useState<CommunityCategory>('Lifestyle');
+  const author = usePublishAuthor();
+  useEffect(() => { if (!canPostInCategory(category, author)) setCategory('Lifestyle'); }, [author, category]);
   const [city, setCity] = useState('my-kl');
   const [photos, setPhotos] = useState<string[]>([]);
   const [video, setVideo] = useState<string>();
@@ -86,7 +89,7 @@ export function CommunityComposer({ open: controlledOpen, onOpenChange, hideTrig
       <DialogDescription>{identity === 'lin-yu' || identity === 'justin-sports' ? account?.identities.find(i => i.id === identity)?.name : account?.profile.name}</DialogDescription>
       <form className="phase-form" onSubmit={submit}><PublishAsSelect />
         <label>{t('Caption')}<Textarea value={text} onChange={e => setText(e.target.value)} maxLength={1500} rows={4} placeholder={t('Share a moment…')} /></label>
-        <div className="phase-form-row"><label>{t('Sport')}<select value={sport} onChange={e => setSport(e.target.value as ClubId)}>{clubs.map(c => <option key={c.id} value={c.id}>{t(c.name)}</option>)}</select></label><label>{t('Category')}<select value={category} onChange={e => setCategory(e.target.value as CommunityCategory)}>{communityCategories.filter(c => c !== 'All').map(c => <option key={c}>{t(c)}</option>)}</select></label></div>
+        <div className="phase-form-row"><label>{t('Sport')}<select value={sport} onChange={e => setSport(e.target.value as ClubId)}>{clubs.map(c => <option key={c.id} value={c.id}>{t(c.name)}</option>)}</select></label><label>{t('Category')}<select value={category} onChange={e => setCategory(e.target.value as CommunityCategory)}>{communityCategories.filter(c => c !== 'All' && canPostInCategory(c, author)).map(c => <option key={c} value={c}>{t(c)}</option>)}</select></label></div>
         <label>{t('City')}<LocationPicker value={city} onChange={setCity} zh={zh} allowAnywhere={false} citiesOnly label={t('City')} /></label>
         <div className="community-upload-tools">
           <label title={t('Photos')}><ImagePlus size={20} /><span>{photos.length}/{MAX_POST_PHOTOS}</span><input type="file" multiple accept="image/*" aria-label={t('Add photos')} disabled={busy || photos.length >= MAX_POST_PHOTOS} onChange={e => upload(e, 'photos')} /></label>

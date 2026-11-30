@@ -1,14 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_COMMUNITY_TAB, communityPostSchema, selectCommunityPosts, type CommunityPreferences } from '@/lib/community';
+import { canPostInCategory } from '@/lib/posts';
 import { seedPosts, MAX_POST_PHOTOS, type Post } from '@/lib/members';
 
-const preferences: CommunityPreferences = { interests: [], city: 'Kuala Lumpur', category: 'All', sport: '', sort: 'interests' };
+const preferences: CommunityPreferences = { interests: [], city: '', category: 'All', sport: '', sort: 'interests' };
 const clubPosts: Post[] = [
   { id: 'club-run', memberId: 'justin-running-club', sport: 'running', text: 'Saturday 6:30am at the main gate.', time: 'now', likes: 5 },
   { id: 'club-bad', memberId: 'justin-badminton-club', sport: 'badminton', text: 'Doubles night pushed to 8:30pm.', time: 'now', likes: 9 },
   { id: 'person-run', memberId: 'lin-yu', sport: 'running', text: 'Morning run by the lake.', time: 'now', likes: 400 },
 ];
 describe('Community rules', () => {
+  it('lists every Lin Yu post under AI Ambassador as well as its own topic', () => {
+    const posts: Post[] = [{ id: 'ly-life', memberId: 'lin-yu', sport: 'cycling', category: 'Lifestyle', text: 'Ride day', time: 'now', likes: 1 }, { id: 'other-life', memberId: 'someone', sport: 'cycling', category: 'Lifestyle', text: 'Ride', time: 'now', likes: 1 }];
+    const any = { ...preferences, city: '' };
+    expect(selectCommunityPosts(posts, 'Explore', [], { ...any, category: 'AI Ambassador' }).map(p => p.id)).toEqual(['ly-life']);
+    expect(selectCommunityPosts(posts, 'Explore', [], { ...any, category: 'Lifestyle' }).map(p => p.id).sort()).toEqual(['ly-life', 'other-life']);
+  });
+  it('reserves the AI Ambassador topic for Lin Yu when publishing', () => {
+    expect(canPostInCategory('AI Ambassador', 'lin-yu')).toBe(true);
+    expect(canPostInCategory('AI Ambassador', 'justin-sports')).toBe(false);
+    expect(canPostInCategory('Lifestyle', 'someone')).toBe(true);
+  });
   it('opens on Explore', () => expect(DEFAULT_COMMUNITY_TAB).toBe('Explore'));
   it('Clubs only shows posts from clubs the member has joined', () => {
     const result = selectCommunityPosts(clubPosts, 'Clubs', [], { ...preferences, clubIds: ['justin-running-club'] });
