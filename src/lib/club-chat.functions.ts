@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { clubIdSchema, clubMessageSchema, clubSettingsSchema, forumDeleteSchema, forumPostSchema, forumReplySchema, forumReplyDeleteSchema, identityOnlySchema, joinSchema, reviewMemberSchema, memberRoleSchema, memberTitleSchema, forumRights, memberBadge, validForumPhoto, validClubAttachmentPath } from '@/lib/club-chat';
+import { clubIdSchema, clubMessageSchema, clubSettingsSchema, forumDeleteSchema, forumPostSchema, forumReplySchema, forumReplyDeleteSchema, identityOnlySchema, joinSchema, reviewMemberSchema, memberRoleSchema, memberTitleSchema, forumRights, memberBadge, canAttachPhotos, validForumPhoto, validClubAttachmentPath } from '@/lib/club-chat';
 import { isMemberClubId } from '@/lib/member-clubs';
 import { findMerchant } from '@/lib/catalog';
 import { resolvePeople } from '@/lib/identity-display';
@@ -32,7 +32,7 @@ export const loadClubChat = createServerFn({ method: 'POST' }).middleware([requi
   const db = context.supabase; await authorize(db, data.identity);
   const [mine, settings, manager] = await Promise.all([
     db.from('club_members').select('status').eq('club_id', data.clubId).eq('member_key', data.identity).eq('user_id', context.userId).maybeSingle(),
-    db.from('club_settings').select('join_mode,members_public,public_browse').eq('club_id', data.clubId).maybeSingle(),
+    db.from('club_settings').select('join_mode,members_public,public_browse,members_can_upload').eq('club_id', data.clubId).maybeSingle(),
     managerAs(db, data.clubId, data.identity),
   ]);
   if (mine.error || settings.error) throw new Error('Club could not be loaded.');
@@ -41,7 +41,7 @@ export const loadClubChat = createServerFn({ method: 'POST' }).middleware([requi
   const publicBrowse = settings.data?.public_browse ?? false;
   const status = (mine.data?.status ?? (manager ? 'approved' : null)) as 'approved' | 'pending' | null;
   const ownerKey = await clubOwnerKey(db, data.clubId);
-  const base = { status, manager, ownerKey, joinMode, membersPublic, publicBrowse, members: 0, messages: [] as Msg[], people: [] as Person[] };
+  const base = { status, manager, ownerKey, joinMode, membersPublic, publicBrowse, membersCanUpload: settings.data?.members_can_upload ?? true, members: 0, messages: [] as Msg[], people: [] as Person[] };
   // Non-members of an open club may see the approved member list; group chat always stays members-only.
   if (status !== 'approved' && !manager && !publicBrowse) return base;
   const [rows, msgs] = await Promise.all([
@@ -84,7 +84,7 @@ export const sendClubMessage = createServerFn({ method: 'POST' }).middleware([re
 
 export const saveClubSettings = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => clubSettingsSchema.parse(i)).handler(async ({ data, context }) => {
   if (!(await managerAs(context.supabase, data.clubId, data.identity))) throw new Error('Only club managers can change these settings.');
-  const r = await context.supabase.from('club_settings').upsert({ club_id: data.clubId, join_mode: data.joinMode, members_public: data.membersPublic, public_browse: data.publicBrowse, updated_at: new Date().toISOString() });
+  const r = await context.supabase.from('club_settings').upsert({ club_id: data.clubId, join_mode: data.joinMode, members_public: data.membersPublic, public_browse: data.publicBrowse, members_can_upload: data.membersCanUpload, updated_at: new Date().toISOString() });
   if (r.error) throw new Error('Only club managers can change these settings.');
   return { ok: true };
 });
@@ -137,6 +137,7 @@ export const createForumPost = createServerFn({ method: 'POST' }).middleware([re
   if (data.photos.some(path => !validForumPhoto(path, context.userId, data.clubId))) throw new Error('Invalid forum photo.');
   const [membership, manager, moderator] = await Promise.all([db.rpc('is_club_member_as', { _club: data.clubId, _key: data.identity }), managerAs(db, data.clubId, data.identity), moderatorAs(db, data.clubId, data.identity)]);
   if (membership.data !== true && !manager) throw new Error('Join the club to post in its forum.');
+  if (data.photos.length && !canAttachPhotos(manager || moderator, (await db.from('club_settings').select('members_can_upload').eq('club_id', data.clubId).maybeSingle()).data?.members_can_upload ?? true)) throw new Error('Only club managers can add photos in this community.');
   for (const path of data.photos) {
     const object = await db.storage.from('member-media').download(path);
     if (object.error || !object.data?.size || !['image/jpeg', 'image/png', 'image/webp'].includes(object.data.type)) throw new Error('Upload a valid forum photo before posting.');

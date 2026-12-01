@@ -62,7 +62,7 @@ Other links: Community /community, Store /store, own profile /my-profile, Inbox 
       onFinish: async ({ responseMessage }) => {
         try {
           if (responseMessage.parts.length) {
-            const persisted = await admin.from('ai_messages').insert({ conversation_id: conversationId, ui_id: responseMessage.id, role: 'assistant', parts: responseMessage.parts as unknown as Json });
+            const persisted = await admin.from('ai_messages').insert({ conversation_id: conversationId, ui_id: responseMessage.id, role: 'assistant', parts: responseMessage.parts as unknown as NonNullable<Json> });
             if (persisted.error) throw new Error('Lin Yu’s answer could not be saved.');
           }
         } finally { await release(); }

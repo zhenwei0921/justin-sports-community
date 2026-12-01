@@ -17,7 +17,9 @@ export function validClubAttachmentPath(path: string, userId: string, clubId: st
   return parts.length === 4 && parts[0] === userId && parts[1] === 'club-chats' && parts[2] === clubId && /^[A-Za-z0-9._-]{1,200}$/.test(file) && !file.startsWith('.');
 }
 export const joinSchema = clubIdSchema.extend({ join: z.boolean() });
-export const clubSettingsSchema = clubIdSchema.extend({ joinMode: z.enum(['open', 'approval']), membersPublic: z.boolean(), publicBrowse: z.boolean() });
+export const clubSettingsSchema = clubIdSchema.extend({ joinMode: z.enum(['open', 'approval']), membersPublic: z.boolean(), publicBrowse: z.boolean(), membersCanUpload: z.boolean().default(true) });
+/** Forum/library photos: managers and moderators always; members only while the club allows it. */
+export const canAttachPhotos = (privileged: boolean, membersCanUpload: boolean) => privileged || membersCanUpload;
 export const reviewMemberSchema = clubIdSchema.extend({ memberKey: identity, approve: z.boolean() });
 export const memberRoleSchema = clubIdSchema.extend({ memberKey: identity, role: z.enum(['member', 'moderator', 'admin']) });
 export const memberTitleSchema = clubIdSchema.extend({ memberKey: identity, title: z.string().trim().max(24), style: z.enum(['lime','gold','blue','red','purple','silver']).default('lime') });

@@ -1,7 +1,7 @@
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
-import { ArrowUpRight, MessageCircle, UserPlus } from 'lucide-react';
-import { findMerchant } from '@/lib/catalog';
+import { ArrowUpRight, MapPin, UserPlus } from 'lucide-react';
+import { findMerchant, sportName } from '@/lib/catalog';
 import { isMemberClubId } from '@/lib/member-clubs';
 import { getMemberClub } from '@/lib/member-clubs.functions';
 import { useAccount } from '@/components/account-provider';
@@ -12,14 +12,14 @@ import { z } from 'zod';
 
 const clubQuery = (id: string) => queryOptions({ queryKey: ['member-club', id], queryFn: () => getMemberClub({ data: { id } }) });
 export const Route = createFileRoute('/communities/$id')({
-  validateSearch: z.object({ tab: z.enum(['forum', 'manage']).optional().catch(undefined), post: z.string().uuid().optional().catch(undefined) }),
+  validateSearch: z.object({ tab: z.enum(['forum', 'manage', 'chat', 'feed', 'members', 'events', 'library']).optional().catch(undefined), post: z.string().uuid().optional().catch(undefined) }),
   loader: async ({ params, context }) => {
     const merchant = findMerchant(params.id);
-    if (merchant) return { name: merchant.name };
+    if (merchant) return { name: merchant.name, sport: merchant.sport, kind: merchant.kind, region: merchant.region, cover: merchant.image ?? '', logo: '' };
     if (!isMemberClubId(params.id)) throw notFound();
     const club = await context.queryClient.ensureQueryData(clubQuery(params.id));
     if (!club) throw notFound();
-    return { name: club.name };
+    return { name: club.name, sport: club.sport, kind: club.kind, region: club.region, cover: club.cover ?? '', logo: club.logo ?? '' };
   },
   head: ({ loaderData }) => ({ meta: [
     { title: `${loaderData?.name ?? 'Club'} Community | JustIn Sports` },
@@ -32,16 +32,23 @@ export const Route = createFileRoute('/communities/$id')({
 });
 function CommunityPage() {
   const { id } = Route.useParams();
-  const { name } = Route.useLoaderData();
+  const { name, sport, kind, region, cover, logo } = Route.useLoaderData();
   const { tab, post } = Route.useSearch();
   const { user, requireAccount } = useAccount();
   const { lang } = useLang();
   const t = (en: string, zh: string) => lang === 'zh' ? zh : en;
-  return <section className="section site-container">
-    <header className="mb-8 grid gap-3">
-      <p className="section-label flex items-center gap-2"><MessageCircle size={18} />{t('Our Community', '我们的社群')}</p>
-      <h1 className="font-display text-3xl sm:text-4xl break-words"><Link to="/merchants/$id" params={{ id }} className="inline-flex items-center gap-2 hover:text-primary">{name}<ArrowUpRight className="shrink-0" size={24} /></Link></h1>
+  return <section className="site-container cc-page">
+    <header className="cc-hero">
+      {cover && <img src={cover} alt="" className="cc-hero-img" fetchPriority="high" />}
+      <div className="cc-hero-body">
+        <div className="cc-logo">{logo ? <img src={logo} alt="" /> : name.slice(0, 1)}</div>
+        <div className="min-w-0">
+          <p className="cc-kicker">{t('Club Community', '俱乐部社群')}</p>
+          <h1><Link to="/merchants/$id" params={{ id }}>{name}<ArrowUpRight className="shrink-0" size={20} /></Link></h1>
+          <div className="cc-tags"><span>{sportName(sport)}</span><span>{kind === 'academy' ? t('Academy', '学院') : t('Club', '俱乐部')}</span><span><MapPin size={12} />{region}</span></div>
+        </div>
+      </div>
     </header>
-    {user ? <ClubChat key={`${id}-${tab ?? ''}-${post ?? ''}`} clubId={id} initialTab={tab} focusPost={post} /> : <Button variant="sport" onClick={() => requireAccount()}><UserPlus />{t('Sign in to join', '登录后加入')}</Button>}
+    {user ? <ClubChat key={`${id}-${tab ?? ''}-${post ?? ''}`} clubId={id} clubName={name} initialTab={tab} focusPost={post} /> : <Button variant="sport" onClick={() => requireAccount()}><UserPlus />{t('Sign in to join', '登录后加入')}</Button>}
   </section>;
 }

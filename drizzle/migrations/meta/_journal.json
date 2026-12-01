@@ -351,6 +351,13 @@
       "when": 1795812782718,
       "tag": "0049_day9_displayed_club_branding",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796129899918,
+      "tag": "0050_club_library_upload_permission",
+      "breakpoints": true
     }
   ]
 }

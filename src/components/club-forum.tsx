@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { Heart, ImagePlus, Megaphone, MessageCircle, Trash2, X } from 'lucide-react';
+import { Heart, ImagePlus, Megaphone, MessageCircle, Plus, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { addForumReply, createForumPost, deleteForumPost, deleteForumReply, loadClubForum, toggleForumLike } from '@/lib/club-chat.functions';
@@ -12,8 +12,9 @@ import { supabase } from '@/integrations/supabase/client';
 import { EnlargablePhoto } from '@/components/photo-viewer';
 import { PersonLink } from '@/components/person-link';
 import { MemberTitle } from '@/components/member-title';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
-export function ClubForum({ clubId, manager, readOnly = false, focusPost }: { clubId: string; manager: boolean; readOnly?: boolean; focusPost?: string | undefined }) {
+export function ClubForum({ clubId, manager, readOnly = false, focusPost, canUpload = true, composing, onComposing }: { clubId: string; manager: boolean; readOnly?: boolean; focusPost?: string | undefined; canUpload?: boolean; composing: boolean; onComposing: (open: boolean) => void }) {
   const { lang } = useLang();
   const t = (en: string, zh: string) => (lang === 'zh' ? zh : en);
   const qc = useQueryClient();
@@ -64,25 +65,26 @@ export function ClubForum({ clubId, manager, readOnly = false, focusPost }: { cl
       }
       await create({ data: { clubId, identity, title, body, announcement, photos: uploaded } });
       published = true;
-      setTitle(''); setBody(''); setAnnouncement(false); setPhotos([]);
+      setTitle(''); setBody(''); setAnnouncement(false); setPhotos([]); onComposing(false);
     } finally { if (!published && uploaded.length) await supabase.storage.from('member-media').remove(uploaded); }
   }
   return <div className="grid gap-3">
-    {!readOnly && <form className="grid gap-2" onSubmit={e => { e.preventDefault(); if (busy || !title.trim() || !body.trim()) return; run(publish); }}>
+    {!readOnly && <button type="button" className="cc-fab" aria-label={t('New post', '发布新帖')} onClick={() => onComposing(true)}><Plus /></button>}
+    {!readOnly && <Dialog open={composing} onOpenChange={onComposing}><DialogContent className="max-h-[85dvh] overflow-y-auto"><DialogHeader><DialogTitle>{t('New club post', '发布社群帖子')}</DialogTitle></DialogHeader><form className="grid gap-2" onSubmit={e => { e.preventDefault(); if (busy || !title.trim() || !body.trim()) return; run(publish); }}>
       <input disabled={busy} className="rounded-md border border-input bg-background px-3 py-2" aria-label={t('Topic title', '主题标题')} placeholder={t('Topic title', '主题标题')} maxLength={120} value={title} onChange={e => setTitle(e.target.value)} />
       <textarea disabled={busy} className="min-h-20 rounded-md border border-input bg-background px-3 py-2" aria-label={t('Discussion', '讨论内容')} placeholder={t('Share an update or start a discussion…', '分享动态或发起讨论…')} maxLength={4000} value={body} onChange={e => setBody(e.target.value)} />
       <input ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp" className="hidden" aria-label={t('Forum photos', 'Forum照片')} onChange={e => { const files = Array.from(e.target.files ?? []); e.target.value = ''; void addPhotos(files); }} />
       {photos.length > 0 && <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">{photos.map((src, i) => <div key={src} className="relative aspect-square overflow-hidden rounded-md"><img src={src} alt={t(`Selected photo ${i + 1}`, `已选照片 ${i + 1}`)} className="h-full w-full object-cover" /><Button type="button" size="icon" variant="secondary" disabled={busy} className="absolute top-1 right-1" aria-label={t(`Remove photo ${i + 1}`, `移除照片 ${i + 1}`)} onClick={() => setPhotos(current => current.filter((_, index) => index !== i))}><X /></Button></div>)}</div>}
-      <div><Button type="button" variant="outline" size="sm" disabled={busy || photos.length >= 20} onClick={() => input.current?.click()}><ImagePlus />{t('Add photos', '添加照片')}{photos.length > 0 && ` (${photos.length}/20)`}</Button></div>
+      {canUpload && <div><Button type="button" variant="outline" size="sm" disabled={busy || photos.length >= 20} onClick={() => input.current?.click()}><ImagePlus />{t('Add photos', '添加照片')}{photos.length > 0 && ` (${photos.length}/20)`}</Button></div>}
       <div className="flex items-center justify-between gap-2">
-        {manager ? <label className="flex items-center gap-2 text-sm"><Switch checked={announcement} onCheckedChange={setAnnouncement} />{t('Post as announcement', '作为公告发布')}</label> : <span />}
+        {manager ? <label className="flex items-center gap-2 text-sm"><Switch checked={announcement} onCheckedChange={setAnnouncement} />{t('Club Announcement', '社群公告')}</label> : <span />}
         <Button type="submit" disabled={busy || !title.trim() || !body.trim()}>{t('Post', '发布')}</Button>
       </div>
-    </form>}
+    </form></DialogContent></Dialog>}
     {error && <p role="alert" className="text-destructive">{error}</p>}
-    {forum.isLoading ? <p>{t('Loading…', '加载中…')}</p> : forum.error ? <p role="alert">{forum.error.message}</p> : forum.data?.length ? <ul className="grid gap-2">{forum.data.map(p => <li key={p.id} id={`forum-${p.id}`} className={`rounded-md border p-3 ${p.id === focusPost ? 'border-primary ring-2 ring-primary/40' : 'border-border'}`}>
+    {forum.isLoading ? <p>{t('Loading…', '加载中…')}</p> : forum.error ? <p role="alert">{forum.error.message}</p> : forum.data?.length ? <ul className="grid gap-3">{[...forum.data].sort((a, b) => Number(b.announcement) - Number(a.announcement)).map(p => <li key={p.id} id={`forum-${p.id}`} className={`cc-post ${p.announcement ? 'cc-announce' : ''} ${p.id === focusPost ? 'border-primary ring-2 ring-primary/40' : 'border-border'}`}>
       <div className="flex items-start justify-between gap-2">
-        <strong className="flex items-center gap-1">{p.announcement && <Megaphone size={15} className="text-primary" aria-label={t('Announcement', '公告')} />}{p.title}</strong>
+        <strong className="flex flex-wrap items-center gap-2">{p.announcement && <span className="cc-announce-badge"><Megaphone size={12} />{t('Announcement', '公告')}</span>}{p.title}</strong>
         {p.canDelete && <Button size="icon" variant="ghost" aria-label={t('Delete post', '删除帖子')} disabled={busy} onClick={() => run(() => remove({ data: { clubId, identity, postId: p.id } }))}><Trash2 /></Button>}
       </div>
       <p className="whitespace-pre-wrap text-sm">{p.body}</p>

@@ -6,3 +6,4 @@
 - AI Ambassador topic rules (Lin Yu-only publishing, dual listing) live in src/lib/posts.ts and are enforced again in the publish server function; UI filters alone are not trusted.
 - App-mode chat fits the soft keyboard through --vvh/--vv-top/kb-open set once in AppExperience; chat avatars use QuickProfile (drawer in app mode, plain link on the website).
 - New-chat recipients come from searchChatPeople (name search over public display fields, ranked in inbox.ts); never ask users to type IDs.
+- Club community photo uploads follow club_settings.members_can_upload via canAttachPhotos, re-checked in createForumPost; the Library tab only aggregates forum photos, so there is one permission path.

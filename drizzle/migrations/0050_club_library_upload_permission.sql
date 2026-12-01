@@ -1,0 +1,1 @@
+ALTER TABLE public.club_settings ADD COLUMN IF NOT EXISTS members_can_upload boolean NOT NULL DEFAULT true;

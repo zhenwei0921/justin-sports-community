@@ -21,7 +21,7 @@ export function MyCommunities() {
   const now = new Date();
   if (!list.length) return <div className="grid justify-items-start gap-3 text-muted-foreground"><p>{t("You haven't joined a club yet.", '你还没有加入任何社团。')}</p><Button asChild variant="sportOutline"><Link to="/arena">{t('Find a club', '寻找社团')}</Link></Button></div>;
   return <ul className="grid max-w-3xl border-y border-border">{list.map(({ clubId, status, club, managed, last, unread }) => <li key={clubId} className="border-b border-border last:border-b-0">
-    <Link to="/communities/$id" params={{ id: clubId }} className="flex items-center gap-3 p-3 hover:bg-muted">
+    <Link to="/communities/$id" params={{ id: clubId }} search={{ tab: 'chat' }} className="flex items-center gap-3 p-3 hover:bg-muted">
       {club.image ? <img src={club.image} alt="" className="h-12 w-12 shrink-0 rounded-full object-cover" /> : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-muted"><Users className="text-primary" /></span>}
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2"><span className="truncate font-semibold">{club.name}</span>{managed && <span className="text-[10px] uppercase tracking-wide text-primary">{t('Manager', '管理员')}</span>}{last && <time className={`ml-auto shrink-0 text-xs ${unread ? 'text-primary font-semibold' : 'text-muted-foreground'}`}>{relativeTime(last.createdAt, now, zh)}</time>}</span>
