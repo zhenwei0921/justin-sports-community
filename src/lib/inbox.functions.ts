@@ -3,8 +3,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { resolvePeople } from '@/lib/identity-display';
-import { inboxKeys, ownInboxKey, pageLabel } from '@/lib/managed-pages';
-import { canSendAs, canReadChat, inboxIdentitySchema, openChatSchema, threadSchema, sendMessageSchema, readMessagesSchema, notificationSchema, validChatAttachmentPath } from '@/lib/inbox';
+import { inboxKeys, managedPages, ownInboxKey, pageLabel } from '@/lib/managed-pages';
+import { peopleSearchSchema, likePattern, rankPeople, canSendAs, canReadChat, inboxIdentitySchema, openChatSchema, threadSchema, sendMessageSchema, readMessagesSchema, notificationSchema, validChatAttachmentPath } from '@/lib/inbox';
 
 type Client = SupabaseClient<Database>;
 const keyList = (identity: string) => `(${inboxKeys(identity).join(',')})`;
@@ -108,4 +108,31 @@ export const inboxUnreadCount = createServerFn({ method:'POST' }).middleware([re
   const unread=await client.from('direct_messages').select('id',{count:'exact',head:true}).in('thread_id',ids).not('sender_key','in',keyList(data.identity)).is('read_at',null);
   if(unread.error) throw new Error('Messages unavailable.');
   return (notices.count ?? 0)+(unread.count ?? 0)+groupUnread;
+});
+/** People, pages and clubs the member can start a chat with, found by real name. Only public display fields are returned. */
+export const searchChatPeople = createServerFn({ method:'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => peopleSearchSchema.parse(input)).handler(async ({ data,context }) => {
+  const db = context.supabase;
+  await authorize(db,data.identity);
+  const q = data.query; let keys: string[];
+  if (!q) {
+    const [following,followers] = await Promise.all([
+      db.from('follows').select('followed_key').eq('follower_key',data.identity).limit(30),
+      db.from('follows').select('follower_key').eq('followed_key',data.identity).limit(30),
+    ]);
+    keys = ['justin-sports',...(following.data ?? []).map(r => r.followed_key),...(followers.data ?? []).map(r => r.follower_key)];
+  } else {
+    const pattern = likePattern(q); const lower = q.toLowerCase();
+    const [personal,managed,pages,clubs] = await Promise.all([
+      db.from('profiles').select('id').ilike('name',pattern).limit(15),
+      db.from('managed_identity_profiles').select('identity_id').ilike('name',pattern).limit(5),
+      db.from('managed_page_profiles').select('page_key').ilike('name',pattern).limit(8),
+      db.from('member_clubs').select('id').ilike('name',pattern).limit(8),
+    ]);
+    if (personal.error) throw new Error('Search is unavailable.');
+    keys = [...(personal.data ?? []).map(r => r.id),...(managed.data ?? []).map(r => r.identity_id),...(pages.data ?? []).map(r => r.page_key),...(clubs.data ?? []).map(r => r.id),...managedPages().filter(p => p.name.toLowerCase().includes(lower)).slice(0,10).map(p => p.id)];
+  }
+  const unique = [...new Set(keys)].filter(k => k && k !== data.identity);
+  const people = await resolvePeople(db,unique);
+  const found = unique.flatMap(k => { const p = people.get(k); return p?.name && (!q || p.name.toLowerCase().includes(q.toLowerCase())) ? [{ key:k,name:p.name,badge:p.badge,avatar:p.avatar }] : []; });
+  return (q ? rankPeople(found,q) : found).slice(0,20);
 });

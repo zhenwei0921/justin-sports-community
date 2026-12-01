@@ -24,3 +24,17 @@ export function canReadChat(identity: string, first: string, second: string) { r
 export function incomingUnreadIds(messages: { id: string; sender_key: string; read_at: string | null }[], identity: string) {
   return messages.filter(message => message.sender_key !== identity && !message.read_at).map(message => message.id);
 }
+export const peopleSearchSchema = inboxIdentitySchema.extend({ query: z.string().trim().max(60) });
+/** Escapes wildcard characters so a typed name is matched literally. */
+export const likePattern = (query: string) => `%${query.replace(/[\\%_]/g, m => `\\${m}`)}%`;
+/** The profile ID inside a pasted member or page link; empty when the text is not such a link. */
+export function recipientFromInput(input: string) {
+  const match = /\/(?:members|merchants)\/([^/?#\s]+)/.exec(input.trim());
+  return match?.[1] && chatKeySchema.safeParse(match[1]).success ? match[1] : '';
+}
+/** Search order: exact name, then starts-with, then contains; ties alphabetical. */
+export function rankPeople<T extends { name: string }>(people: T[], query: string) {
+  const q = query.trim().toLowerCase();
+  const score = (n: string) => { const v = n.toLowerCase(); return v === q ? 0 : v.startsWith(q) ? 1 : 2; };
+  return [...people].sort((a, b) => score(a.name) - score(b.name) || a.name.localeCompare(b.name));
+}
