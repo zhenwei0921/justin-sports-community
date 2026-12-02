@@ -7,3 +7,5 @@
 - App-mode chat fits the soft keyboard through --vvh/--vv-top/kb-open set once in AppExperience; chat avatars use QuickProfile (drawer in app mode, plain link on the website).
 - New-chat recipients come from searchChatPeople (name search over public display fields, ranked in inbox.ts); never ask users to type IDs.
 - Club community photo uploads follow club_settings.members_can_upload via canAttachPhotos, re-checked in createForumPost; the Library tab only aggregates forum photos, so there is one permission path.
+- Club events carry club_id + members_only on hosted_events; RLS hides members-only rows from non-members and listClubEvents re-checks per identity (canSeeClubEvent). Club managers edit via can_manage_club_events, which excludes platform admins from independent clubs.
+- Club mute and ownership transfer run only through set_club_mute / transfer_club_ownership; owner_id never changes through a plain update.

@@ -17,7 +17,14 @@ export function validClubAttachmentPath(path: string, userId: string, clubId: st
   return parts.length === 4 && parts[0] === userId && parts[1] === 'club-chats' && parts[2] === clubId && /^[A-Za-z0-9._-]{1,200}$/.test(file) && !file.startsWith('.');
 }
 export const joinSchema = clubIdSchema.extend({ join: z.boolean() });
-export const clubSettingsSchema = clubIdSchema.extend({ joinMode: z.enum(['open', 'approval']), membersPublic: z.boolean(), publicBrowse: z.boolean(), membersCanUpload: z.boolean().default(true) });
+export const clubSettingsSchema = clubIdSchema.extend({ joinMode: z.enum(['open', 'approval']), membersPublic: z.boolean(), publicBrowse: z.boolean(), membersCanUpload: z.boolean().default(true), membersCanHost: z.boolean().default(false) });
+/** Club events: managers always host; members only while the club allows it. Guests never do. */
+export const canHostClubEvent = (manager: boolean, member: boolean, membersCanHost: boolean) => manager || (member && membersCanHost);
+/** Members-only events are shown to approved members, club managers and the event's own host. */
+export const canSeeClubEvent = (membersOnly: boolean, viewer: { member: boolean; manager: boolean; host: boolean }) => !membersOnly || viewer.member || viewer.manager || viewer.host;
+export const clubMuteSchema = clubIdSchema.extend({ muted: z.boolean() });
+export const clubTransferSchema = clubIdSchema.extend({ memberKey: identity });
+export const hostedEventId = z.string().regex(/^hosted-[0-9a-f-]{36}$/);
 /** Forum/library photos: managers and moderators always; members only while the club allows it. */
 export const canAttachPhotos = (privileged: boolean, membersCanUpload: boolean) => privileged || membersCanUpload;
 export const reviewMemberSchema = clubIdSchema.extend({ memberKey: identity, approve: z.boolean() });

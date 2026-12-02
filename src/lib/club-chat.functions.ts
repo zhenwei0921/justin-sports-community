@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { clubIdSchema, clubMessageSchema, clubSettingsSchema, forumDeleteSchema, forumPostSchema, forumReplySchema, forumReplyDeleteSchema, identityOnlySchema, joinSchema, reviewMemberSchema, memberRoleSchema, memberTitleSchema, forumRights, memberBadge, canAttachPhotos, validForumPhoto, validClubAttachmentPath } from '@/lib/club-chat';
+import { clubIdSchema, clubMessageSchema, clubSettingsSchema, forumDeleteSchema, forumPostSchema, forumReplySchema, forumReplyDeleteSchema, identityOnlySchema, joinSchema, reviewMemberSchema, memberRoleSchema, memberTitleSchema, clubMuteSchema, clubTransferSchema, forumRights, memberBadge, canAttachPhotos, validForumPhoto, validClubAttachmentPath } from '@/lib/club-chat';
 import { isMemberClubId } from '@/lib/member-clubs';
 import { findMerchant } from '@/lib/catalog';
 import { resolvePeople } from '@/lib/identity-display';
@@ -31,8 +31,8 @@ async function moderatorAs(db: Db, clubId: string, identity: string) {
 export const loadClubChat = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => clubIdSchema.parse(i)).handler(async ({ data, context }) => {
   const db = context.supabase; await authorize(db, data.identity);
   const [mine, settings, manager] = await Promise.all([
-    db.from('club_members').select('status').eq('club_id', data.clubId).eq('member_key', data.identity).eq('user_id', context.userId).maybeSingle(),
-    db.from('club_settings').select('join_mode,members_public,public_browse,members_can_upload').eq('club_id', data.clubId).maybeSingle(),
+    db.from('club_members').select('status,muted').eq('club_id', data.clubId).eq('member_key', data.identity).eq('user_id', context.userId).maybeSingle(),
+    db.from('club_settings').select('join_mode,members_public,public_browse,members_can_upload,members_can_host').eq('club_id', data.clubId).maybeSingle(),
     managerAs(db, data.clubId, data.identity),
   ]);
   if (mine.error || settings.error) throw new Error('Club could not be loaded.');
@@ -41,7 +41,7 @@ export const loadClubChat = createServerFn({ method: 'POST' }).middleware([requi
   const publicBrowse = settings.data?.public_browse ?? false;
   const status = (mine.data?.status ?? (manager ? 'approved' : null)) as 'approved' | 'pending' | null;
   const ownerKey = await clubOwnerKey(db, data.clubId);
-  const base = { status, manager, ownerKey, joinMode, membersPublic, publicBrowse, membersCanUpload: settings.data?.members_can_upload ?? true, members: 0, messages: [] as Msg[], people: [] as Person[] };
+  const base = { status, manager, ownerKey, joinMode, membersPublic, publicBrowse, membersCanUpload: settings.data?.members_can_upload ?? true, membersCanHost: settings.data?.members_can_host ?? false, muted: mine.data?.muted ?? false, members: 0, messages: [] as Msg[], people: [] as Person[] };
   // Non-members of an open club may see the approved member list; group chat always stays members-only.
   if (status !== 'approved' && !manager && !publicBrowse) return base;
   const [rows, msgs] = await Promise.all([
@@ -84,7 +84,7 @@ export const sendClubMessage = createServerFn({ method: 'POST' }).middleware([re
 
 export const saveClubSettings = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => clubSettingsSchema.parse(i)).handler(async ({ data, context }) => {
   if (!(await managerAs(context.supabase, data.clubId, data.identity))) throw new Error('Only club managers can change these settings.');
-  const r = await context.supabase.from('club_settings').upsert({ club_id: data.clubId, join_mode: data.joinMode, members_public: data.membersPublic, public_browse: data.publicBrowse, members_can_upload: data.membersCanUpload, updated_at: new Date().toISOString() });
+  const r = await context.supabase.from('club_settings').upsert({ club_id: data.clubId, join_mode: data.joinMode, members_public: data.membersPublic, public_browse: data.publicBrowse, members_can_upload: data.membersCanUpload, members_can_host: data.membersCanHost, updated_at: new Date().toISOString() });
   if (r.error) throw new Error('Only club managers can change these settings.');
   return { ok: true };
 });
@@ -204,7 +204,7 @@ export const setClubMemberTitle = createServerFn({ method: 'POST' }).middleware(
 export const loadMyClubs = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => identityOnlySchema.parse(i)).handler(async ({ data, context }) => {
   const db = context.supabase; await authorize(db, data.identity);
   const [r, marks] = await Promise.all([
-    db.from('club_members').select('club_id,status,joined_at').eq('member_key', data.identity).eq('user_id', context.userId).order('joined_at', { ascending: false }),
+    db.from('club_members').select('club_id,status,joined_at,muted').eq('member_key', data.identity).eq('user_id', context.userId).order('joined_at', { ascending: false }),
     db.from('club_chat_reads').select('club_id,last_read_at').eq('member_key', data.identity).eq('user_id', context.userId),
   ]);
   if (r.error) throw new Error('Your communities could not be loaded.');
@@ -228,7 +228,7 @@ export const loadMyClubs = createServerFn({ method: 'POST' }).middleware([requir
     const managed = catalogue ? data.identity === 'justin-sports' : 'owner_id' in club && club.owner_id === context.userId && data.identity === context.userId;
     const a = activity.get(m.club_id);
     const last = a?.last ? { content: a.last.content, kind: a.last.attachment_kind, name: a.last.attachment_name, createdAt: a.last.created_at, sender: a.last.sender_key === data.identity ? 'You' : (people.get(a.last.sender_key)?.name.split(' ')[0] || 'Member') } : null;
-    return [{ clubId: m.club_id, status: m.status as 'approved' | 'pending', managed, unread: a?.unread ?? 0, last, activeAt: last?.createdAt ?? m.joined_at, club: { name: club.name, kind: club.kind, region: club.region, image: 'image' in club ? club.image : undefined } }];
+    return [{ clubId: m.club_id, status: m.status as 'approved' | 'pending', managed, muted: m.muted, unread: m.muted ? 0 : a?.unread ?? 0, last, activeAt: last?.createdAt ?? m.joined_at, club: { name: club.name, kind: club.kind, region: club.region, image: 'image' in club ? club.image : undefined } }];
   }).sort((a, b) => (a.status === 'pending' ? 1 : 0) - (b.status === 'pending' ? 1 : 0) || b.activeAt.localeCompare(a.activeAt));
 });
 
@@ -273,4 +273,18 @@ export const loadClubAnnouncements = createServerFn({ method: 'POST' }).middlewa
     const postReplies = (replies.data ?? []).filter(x => x.post_id === r.id).map(x => ({ id: x.id, name: people.get(x.author_key)?.name || 'Member', body: x.body, createdAt: x.created_at }));
     return { id: r.id, clubId: r.club_id, club: names.get(r.club_id) ?? 'Club', announcement: r.announcement, title: r.title, body: r.body, author: people.get(r.author_key)?.name || 'Member', authorKey: r.author_key, authorAvatar: people.get(r.author_key)?.avatar || undefined, createdAt: r.created_at, photos: (signed?.data ?? []).flatMap(photo => photo.signedUrl ? [photo.signedUrl] : []), likeCount: postLikes.length, liked: postLikes.some(l => l.liker_key === data.identity), replies: postReplies };
   }));
+});
+
+/** Mute silences this community's unread dot and forum notifications for the acting identity only. */
+export const setClubMute = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => clubMuteSchema.parse(i)).handler(async ({ data, context }) => {
+  const r = await context.supabase.rpc('set_club_mute', { _club: data.clubId, identity_key: data.identity, _muted: data.muted });
+  if (r.error) throw new Error('Could not change notifications for this community.');
+  return { ok: true };
+});
+
+/** Only the creator of a member-created club can hand it over; the database re-checks owner and target. */
+export const transferClubOwnership = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => clubTransferSchema.parse(i)).handler(async ({ data, context }) => {
+  const r = await context.supabase.rpc('transfer_club_ownership', { _club: data.clubId, identity_key: data.identity, _new_key: data.memberKey });
+  if (r.error) throw new Error('Ownership could not be transferred. Choose an approved member with a personal account.');
+  return { ok: true };
 });

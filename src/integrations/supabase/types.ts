@@ -146,6 +146,7 @@ export type Database = {
           club_id: string
           joined_at: string
           member_key: string
+          muted: boolean
           role: string
           status: string
           title: string
@@ -157,6 +158,7 @@ export type Database = {
           club_id: string
           joined_at?: string
           member_key?: string
+          muted?: boolean
           role?: string
           status?: string
           title?: string
@@ -167,6 +169,7 @@ export type Database = {
           club_id?: string
           joined_at?: string
           member_key?: string
+          muted?: boolean
           role?: string
           status?: string
           title?: string
@@ -389,6 +392,7 @@ export type Database = {
         Row: {
           club_id: string
           join_mode: string
+          members_can_host: boolean
           members_can_upload: boolean
           members_public: boolean
           public_browse: boolean
@@ -398,6 +402,7 @@ export type Database = {
         Insert: {
           club_id: string
           join_mode?: string
+          members_can_host?: boolean
           members_can_upload?: boolean
           members_public?: boolean
           public_browse?: boolean
@@ -406,6 +411,7 @@ export type Database = {
         Update: {
           club_id?: string
           join_mode?: string
+          members_can_host?: boolean
           members_can_upload?: boolean
           members_public?: boolean
           public_browse?: boolean
@@ -633,27 +639,33 @@ export type Database = {
       }
       hosted_events: {
         Row: {
+          club_id: string | null
           created_at: string
           details: NonNullable<Json>
           host_key: string
           id: string
+          members_only: boolean
           owner_id: string
           published: boolean
         }
         ComputedFields: never
         Insert: {
+          club_id?: string | null
           created_at?: string
           details: NonNullable<Json>
           host_key: string
           id?: string
+          members_only?: boolean
           owner_id?: string
           published?: boolean
         }
         Update: {
+          club_id?: string | null
           created_at?: string
           details?: NonNullable<Json>
           host_key?: string
           id?: string
+          members_only?: boolean
           owner_id?: string
           published?: boolean
         }
@@ -1304,6 +1316,8 @@ export type Database = {
         Args: { chat: string; identity_key: string; members: string[] }
         Returns: number
       }
+      can_host_club_event: { Args: { _club: string }; Returns: boolean }
+      can_manage_club_events: { Args: { _club: string }; Returns: boolean }
       can_use_chat_identity: {
         Args: { identity_key: string }
         Returns: boolean
@@ -1432,6 +1446,14 @@ export type Database = {
       }
       remove_group_member: {
         Args: { chat: string; identity_key: string; member: string }
+        Returns: undefined
+      }
+      set_club_mute: {
+        Args: { _club: string; _muted: boolean; identity_key: string }
+        Returns: undefined
+      }
+      transfer_club_ownership: {
+        Args: { _club: string; _new_key: string; identity_key: string }
         Returns: undefined
       }
       transfer_group_ownership: {

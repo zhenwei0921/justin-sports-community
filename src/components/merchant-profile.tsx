@@ -24,6 +24,7 @@ import { merchantOffers, useArenaEvents, eventOffer, usePhaseTwoText, type Offer
 import { listShopProducts } from '@/lib/shop-products.functions';
 import { productOffer } from '@/lib/shop-products';
 import { useCatalogStates } from '@/hooks/use-catalog-states';
+import { listClubEvents } from '@/lib/hosted-events.functions';
 
 export function MerchantProfileView({ merchant: original, club }: { merchant: Merchant & { cover?: string }; club?: MemberClub }) {
   const t = usePhaseTwoText(); const { user, actor, requireAccount } = useAccount(); const navigate = useNavigate(); const chat = useServerFn(openChat);
@@ -32,7 +33,8 @@ export function MerchantProfileView({ merchant: original, club }: { merchant: Me
   const { posts, findMember } = useCommunity(); const { events: allEvents, addDraft } = useArenaEvents(); const states = useCatalogStates();
   const products = useQuery({ queryKey: ['shop-products'], queryFn: () => listShopProducts() });
   const [tab, setTab] = useState('Feed'); const [offer, setOffer] = useState<Offer | null>(null); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [creating, setCreating] = useState('');
-  const feed = posts.filter(p => p.memberId === m.id && !p.archived); const events = allEvents.filter(e => !states.has(e.id) && e.merchantId === m.id && (e.kind === 'activity' || e.kind === 'tournament'));
+  const clubEventsFn = useServerFn(listClubEvents); const memberEvents = useQuery({ queryKey: ['hosted-events', 'club', original.id, actor], queryFn: () => clubEventsFn({ data: { clubId: original.id, identity: actor } }), enabled: !!user && !!actor, retry: false });
+  const feed = posts.filter(p => p.memberId === m.id && !p.archived); const events = [...(memberEvents.data?.events ?? []).filter(e => e.membersOnly), ...allEvents.filter(e => !states.has(e.id) && e.merchantId === m.id && (e.kind === 'activity' || e.kind === 'tournament'))];
   const offers = [...merchantOffers.filter(o => o.merchantId === m.id), ...(products.data ?? []).filter(p => p.sellerKey === m.id).map(p => ({ ...productOffer(p), merchantId: m.id }))];
   const tabs = merchantTabs({ feed: feed.length, events: events.length, products: offers.filter(o => o.kind === 'product').length, programmes: offers.filter(o => o.kind !== 'product').length }); const active = tabs.includes(tab) ? tab : tabs[0];
   const author = findMember(m.id) ?? { id: m.id, name: m.name, handle: '@' + m.id, badge: m.kind, bio: m.bio, clubs: [], avatar: m.image ?? '', sessions: 0, followers: 0, following: 0 };

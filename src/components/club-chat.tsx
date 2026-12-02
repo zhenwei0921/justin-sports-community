@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { Check, Clock, Copy, Globe, LayoutGrid, List, Lock, MessageCircle, MoreHorizontal, Paperclip, Search, Send, Settings, Share2, Users, X } from 'lucide-react';
+import { Bell, BellOff, Check, Clock, Copy, Globe, LayoutGrid, List, Lock, MessageCircle, MoreHorizontal, Paperclip, Search, Send, Settings, Share2, Users, X } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer';
 import { ClubEvents, ClubLibrary } from '@/components/club-extras';
@@ -9,7 +9,10 @@ import { ChatAttachControls, ChatAttachment, removeChatFile, uploadChatFile } fr
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Switch } from '@/components/ui/switch';
-import { markClubChatRead, loadClubChat, loadMyClubs, reviewClubMember, saveClubSettings, setClubMemberRole, setClubMemberTitle, sendClubMessage, setClubMembership } from '@/lib/club-chat.functions';
+import { markClubChatRead, loadClubChat, loadMyClubs, reviewClubMember, saveClubSettings, setClubMemberRole, setClubMemberTitle, sendClubMessage, setClubMembership, setClubMute, transferClubOwnership } from '@/lib/club-chat.functions';
+import { loadInbox, sendMessage } from '@/lib/inbox.functions';
+import { loadGroups, sendGroupMessage } from '@/lib/group-chat.functions';
+import { isMemberClubId } from '@/lib/member-clubs';
 import { useLang } from '@/lib/i18n';
 import { ClubForum } from '@/components/club-forum';
 import { useAccount } from '@/components/account-provider';
@@ -25,7 +28,7 @@ export function ClubChat({ clubId, clubName, initialTab, focusPost }: { clubId: 
   const roleLabel = (r: string) => r === 'owner' ? t('Owner', '创建者') : r === 'admin' ? t('Admin', '管理员') : r === 'moderator' ? t('Moderator', '版主') : t('Member', '成员');
   const qc = useQueryClient();
   const { actor: identity, user } = useAccount();
-  const load = useServerFn(loadClubChat), send = useServerFn(sendClubMessage), member = useServerFn(setClubMembership), settings = useServerFn(saveClubSettings), review = useServerFn(reviewClubMember), setRole = useServerFn(setClubMemberRole), setTitle = useServerFn(setClubMemberTitle);
+  const load = useServerFn(loadClubChat), send = useServerFn(sendClubMessage), member = useServerFn(setClubMembership), settings = useServerFn(saveClubSettings), review = useServerFn(reviewClubMember), setRole = useServerFn(setClubMemberRole), setTitle = useServerFn(setClubMemberTitle), mute = useServerFn(setClubMute), transfer = useServerFn(transferClubOwnership), inboxFn = useServerFn(loadInbox), groupsFn = useServerFn(loadGroups), dm = useServerFn(sendMessage), gm = useServerFn(sendGroupMessage);
   const key = ['club-chat', clubId, identity];
   const chat = useQuery({ queryKey: key, queryFn: () => load({ data: { clubId, identity } }), enabled: !!identity, refetchInterval: 8000 });
   const [text, setText] = useState('');
@@ -36,6 +39,8 @@ export function ClubChat({ clubId, clubName, initialTab, focusPost }: { clubId: 
   const [compose, setCompose] = useState(false);
   const [share, setShare] = useState('');
   const [copied, setCopied] = useState(false);
+  const [sent, setSent] = useState<string[]>([]);
+  const recent = useQuery({ queryKey: ['share-targets', identity], enabled: !!share && !!identity, queryFn: async () => { const [i, g] = await Promise.all([inboxFn({ data: { identity } }), groupsFn({ data: { identity } })]); return [...i.chats.map(c => ({ id: c.id, group: false, name: c.name, avatar: c.avatar, at: c.updatedAt })), ...g.map(x => ({ id: x.id, group: true, name: x.title, avatar: x.avatar, at: x.updatedAt }))].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 8); } });
   const myClubs = useServerFn(loadMyClubs);
   const clubs = useQuery({ queryKey: ['my-clubs', identity], queryFn: () => myClubs({ data: { identity } }), enabled: !!identity, refetchInterval: 15000 });
   const [busy, setBusy] = useState(false);
@@ -66,23 +71,25 @@ export function ClubChat({ clubId, clubName, initialTab, focusPost }: { clubId: 
   const canMod = d.manager || d.people.some(p => p.key === identity && p.role === 'moderator');
   const canUpload = canMod || d.membersCanUpload;
   const unread = clubs.data?.find(c => c.clubId === clubId)?.unread ?? 0;
-  const saveSet = (patch: { joinMode?: 'open' | 'approval'; publicBrowse?: boolean; membersCanUpload?: boolean }) => run(() => settings({ data: { clubId, identity, joinMode: d.joinMode, membersPublic: d.membersPublic, publicBrowse: d.publicBrowse, membersCanUpload: d.membersCanUpload, ...patch } }));
+  const saveSet = (patch: { joinMode?: 'open' | 'approval'; publicBrowse?: boolean; membersCanUpload?: boolean; membersCanHost?: boolean }) => run(() => settings({ data: { clubId, identity, joinMode: d.joinMode, membersPublic: d.membersPublic, publicBrowse: d.publicBrowse, membersCanUpload: d.membersCanUpload, membersCanHost: d.membersCanHost, ...patch } }));
   const join = () => run(() => member({ data: { clubId, identity, join: true } }));
   const menu = (p: (typeof d.people)[number]) => d.manager && <DropdownMenu><DropdownMenuTrigger asChild><Button size="icon" variant="ghost" disabled={busy} aria-label={t(`Edit ${p.name}`, `编辑 ${p.name}`)}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
       <DropdownMenuItem onSelect={() => setEdit({ key: p.key, name: p.name, ...parseTitle(p.title) })}>{t('Set custom title', '设置自定义称号')}</DropdownMenuItem>
       {p.key !== identity && p.role !== 'owner' && <>{(['admin', 'moderator', 'member'] as const).filter(r => r !== p.role).map(r => <DropdownMenuItem key={r} onSelect={() => run(() => setRole({ data: { clubId, identity, memberKey: p.key, role: r } }))}>{t(`Set as ${roleLabel(r)}`, `设为${roleLabel(r)}`)}</DropdownMenuItem>)}
+      {d.ownerKey === identity && isMemberClubId(clubId) && /^[0-9a-f-]{36}$/.test(p.key) && <DropdownMenuItem onSelect={() => { if (window.confirm(t(`Make ${p.name} the owner of this club? You will become an admin and cannot undo this yourself.`, `确定把创建者身份转让给 ${p.name}？你将变为管理员，且无法自行撤销。`))) run(() => transfer({ data: { clubId, identity, memberKey: p.key } })); }}>{t('Transfer ownership', '转让创建者')}</DropdownMenuItem>}
       <DropdownMenuItem className="text-destructive" onSelect={() => { if (window.confirm(t(`Remove ${p.name} from the club?`, `确定将 ${p.name} 移出社团？`))) run(() => review({ data: { clubId, identity, memberKey: p.key, approve: false } })); }}>{t('Remove from club', '移出社团')}</DropdownMenuItem></>}
     </DropdownMenuContent></DropdownMenu>;
   const tabLabel = (k: string) => k === 'feed' ? t('Feed', '动态') : k === 'members' ? t('Members', '成员') : k === 'events' ? t('Events', '活动') : k === 'library' ? t('Library', '资料馆') : t('Manage', '管理');
   return <div className="club-chat">
     <div className="cc-actions">
-      <span className="cc-status">{d.publicBrowse ? <Globe size={14} /> : <Lock size={14} />}{d.publicBrowse ? t('Public', '公开') : t('Private', '私密')} · {d.members} {t('members', '位成员')}</span>
+      <span className="cc-status">{d.publicBrowse ? <Globe size={14} /> : <Lock size={14} />}{d.publicBrowse ? t('Public', '公开') : t('Private', '私密')} · {d.members} {t('members', '位成员')}{d.muted && <BellOff size={13} aria-label={t('Muted', '已免打扰')} />}</span>
       <div className="cc-pills">
-        <button type="button" className="cc-pill" aria-pressed={tab === 'chat'} onClick={() => setTab('chat')}><MessageCircle size={16} />{t('Chat', '群聊')}{unread > 0 && tab !== 'chat' && <span className="cc-dot" aria-label={t(`${unread} unread`, `${unread} 条未读`)} />}</button>
-        <button type="button" className="cc-pill" onClick={() => { setCopied(false); setShare(`${window.location.origin}/communities/${clubId}`); }}><Share2 size={16} />{t('Share', '分享')}</button>
+        <button type="button" className="cc-pill" aria-pressed={tab === 'chat'} onClick={() => setTab('chat')}><MessageCircle size={16} />{t('Chat', '群聊')}{unread > 0 && !d.muted && tab !== 'chat' && <span className="cc-dot" aria-label={t(`${unread} unread`, `${unread} 条未读`)} />}</button>
+        <button type="button" className="cc-pill" onClick={() => { setCopied(false); setSent([]); setShare(`${window.location.origin}/communities/${clubId}`); }}><Share2 size={16} />{t('Share', '分享')}</button>
         <DropdownMenu><DropdownMenuTrigger asChild><button type="button" className="cc-pill" aria-label={t('Community settings', '社群设置')}><Settings size={16} /></button></DropdownMenuTrigger><DropdownMenuContent align="end">
           {d.manager && <DropdownMenuItem onSelect={() => setTab('manage')}>{t('Manage console', '管理后台')}</DropdownMenuItem>}
           <DropdownMenuItem asChild><Link to="/merchants/$id" params={{ id: clubId }}>{d.manager ? t('Edit club page', '编辑俱乐部主页') : t('View club page', '查看俱乐部主页')}</Link></DropdownMenuItem>
+          {d.status === 'approved' && <DropdownMenuItem onSelect={() => run(() => mute({ data: { clubId, identity, muted: !d.muted } }))}>{d.muted ? <Bell size={15} /> : <BellOff size={15} />}{d.muted ? t('Turn notifications on', '取消免打扰') : t('Mute this community', '消息免打扰')}</DropdownMenuItem>}
           {visitor && <DropdownMenuItem onSelect={join}>{d.joinMode === 'approval' ? t('Request to join', '申请加入') : t('Join our club', '加入社团')}</DropdownMenuItem>}
           {d.status === 'approved' && <DropdownMenuItem className="text-destructive" onSelect={() => { if (window.confirm(t('Leave this club?', '确定退出这个社团？'))) run(() => member({ data: { clubId, identity, join: false } })); }}>{t('Leave club', '退出社团')}</DropdownMenuItem>}
         </DropdownMenuContent></DropdownMenu>
@@ -115,7 +122,7 @@ export function ClubChat({ clubId, clubName, initialTab, focusPost }: { clubId: 
         : <ul className="grid gap-2">{shown.map(p => <li key={p.key} className="cc-member-row"><span className="flex min-w-0 flex-wrap items-center gap-2"><QuickProfile id={p.key} name={p.name} avatar={p.avatar} size={36} showName /><span className={`rounded-full px-2 py-0.5 text-xs ${p.role === 'member' ? 'bg-muted text-muted-foreground' : 'bg-primary/15 text-primary'}`}>{roleLabel(p.role)}</span><MemberTitle title={p.title} /></span>{menu(p)}</li>)}</ul>}
       {!shown.length && <p className="text-muted-foreground">{q ? t('No members match your search.', '没有找到匹配的成员。') : t('No members yet.', '暂无成员。')}</p>}
     </div>}
-    {tab === 'events' && <ClubEvents clubId={clubId} zh={lang === 'zh'} />}
+    {tab === 'events' && <ClubEvents clubId={clubId} clubName={clubName} zh={lang === 'zh'} />}
     {tab === 'library' && <ClubLibrary clubId={clubId} zh={lang === 'zh'} canUpload={canUpload && d.status === 'approved'} onAdd={() => { setTab('feed'); setCompose(true); }} />}
     {tab === 'manage' && d.manager && <div className="grid gap-4">
       <h3 className="font-display text-xl">{t('Joining & privacy', '入会与隐私')}</h3>
@@ -123,11 +130,15 @@ export function ClubChat({ clubId, clubName, initialTab, focusPost }: { clubId: 
       <label className="flex items-center justify-between gap-3"><span>{t('Open community: non-members can browse the feed and member list', '公开社群：非成员可浏览动态和成员列表')}<small className="block text-muted-foreground">{t('Group chat always stays members-only.', '群聊始终仅限成员。')}</small></span><Switch checked={d.publicBrowse} disabled={busy} onCheckedChange={v => saveSet({ publicBrowse: v })} /></label>
       <h3 className="font-display text-xl">{t('Library', '资料馆')}</h3>
       <label className="flex items-center justify-between gap-3"><span>{t('Members can add photos', '普通成员可上传照片')}<small className="block text-muted-foreground">{t('When off, only managers and moderators can post photos.', '关闭后只有管理员和版主可以发布照片。')}</small></span><Switch checked={d.membersCanUpload} disabled={busy} onCheckedChange={v => saveSet({ membersCanUpload: v })} /></label>
+      <h3 className="font-display text-xl">{t('Events', '活动')}</h3>
+      <label className="flex items-center justify-between gap-3"><span>{t('Members can host events', '普通成员可发起活动')}<small className="block text-muted-foreground">{t('When off, only the owner and admins can publish club events.', '关闭后只有创建者和管理员可以发布俱乐部活动。')}</small></span><Switch checked={d.membersCanHost} disabled={busy} onCheckedChange={v => saveSet({ membersCanHost: v })} /></label>
       <div><h3 className="font-display text-xl">{t('Waiting for approval', '待审核')}</h3>{pending.length ? <ul className="grid gap-2 mt-2">{pending.map(p => <li key={p.key} className="flex items-center justify-between gap-2"><PersonLink id={p.key} name={p.name} avatar={p.avatar} size={32} /><span className="flex gap-1"><Button size="sm" disabled={busy} onClick={() => run(() => review({ data: { clubId, identity, memberKey: p.key, approve: true } }))}><Check />{t('Approve', '通过')}</Button><Button size="sm" variant="outline" disabled={busy} onClick={() => run(() => review({ data: { clubId, identity, memberKey: p.key, approve: false } }))}><X />{t('Decline', '拒绝')}</Button></span></li>)}</ul> : <p className="text-muted-foreground">{t('No requests right now.', '暂无申请。')}</p>}</div>
       <div className="flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={() => setTab('members')}><Users />{t('Roles & titles', '角色与称号')}</Button><Button variant="outline" size="sm" asChild><Link to="/merchants/$id" params={{ id: clubId }}>{t('Edit club profile', '编辑俱乐部资料')}</Link></Button></div>
     </div>}
     <Drawer open={!!share} onOpenChange={o => !o && setShare('')}><DrawerContent className="cc-share">
       <DrawerTitle>{t(`Share ${clubName}`, `分享 ${clubName}`)}</DrawerTitle><DrawerDescription>{t('Invite friends to this community.', '邀请朋友加入这个社群。')}</DrawerDescription>
+      {!!recent.data?.length && <><p className="cc-share-label">{t('Send in JustIn Sports', '站内发送')}</p><ul className="cc-share-list">{recent.data.map(c => <li key={c.id}><PersonAvatar name={c.name} avatar={c.avatar} size={36} /><span className="min-w-0 truncate">{c.name}{c.group && <small> · {t('Group', '群聊')}</small>}</span><Button size="sm" variant={sent.includes(c.id) ? 'outline' : 'sport'} disabled={sent.includes(c.id)} onClick={() => { const text = `${clubName} · ${t('Join our community', '加入我们的社群')} ${share}`; (c.group ? gm({ data: { identity, groupId: c.id, text } }) : dm({ data: { identity, threadId: c.id, text } })).then(() => setSent(s => [...s, c.id]), () => setError(t('Could not send. Please try again.', '发送失败，请重试。'))); }}>{sent.includes(c.id) ? <><Check />{t('Sent', '已发送')}</> : <><Send />{t('Send', '发送')}</>}</Button></li>)}</ul></>}
+      {recent.isLoading && <p className="text-sm text-muted-foreground">{t('Loading your chats…', '正在加载聊天…')}</p>}
       <p className="cc-share-link">{share}</p>
       <Button variant="sport" onClick={() => { void navigator.clipboard.writeText(share).then(() => setCopied(true)).catch(() => setError(t('Could not copy the link.', '无法复制链接。'))); }}>{copied ? <Check /> : <Copy />}{copied ? t('Link copied', '链接已复制') : t('Copy link', '复制链接')}</Button>
       <Button variant="outline" onClick={() => { if (navigator.share) void navigator.share({ title: clubName, url: share }).catch(() => undefined); else window.open(`https://wa.me/?text=${encodeURIComponent(`${clubName} ${share}`)}`, '_blank', 'noopener'); }}><Share2 />{t('Share to other apps', '分享到其他应用')}</Button>
