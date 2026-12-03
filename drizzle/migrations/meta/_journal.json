@@ -365,6 +365,13 @@
       "when": 1796200295662,
       "tag": "0051_club_events_visibility_mute_transfer",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1796317870820,
+      "tag": "0052_club_chat_channels",
+      "breakpoints": true
     }
   ]
 }

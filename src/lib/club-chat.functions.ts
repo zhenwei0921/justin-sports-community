@@ -2,13 +2,23 @@ import { createServerFn } from '@tanstack/react-start';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { clubIdSchema, clubMessageSchema, clubSettingsSchema, forumDeleteSchema, forumPostSchema, forumReplySchema, forumReplyDeleteSchema, identityOnlySchema, joinSchema, reviewMemberSchema, memberRoleSchema, memberTitleSchema, clubMuteSchema, clubTransferSchema, forumRights, memberBadge, canAttachPhotos, validForumPhoto, validClubAttachmentPath } from '@/lib/club-chat';
+import { clubIdSchema, clubChatSchema, clubChannelSchema, clubChannelDeleteSchema, channelSince, clubMessageSchema, clubSettingsSchema, forumDeleteSchema, forumPostSchema, forumReplySchema, forumReplyDeleteSchema, identityOnlySchema, joinSchema, reviewMemberSchema, memberRoleSchema, memberTitleSchema, clubMuteSchema, clubTransferSchema, forumRights, memberBadge, canAttachPhotos, validForumPhoto, validClubAttachmentPath } from '@/lib/club-chat';
 import { isMemberClubId } from '@/lib/member-clubs';
 import { findMerchant } from '@/lib/catalog';
 import { resolvePeople } from '@/lib/identity-display';
 
 type Db = SupabaseClient<Database>;
 type Msg = { id: string; key: string; name: string; avatar: string; title: string; mine: boolean; content: string; createdAt: string; attachmentUrl: string | null; attachmentKind: string | null; attachmentName: string | null };
+type Channel = { id: string; name: string; unread: number };
+type Mark = { channel: string; last_read_at: string };
+/** Unread count per channel ('' is General) for one identity in one club. */
+async function channelUnread(db: Db, clubId: string, identity: string, ids: string[], marks: Mark[], joinedAt: string) {
+  return new Map(await Promise.all(ids.map(async id => {
+    const q = db.from('club_messages').select('id', { count: 'exact', head: true }).eq('club_id', clubId).neq('sender_key', identity).gt('created_at', channelSince(marks, id, joinedAt));
+    const r = await (id ? q.eq('channel_id', id) : q.is('channel_id', null));
+    return [id, r.count ?? 0] as const;
+  })));
+}
 type Person = { key: string; name: string; avatar: string; status: 'approved' | 'pending'; role: 'owner' | 'admin' | 'moderator' | 'member'; title: string };
 
 async function authorize(db: Db, identity: string) {
@@ -28,10 +38,10 @@ async function moderatorAs(db: Db, clubId: string, identity: string) {
   return r.data === true;
 }
 
-export const loadClubChat = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => clubIdSchema.parse(i)).handler(async ({ data, context }) => {
+export const loadClubChat = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => clubChatSchema.parse(i)).handler(async ({ data, context }) => {
   const db = context.supabase; await authorize(db, data.identity);
   const [mine, settings, manager] = await Promise.all([
-    db.from('club_members').select('status,muted').eq('club_id', data.clubId).eq('member_key', data.identity).eq('user_id', context.userId).maybeSingle(),
+    db.from('club_members').select('status,muted,joined_at').eq('club_id', data.clubId).eq('member_key', data.identity).eq('user_id', context.userId).maybeSingle(),
     db.from('club_settings').select('join_mode,members_public,public_browse,members_can_upload,members_can_host').eq('club_id', data.clubId).maybeSingle(),
     managerAs(db, data.clubId, data.identity),
   ]);
@@ -41,13 +51,23 @@ export const loadClubChat = createServerFn({ method: 'POST' }).middleware([requi
   const publicBrowse = settings.data?.public_browse ?? false;
   const status = (mine.data?.status ?? (manager ? 'approved' : null)) as 'approved' | 'pending' | null;
   const ownerKey = await clubOwnerKey(db, data.clubId);
-  const base = { status, manager, ownerKey, joinMode, membersPublic, publicBrowse, membersCanUpload: settings.data?.members_can_upload ?? true, membersCanHost: settings.data?.members_can_host ?? false, muted: mine.data?.muted ?? false, members: 0, messages: [] as Msg[], people: [] as Person[] };
+  const base = { status, manager, ownerKey, joinMode, membersPublic, publicBrowse, membersCanUpload: settings.data?.members_can_upload ?? true, membersCanHost: settings.data?.members_can_host ?? false, muted: mine.data?.muted ?? false, members: 0, messages: [] as Msg[], people: [] as Person[], channels: [] as Channel[], channel: '' };
   // Non-members of an open club may see the approved member list; group chat always stays members-only.
   if (status !== 'approved' && !manager && !publicBrowse) return base;
-  const [rows, msgs] = await Promise.all([
+  if (status === 'approved' || manager) await db.rpc('ensure_club_channels', { _club: data.clubId });
+  const [rows, chans, marks] = await Promise.all([
     db.from('club_members').select('member_key,status,role,title,title_style').eq('club_id', data.clubId).order('joined_at').limit(500),
-    status === 'approved' ? db.from('club_messages').select('id,sender_key,content,created_at,attachment_path,attachment_kind,attachment_name').eq('club_id', data.clubId).order('created_at', { ascending: false }).limit(100) : Promise.resolve({ data: [], error: null }),
+    db.from('club_channels').select('id,name').eq('club_id', data.clubId).order('position').order('created_at'),
+    db.from('club_chat_reads').select('channel,last_read_at').eq('club_id', data.clubId).eq('member_key', data.identity).eq('user_id', context.userId),
   ]);
+  // An unknown or deleted channel falls back to General rather than failing.
+  const channel = (chans.data ?? []).some(c => c.id === data.channel) ? data.channel ?? '' : '';
+  const mq = db.from('club_messages').select('id,sender_key,content,created_at,attachment_path,attachment_kind,attachment_name').eq('club_id', data.clubId);
+  const [msgs, counts] = await Promise.all([
+    status === 'approved' ? (channel ? mq.eq('channel_id', channel) : mq.is('channel_id', null)).order('created_at', { ascending: false }).limit(100) : Promise.resolve({ data: [], error: null }),
+    status === 'approved' ? channelUnread(db, data.clubId, data.identity, ['', ...(chans.data ?? []).map(c => c.id)], marks.data ?? [], mine.data?.joined_at ?? new Date().toISOString()) : Promise.resolve(new Map<string, number>()),
+  ]);
+  const channels: Channel[] = [{ id: '', name: 'General' }, ...(chans.data ?? [])].map(c => ({ id: c.id, name: c.name, unread: c.id === channel ? 0 : counts.get(c.id) ?? 0 }));
   if (rows.error || msgs.error) throw new Error('Group chat could not be loaded.');
   const people = await resolvePeople(db, [...(rows.data ?? []).map(r => r.member_key), ...(msgs.data ?? []).map(m => m.sender_key)]);
   // Membership is verified above; the database only allows attachment paths inside this club's folder.
@@ -60,7 +80,7 @@ export const loadClubChat = createServerFn({ method: 'POST' }).middleware([requi
   }
   const list = (rows.data ?? []).filter(r => manager || r.status === 'approved').map(r => { const p = people.get(r.member_key); return { key: r.member_key, name: p?.name || 'Member', avatar: p?.avatar ?? '', status: r.status as Person['status'], role: memberBadge(r.member_key, ownerKey, r.role), title: r.title ? `${r.title_style}|${r.title}` : '' }; });
   const titles = new Map((rows.data ?? []).map(r => [r.member_key, r.title ? `${r.title_style}|${r.title}` : '']));
-  return { ...base, members: list.filter(p => p.status === 'approved').length, people: list, messages: (msgs.data ?? []).reverse().map(m => { const p = people.get(m.sender_key); return { id: m.id, key: m.sender_key, name: p?.name || 'Member', avatar: p?.avatar ?? '', title: titles.get(m.sender_key) ?? '', mine: m.sender_key === data.identity, content: m.content, createdAt: m.created_at, attachmentUrl: m.attachment_path ? urls.get(m.attachment_path) ?? null : null, attachmentKind: m.attachment_kind, attachmentName: m.attachment_name }; }) };
+  return { ...base, channels, channel, members: list.filter(p => p.status === 'approved').length, people: list, messages: (msgs.data ?? []).reverse().map(m => { const p = people.get(m.sender_key); return { id: m.id, key: m.sender_key, name: p?.name || 'Member', avatar: p?.avatar ?? '', title: titles.get(m.sender_key) ?? '', mine: m.sender_key === data.identity, content: m.content, createdAt: m.created_at, attachmentUrl: m.attachment_path ? urls.get(m.attachment_path) ?? null : null, attachmentKind: m.attachment_kind, attachmentName: m.attachment_name }; }) };
 });
 
 export const setClubMembership = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => joinSchema.parse(i)).handler(async ({ data, context }) => {
@@ -77,7 +97,7 @@ export const sendClubMessage = createServerFn({ method: 'POST' }).middleware([re
   await authorize(context.supabase, data.identity);
   const file = data.attachment;
   if (file && !validClubAttachmentPath(file.path, context.userId, data.clubId)) throw new Error('This attachment is not allowed.');
-  const r = await context.supabase.from('club_messages').insert({ club_id: data.clubId, user_id: context.userId, sender_key: data.identity, content: data.content || `📎 ${file?.name ?? ''}`, attachment_path: file?.path ?? null, attachment_kind: file?.kind ?? null, attachment_name: file?.name ?? null });
+  const r = await context.supabase.from('club_messages').insert({ club_id: data.clubId, user_id: context.userId, sender_key: data.identity, channel_id: data.channel ?? null, content: data.content || `📎 ${file?.name ?? ''}`, attachment_path: file?.path ?? null, attachment_kind: file?.kind ?? null, attachment_name: file?.name ?? null });
   if (r.error) throw new Error('Join the club to post in its group chat.');
   return { ok: true };
 });
@@ -205,20 +225,23 @@ export const loadMyClubs = createServerFn({ method: 'POST' }).middleware([requir
   const db = context.supabase; await authorize(db, data.identity);
   const [r, marks] = await Promise.all([
     db.from('club_members').select('club_id,status,joined_at,muted').eq('member_key', data.identity).eq('user_id', context.userId).order('joined_at', { ascending: false }),
-    db.from('club_chat_reads').select('club_id,last_read_at').eq('member_key', data.identity).eq('user_id', context.userId),
+    db.from('club_chat_reads').select('club_id,channel,last_read_at').eq('member_key', data.identity).eq('user_id', context.userId),
   ]);
   if (r.error) throw new Error('Your communities could not be loaded.');
   const ids = (r.data ?? []).map(m => m.club_id).filter(isMemberClubId);
+  const joined = (r.data ?? []).filter(m => m.status === 'approved').map(m => m.club_id);
+  const chans = joined.length ? await db.from('club_channels').select('id,club_id,name').in('club_id', joined).order('position').order('created_at') : { data: [] };
   const created = ids.length ? await db.from('member_clubs').select('id,name,kind,region,owner_id').in('id', ids) : { data: [], error: null };
   if (created.error) throw new Error('Your communities could not be loaded.');
   // WhatsApp-style preview: latest group-chat message and unread count since this identity last opened the chat.
   const activity = new Map(await Promise.all((r.data ?? []).filter(m => m.status === 'approved').map(async m => {
-    const since = marks.data?.find(k => k.club_id === m.club_id)?.last_read_at ?? m.joined_at;
-    const [last, unread] = await Promise.all([
-      db.from('club_messages').select('sender_key,content,created_at,attachment_kind,attachment_name').eq('club_id', m.club_id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
-      db.from('club_messages').select('id', { count: 'exact', head: true }).eq('club_id', m.club_id).neq('sender_key', data.identity).gt('created_at', since),
+    const list = [{ id: '', name: 'General' }, ...(chans.data ?? []).filter(c => c.club_id === m.club_id)];
+    const [last, counts] = await Promise.all([
+      db.from('club_messages').select('sender_key,content,created_at,attachment_kind,attachment_name,channel_id').eq('club_id', m.club_id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+      channelUnread(db, m.club_id, data.identity, list.map(c => c.id), (marks.data ?? []).filter(k => k.club_id === m.club_id), m.joined_at),
     ]);
-    return [m.club_id, { last: last.data, unread: unread.count ?? 0 }] as const;
+    const channels = list.map(c => ({ id: c.id, name: c.name, unread: counts.get(c.id) ?? 0 }));
+    return [m.club_id, { last: last.data, channels, unread: channels.reduce((n, c) => n + c.unread, 0) }] as const;
   })));
   const people = await resolvePeople(db, [...activity.values()].flatMap(a => a.last ? [a.last.sender_key] : []));
   return (r.data ?? []).flatMap(m => {
@@ -227,14 +250,36 @@ export const loadMyClubs = createServerFn({ method: 'POST' }).middleware([requir
     if (!club) return [];
     const managed = catalogue ? data.identity === 'justin-sports' : 'owner_id' in club && club.owner_id === context.userId && data.identity === context.userId;
     const a = activity.get(m.club_id);
-    const last = a?.last ? { content: a.last.content, kind: a.last.attachment_kind, name: a.last.attachment_name, createdAt: a.last.created_at, sender: a.last.sender_key === data.identity ? 'You' : (people.get(a.last.sender_key)?.name.split(' ')[0] || 'Member') } : null;
-    return [{ clubId: m.club_id, status: m.status as 'approved' | 'pending', managed, muted: m.muted, unread: m.muted ? 0 : a?.unread ?? 0, last, activeAt: last?.createdAt ?? m.joined_at, club: { name: club.name, kind: club.kind, region: club.region, image: 'image' in club ? club.image : undefined } }];
+    const last = a?.last ? { content: a.last.content, kind: a.last.attachment_kind, name: a.last.attachment_name, createdAt: a.last.created_at, channel: { id: a.last.channel_id ?? '', name: a.channels.find(c => c.id === (a.last?.channel_id ?? ''))?.name ?? 'General' }, sender: a.last.sender_key === data.identity ? 'You' : (people.get(a.last.sender_key)?.name.split(' ')[0] || 'Member') } : null;
+    return [{ clubId: m.club_id, status: m.status as 'approved' | 'pending', managed, muted: m.muted, unread: m.muted ? 0 : a?.unread ?? 0, channels: m.muted ? [] : (a?.channels ?? []).filter(c => c.unread > 0), channelCount: a?.channels.length ?? 1, last, activeAt: last?.createdAt ?? m.joined_at, club: { name: club.name, kind: club.kind, region: club.region, image: 'image' in club ? club.image : undefined } }];
   }).sort((a, b) => (a.status === 'pending' ? 1 : 0) - (b.status === 'pending' ? 1 : 0) || b.activeAt.localeCompare(a.activeAt));
 });
 
-export const markClubChatRead = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => clubIdSchema.parse(i)).handler(async ({ data, context }) => {
-  const r = await context.supabase.rpc('mark_club_chat_read', { _club: data.clubId, identity_key: data.identity });
+export const markClubChatRead = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => clubChatSchema.parse(i)).handler(async ({ data, context }) => {
+  const r = await context.supabase.rpc('mark_club_chat_read', { _club: data.clubId, identity_key: data.identity, _channel: data.channel ?? '' });
   if (r.error) throw new Error('Read status could not be saved.');
+  return { ok: true };
+});
+
+/** Club managers add or rename chat channels; General is built in and cannot be changed. */
+export const saveClubChannel = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => clubChannelSchema.parse(i)).handler(async ({ data, context }) => {
+  const db = context.supabase;
+  if (!(await managerAs(db, data.clubId, data.identity))) throw new Error('Only club managers can change channels.');
+  if (data.name.toLowerCase() === 'general') throw new Error('A channel with this name already exists.');
+  const r = data.channelId
+    ? await db.from('club_channels').update({ name: data.name }).eq('id', data.channelId).eq('club_id', data.clubId).select('id').maybeSingle()
+    : await db.from('club_channels').insert({ club_id: data.clubId, name: data.name }).select('id').maybeSingle();
+  if (r.error?.code === '23505') throw new Error('A channel with this name already exists.');
+  if (r.error?.message.includes('Channel limit')) throw new Error('A club can have up to 12 extra channels.');
+  if (r.error || !r.data) throw new Error('The channel could not be saved.');
+  return { id: r.data.id };
+});
+
+export const deleteClubChannel = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => clubChannelDeleteSchema.parse(i)).handler(async ({ data, context }) => {
+  const db = context.supabase;
+  if (!(await managerAs(db, data.clubId, data.identity))) throw new Error('Only club managers can change channels.');
+  const r = await db.from('club_channels').delete().eq('id', data.channelId).eq('club_id', data.clubId).select('id');
+  if (r.error || !r.data?.length) throw new Error('The channel could not be deleted.');
   return { ok: true };
 });
 

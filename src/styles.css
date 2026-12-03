@@ -978,3 +978,29 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .cc-share-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted-foreground); }
 .cc-share-list { display: grid; gap: 0.4rem; max-height: 38dvh; overflow-y: auto; }
 .cc-share-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; }
+
+/* Club chat channels and full-screen chat room (Day 12) */
+.cc-chatroom { display: grid; gap: 0.6rem; }
+.cc-room-head { display: none; }
+.cc-channels, .cc-inbox-channels { display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.cc-inbox-channels { padding: 0 0.75rem 0.75rem 4.5rem; }
+.cc-channel { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 0.25rem; min-height: 2.25rem; padding: 0 0.8rem; border-radius: 999px; border: 1px solid var(--border); background: var(--card); font-size: 0.82rem; font-weight: 600; color: var(--muted-foreground); }
+.cc-channel[aria-selected='true'] { border-color: var(--primary); color: var(--primary); background: color-mix(in oklab, var(--primary) 14%, transparent); }
+.cc-count { min-width: 1.15rem; height: 1.15rem; padding: 0 0.3rem; border-radius: 999px; display: grid; place-items: center; background: var(--primary); color: var(--primary-foreground); font-size: 0.68rem; font-weight: 700; }
+.cc-day { align-self: center; padding: 0.15rem 0.7rem; border-radius: 999px; background: var(--muted); color: var(--muted-foreground); font-size: 0.7rem; }
+.cc-empty { margin: auto; text-align: center; color: var(--muted-foreground); font-size: 0.9rem; }
+.cc-chatroom .inbox-message small { display: block; text-align: right; font-size: 0.65rem; opacity: 0.7; }
+.cc-chatroom .club-chat-form input { min-height: 2.75rem; border-radius: 999px; padding-inline: 1rem; }
+@media(max-width:767px) {
+ .app-shell.is-app-mode .cc-chatroom { position: fixed; left: 0; right: 0; top: var(--vv-top,0px); height: var(--vvh,100dvh); z-index: 50; display: flex; flex-direction: column; gap: 0; background: var(--background); padding-top: env(safe-area-inset-top); }
+ .app-shell.is-app-mode .cc-room-head { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); }
+ .app-shell.is-app-mode .cc-room-head small { color: var(--muted-foreground); font-size: 0.75rem; }
+ .app-shell.is-app-mode .cc-room-back { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 999px; flex-shrink: 0; }
+ .app-shell.is-app-mode .cc-chatroom .cc-channels { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+ .app-shell.is-app-mode .cc-chatroom .club-chat-list { flex: 1; min-height: 0; max-height: none; padding: 0.75rem; overscroll-behavior: contain; }
+ .app-shell.is-app-mode .cc-room-note { padding: 0.25rem 0.75rem; }
+ .app-shell.is-app-mode .cc-chatroom .club-chat-form { padding: 10px 12px max(10px,env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: var(--card); }
+ html.kb-open .app-shell.is-app-mode .cc-chatroom .club-chat-form { padding-bottom: 10px; }
+ .app-shell.is-app-mode:has(.cc-chatroom) .linyu-floating-chat, .app-shell.is-app-mode:has(.cc-chatroom) .app-bottom-nav { display: none !important; }
+}
+.club-chat-list[aria-busy='true'] { opacity: 0.45; }

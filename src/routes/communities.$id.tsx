@@ -12,7 +12,7 @@ import { z } from 'zod';
 
 const clubQuery = (id: string) => queryOptions({ queryKey: ['member-club', id], queryFn: () => getMemberClub({ data: { id } }) });
 export const Route = createFileRoute('/communities/$id')({
-  validateSearch: z.object({ tab: z.enum(['forum', 'manage', 'chat', 'feed', 'members', 'events', 'library']).optional().catch(undefined), post: z.string().uuid().optional().catch(undefined) }),
+  validateSearch: z.object({ tab: z.enum(['forum', 'manage', 'chat', 'feed', 'members', 'events', 'library']).optional().catch(undefined), post: z.string().uuid().optional().catch(undefined), channel: z.string().uuid().optional().catch(undefined) }),
   loader: async ({ params, context }) => {
     const merchant = findMerchant(params.id);
     if (merchant) return { name: merchant.name, sport: merchant.sport, kind: merchant.kind, region: merchant.region, cover: merchant.image ?? '', logo: '' };
@@ -33,7 +33,7 @@ export const Route = createFileRoute('/communities/$id')({
 function CommunityPage() {
   const { id } = Route.useParams();
   const { name, sport, kind, region, cover, logo } = Route.useLoaderData();
-  const { tab, post } = Route.useSearch();
+  const { tab, post, channel } = Route.useSearch();
   const { user, requireAccount } = useAccount();
   const { lang } = useLang();
   const t = (en: string, zh: string) => lang === 'zh' ? zh : en;
@@ -49,6 +49,6 @@ function CommunityPage() {
         </div>
       </div>
     </header>
-    {user ? <ClubChat key={`${id}-${tab ?? ''}-${post ?? ''}`} clubId={id} clubName={name} initialTab={tab} focusPost={post} /> : <Button variant="sport" onClick={() => requireAccount()}><UserPlus />{t('Sign in to join', '登录后加入')}</Button>}
+    {user ? <ClubChat key={`${id}-${tab ?? ''}-${post ?? ''}-${channel ?? ''}`} clubId={id} clubName={name} initialTab={tab} initialChannel={channel} focusPost={post} /> : <Button variant="sport" onClick={() => requireAccount()}><UserPlus />{t('Sign in to join', '登录后加入')}</Button>}
   </section>;
 }

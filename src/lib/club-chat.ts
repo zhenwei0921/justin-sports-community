@@ -8,7 +8,16 @@ const clubId = z.string().regex(/^[a-z0-9-]{2,80}$/).refine(id => !!findMerchant
 const identity = z.string().trim().min(1).max(100);
 export const clubIdSchema = z.object({ clubId, identity });
 export const identityOnlySchema = z.object({ identity });
-export const clubMessageSchema = clubIdSchema.extend({ content: z.string().trim().max(2000).default(''), attachment: chatAttachmentSchema.optional() })
+/** A club chat channel; left out means the built-in General channel. */
+const channel = z.string().uuid().optional();
+export const clubChatSchema = clubIdSchema.extend({ channel });
+export const clubChannelSchema = clubIdSchema.extend({ channelId: z.string().uuid().optional(), name: z.string().trim().min(1, 'Name the channel.').max(40) });
+export const clubChannelDeleteSchema = clubIdSchema.extend({ channelId: z.string().uuid() });
+/** Unread messages in a channel count from when this member last opened that channel, or from when they joined. */
+export function channelSince(marks: { channel: string; last_read_at: string }[], channelId: string, joinedAt: string): string {
+  return marks.find(m => m.channel === channelId)?.last_read_at ?? joinedAt;
+}
+export const clubMessageSchema = clubIdSchema.extend({ content: z.string().trim().max(2000).default(''), attachment: chatAttachmentSchema.optional(), channel })
   .refine(v => v.content.length > 0 || !!v.attachment, { message: 'Write a message or add an attachment.' });
 /** Group chat files must sit in the sender's own folder for this club. */
 export function validClubAttachmentPath(path: string, userId: string, clubId: string): boolean {

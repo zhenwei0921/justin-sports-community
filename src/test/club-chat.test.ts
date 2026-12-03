@@ -27,3 +27,26 @@ describe('club approvals', () => {
   it('managers always join directly', () => { expect(joinStatus('approval', true)).toBe('approved'); });
   it('reviews require a real member ID', () => { expect(reviewMemberSchema.safeParse({ clubId: 'kheow-bin-taekwondo-academy', identity: 'justin-sports', approve: true }).success).toBe(false); });
 });
+
+import { channelSince, clubChannelSchema, clubChatSchema } from '@/lib/club-chat';
+describe('club chat channels', () => {
+  const club = 'kheow-bin-taekwondo-academy';
+  const ch = '22222222-2222-4222-8222-222222222222';
+  it('opens General when no channel is named and accepts a real channel id', () => {
+    expect(clubChatSchema.parse({ clubId: club, identity: 'lin-yu' }).channel).toBeUndefined();
+    expect(clubChatSchema.safeParse({ clubId: club, identity: 'lin-yu', channel: ch }).success).toBe(true);
+    expect(clubChatSchema.safeParse({ clubId: club, identity: 'lin-yu', channel: 'general' }).success).toBe(false);
+  });
+  it('posts a message into the chosen channel', () => { expect(clubMessageSchema.parse({ clubId: club, identity: 'lin-yu', content: 'hi', channel: ch }).channel).toBe(ch); });
+  it('needs a channel name of 1 to 40 characters', () => {
+    expect(clubChannelSchema.safeParse({ clubId: club, identity: 'justin-sports', name: '   ' }).success).toBe(false);
+    expect(clubChannelSchema.safeParse({ clubId: club, identity: 'justin-sports', name: 'a'.repeat(41) }).success).toBe(false);
+    expect(clubChannelSchema.safeParse({ clubId: club, identity: 'justin-sports', name: 'Beginners' }).success).toBe(true);
+  });
+  it('counts unread per channel: from that channel\'s own read time, else from the join date', () => {
+    const marks = [{ channel: '', last_read_at: '2026-12-02T10:00:00Z' }, { channel: ch, last_read_at: '2026-12-03T09:00:00Z' }];
+    expect(channelSince(marks, ch, '2026-11-01T00:00:00Z')).toBe('2026-12-03T09:00:00Z');
+    expect(channelSince(marks, '', '2026-11-01T00:00:00Z')).toBe('2026-12-02T10:00:00Z');
+    expect(channelSince(marks, '33333333-3333-4333-8333-333333333333', '2026-11-01T00:00:00Z')).toBe('2026-11-01T00:00:00Z');
+  });
+});

@@ -119,8 +119,50 @@ export type Database = {
         }
         Relationships: []
       }
+      club_channel_seeds: {
+        Row: {
+          club_id: string
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          club_id: string
+          created_at?: string
+        }
+        Update: {
+          club_id?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
+      club_channels: {
+        Row: {
+          club_id: string
+          created_at: string
+          id: string
+          name: string
+          position: number
+        }
+        ComputedFields: never
+        Insert: {
+          club_id: string
+          created_at?: string
+          id?: string
+          name: string
+          position?: number
+        }
+        Update: {
+          club_id?: string
+          created_at?: string
+          id?: string
+          name?: string
+          position?: number
+        }
+        Relationships: []
+      }
       club_chat_reads: {
         Row: {
+          channel: string
           club_id: string
           last_read_at: string
           member_key: string
@@ -128,12 +170,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          channel?: string
           club_id: string
           last_read_at?: string
           member_key: string
           user_id: string
         }
         Update: {
+          channel?: string
           club_id?: string
           last_read_at?: string
           member_key?: string
@@ -191,6 +235,7 @@ export type Database = {
           attachment_kind: string | null
           attachment_name: string | null
           attachment_path: string | null
+          channel_id: string | null
           club_id: string
           content: string
           created_at: string
@@ -203,6 +248,7 @@ export type Database = {
           attachment_kind?: string | null
           attachment_name?: string | null
           attachment_path?: string | null
+          channel_id?: string | null
           club_id: string
           content: string
           created_at?: string
@@ -214,6 +260,7 @@ export type Database = {
           attachment_kind?: string | null
           attachment_name?: string | null
           attachment_path?: string | null
+          channel_id?: string | null
           club_id?: string
           content?: string
           created_at?: string
@@ -222,6 +269,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "club_messages_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "club_channels"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "club_messages_user_id_fkey"
             columns: ["user_id"]
@@ -1331,6 +1385,7 @@ export type Database = {
         Args: { creator: string; members: string[]; title: string }
         Returns: string
       }
+      ensure_club_channels: { Args: { _club: string }; Returns: undefined }
       group_role_as: { Args: { _chat: string; _key: string }; Returns: string }
       has_role: {
         Args: {
@@ -1382,7 +1437,7 @@ export type Database = {
         Returns: boolean
       }
       mark_club_chat_read: {
-        Args: { _club: string; identity_key: string }
+        Args: { _channel?: string; _club: string; identity_key: string }
         Returns: undefined
       }
       mark_direct_thread_read: {
