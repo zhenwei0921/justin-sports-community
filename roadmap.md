@@ -1,5 +1,13 @@
 # Website roadmap
 
+## Day 13 (5-credit cap)
+- [x] Club Events: swipeable 4-week calendar strip with activity dots, Happening now banner, countdown labels, folded Past events (rules tested).
+- [x] Event drawer: host avatar, copy address, directions, photos from the event, ended state; edit/delete kept.
+- [x] Library: All / Event photos / Announcements, grouped by month, real Feed photos only.
+- [x] Full-screen viewer everywhere: swipe left/right, swipe down to close, double-tap zoom, author/date, save and share.
+- [ ] Not checked signed-in on a phone: calendar strip, drawer buttons, library filters, viewer gestures.
+- [ ] Not built: attendee avatars (no real sign-up records until the Day 18 event page), videos in Library (Feed posts carry photos only), manual tagging of a post to an event.
+
 ## Day 9 (5-credit cap)
 - [x] Unified public merchant profiles with populated tabs and Details/About/independent Album; no public Members list (checked on phone size).
 - [x] Per-sport levels synchronized with Edit Profile (Professional / Coach option present; sync rule tested).

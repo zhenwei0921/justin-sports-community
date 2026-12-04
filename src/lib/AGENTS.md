@@ -10,3 +10,4 @@
 - Club events carry club_id + members_only on hosted_events; RLS hides members-only rows from non-members and listClubEvents re-checks per identity (canSeeClubEvent). Club managers edit via can_manage_club_events, which excludes platform admins from independent clubs.
 - Club mute and ownership transfer run only through set_club_mute / transfer_club_ownership; owner_id never changes through a plain update.
 - Club chat channels are club_channels rows plus a built-in General (messages with no channel); read markers and unread counts are per channel via channelSince, so Inbox and the chat room never disagree.
+- Club timetable phases, countdowns, month grouping and event-photo matching live in club-schedule.ts; event photos are matched by posting time (no link column), so Events and Library share one rule and one query cache.

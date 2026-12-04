@@ -958,6 +958,33 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .cc-event-price { font-size: 0.78rem; font-weight: 700; color: var(--primary); white-space: nowrap; }
 .cc-library { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; border-radius: 1rem; overflow: hidden; }
 @media (min-width: 640px) { .cc-library { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.cc-library button, .cc-recap button { position: relative; display: block; aspect-ratio: 1; overflow: hidden; cursor: zoom-in; background: var(--muted); }
+.cc-library img, .cc-recap img { width: 100%; height: 100%; object-fit: cover; }
+.cc-library button span { position: absolute; left: 0.25rem; right: 0.25rem; bottom: 0.25rem; display: flex; align-items: center; gap: 0.2rem; padding: 0.1rem 0.35rem; border-radius: 999px; font-size: 0.6rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: color-mix(in oklab, var(--background) 78%, transparent); color: var(--primary); }
+.cc-recap { display: grid; grid-auto-flow: column; grid-auto-columns: 5.5rem; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; }
+.cc-recap button { border-radius: 0.75rem; }
+.cc-lib-tabs { display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; }
+.cc-lib-tabs button { flex-shrink: 0; min-height: 2.25rem; padding: 0 0.9rem; border-radius: 999px; border: 1px solid var(--border); font-size: 0.8rem; font-weight: 700; color: var(--muted-foreground); }
+.cc-lib-tabs button[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+.cc-strip { display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; margin-inline: -0.25rem; padding: 0.15rem 0.25rem; }
+.cc-day { position: relative; flex-shrink: 0; scroll-snap-align: start; display: grid; justify-items: center; gap: 0.15rem; width: 3rem; padding: 0.45rem 0 0.7rem; border-radius: 1rem; border: 1px solid var(--border); background: var(--card); cursor: pointer; }
+.cc-day small { font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted-foreground); }
+.cc-day strong { display: grid; place-items: center; height: 1.5rem; font-size: 1rem; }
+.cc-day i { position: absolute; bottom: 0.3rem; width: 0.35rem; height: 0.35rem; border-radius: 999px; background: var(--primary); }
+.cc-day[data-today] { border-color: var(--primary); }
+.cc-day[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+.cc-day[aria-pressed="true"] small { color: var(--primary-foreground); }
+.cc-day[aria-pressed="true"] i { background: var(--primary-foreground); }
+.cc-live { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.7rem; width: 100%; padding: 0.75rem 0.9rem; border-radius: 1rem; background: var(--primary); color: var(--primary-foreground); cursor: pointer; }
+.cc-live small { font-size: 0.65rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+.cc-live span span { font-size: 0.78rem; opacity: 0.8; }
+.cc-chip { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.68rem; font-weight: 700; background: var(--muted); color: var(--muted-foreground); }
+.cc-chip.is-soon { background: color-mix(in oklab, var(--primary) 18%, transparent); color: var(--primary); }
+.cc-chip.is-live { background: var(--primary); color: var(--primary-foreground); }
+.cc-fold { cursor: pointer; min-height: 2.25rem; }
+.cc-fold svg { transition: transform 0.2s; }
+.cc-fold[aria-expanded="true"] svg { transform: rotate(180deg); }
+.cc-ended { padding: 0.7rem; border-radius: 0.9rem; text-align: center; font-size: 0.85rem; background: var(--muted); color: var(--muted-foreground); }
 .cc-share { display: grid; gap: 0.6rem; padding: 1rem 1rem calc(1.25rem + env(safe-area-inset-bottom)); }
 .cc-share-link { padding: 0.6rem 0.8rem; border-radius: 0.75rem; background: var(--muted); font-size: 0.8rem; overflow-wrap: anywhere; }
 
