@@ -16,12 +16,8 @@ export function usePublishOptions() {
   const owned = useQuery({ queryKey: ['owned-clubs', user?.id], queryFn: () => load(), enabled: !!user && !!account });
   return [...(identity === 'justin-sports' ? managedPages() : []), ...ownedPublishClubs(owned.data ?? [], actor).map(c => ({ id: c.id, name: c.name }))];
 }
-/** Every page this account owns, whichever identity is active: its own page's publish and edit controls work without switching. */
-export function useOwnedPages() {
-  const { user, account } = useAccount(); const load = useServerFn(listOwnedClubs);
-  const owned = useQuery({ queryKey: ['owned-clubs', user?.id], queryFn: () => load(), enabled: !!user && !!account });
-  return [...(account?.identities.some(i => i.id === 'justin-sports') ? managedPages() : []), ...(owned.data ?? []).map(c => ({ id: c.id, name: c.name }))];
-}
+/** Pages the identity in use owns. Identities on one account stay separate, so a page is published and edited only as its owning identity. */
+export function useOwnedPages() { return usePublishOptions(); }
 export function usePublishAuthor() {
   const { actor } = useAccount(); const options = useOwnedPages(); const as = useSyncExternalStore(subscribe, () => chosen, () => null);
   return as?.actor === actor && options.some(p => p.id === as.id) ? as.id : actor;

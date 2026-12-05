@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { CalendarPlus, Home, ImagePlus, Mail, Map, Monitor, PackagePlus, Plus, UserRound, Users, Check } from 'lucide-react';
+import { ChevronLeft, Share2, CalendarPlus, Home, ImagePlus, Mail, Map, Monitor, PackagePlus, Plus, UserRound, Users, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { CommunityComposer } from '@/components/community-composer';
@@ -16,6 +16,7 @@ import { inboxUnreadCount } from '@/lib/inbox.functions';
 import type { AppCreateAction } from '@/lib/app-navigation';
 import { shouldOpenCommunity } from '@/lib/app-navigation';
 import { members } from '@/lib/members';
+import { sports, sportWordmarks } from '@/lib/catalog';
 
 type AppExperienceValue = { appMode: boolean; mobileApp: boolean; toggleAppMode: () => void };
 const AppExperienceContext = createContext<AppExperienceValue | null>(null);
@@ -76,6 +77,7 @@ export function AppExperienceProvider({ children }: { children: ReactNode }) {
   }, []);
   return <AppExperienceContext.Provider value={{ appMode, mobileApp, toggleAppMode }}>
     <div className={`app-shell${appMode ? ' is-app-mode' : ''}`}>
+      {appMode && <SportAppBar />}
       {children}
       <CreateActionHub />
       <AppBottomNav />
@@ -83,6 +85,27 @@ export function AppExperienceProvider({ children }: { children: ReactNode }) {
       {splash && <div className={`app-splash${!ready ? ' is-boot' : ''}`} role="status" aria-label="JustIn Sports is loading" onAnimationEnd={event => { if (event.animationName === 'app-splash-exit') setSplash(false); }}><img src="/splash-screen.jpg" alt="" fetchPriority="high" /></div>}
     </div>
   </AppExperienceContext.Provider>;
+}
+
+/** App mode only: a fixed top bar on sport pages with back, the sport wordmark and share. */
+function SportAppBar() {
+  const path = useRouterState({ select: s => s.location.pathname });
+  const navigate = useNavigate(); const zh = useLang().lang === 'zh'; const [note, setNote] = useState('');
+  const seg = path.startsWith('/sports/') ? path.split('/')[2] : path.split('/')[1];
+  const sport = sports.find(s => s.id === seg && sportWordmarks.includes(s.id));
+  if (!sport) return null;
+  const back = () => { if (window.history.length > 1) window.history.back(); else void navigate({ to: '/sports' }); };
+  async function share() {
+    const url = window.location.href;
+    try { if (navigator.share) await navigator.share({ title: `JustIn ${sport?.name}`, url }); else { await navigator.clipboard.writeText(url); setNote(zh ? '链接已复制' : 'Link copied'); window.setTimeout(() => setNote(''), 2000); } }
+    catch (e) { if (!(e instanceof Error && e.name === 'AbortError')) setNote(zh ? '无法分享' : 'Could not share'); }
+  }
+  return <div className="sport-app-bar">
+    <button type="button" aria-label={zh ? '返回' : 'Back'} onClick={back}><ChevronLeft size={24} /></button>
+    <img src={`/wordmarks/${sport.id}.jpg`} alt={`JustIn ${sport.name}`} width={268} height={150} />
+    <button type="button" aria-label={zh ? '分享' : 'Share'} onClick={() => void share()}><Share2 size={20} /></button>
+    {note && <small role="status">{note}</small>}
+  </div>;
 }
 
 function CreateActionHub() {

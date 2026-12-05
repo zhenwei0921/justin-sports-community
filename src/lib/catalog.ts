@@ -22,6 +22,8 @@ export const sports: Sport[] = [
   ...clubs.map(c => ({ id: c.id, name: c.name, zh: '', image: c.image, featured: c.id as ClubId })),
   ...extra.map(([id, name, zh]) => ({ id, name, zh })),
 ];
+/** Sports with a JustIn wordmark image in /wordmarks. */
+export const sportWordmarks = ['taekwondo', 'badminton', 'cycling', 'fitness', 'running', 'pickleball'];
 export const sportName = (id: string) => sports.find(s => s.id === id)?.name ?? id;
 
 export const sportIntro: Record<string, string> = {

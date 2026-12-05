@@ -27,9 +27,9 @@ import { useCatalogStates } from '@/hooks/use-catalog-states';
 import { listClubEvents } from '@/lib/hosted-events.functions';
 
 export function MerchantProfileView({ merchant: original, club }: { merchant: Merchant & { cover?: string }; club?: MemberClub }) {
-  const t = usePhaseTwoText(); const { user, actor, account, requireAccount } = useAccount(); const navigate = useNavigate(); const chat = useServerFn(openChat);
+  const t = usePhaseTwoText(); const { user, actor, identity, requireAccount } = useAccount(); const navigate = useNavigate(); const chat = useServerFn(openChat);
   const social = useSocial(); const counts = useFollowCounts(original.id); const overrides = usePageOverrides(); const m = withPageOverride(original, overrides.get(original.id));
-  const own = club ? ownsClubProfile(club, user?.id) : !!user && !!account?.identities.some(i => i.id === 'justin-sports') && isManagedPage(m.id);
+  const own = club ? ownsClubProfile(club, user?.id, actor) : !!user && identity === 'justin-sports' && isManagedPage(m.id);
   const { posts, findMember } = useCommunity(); const { events: allEvents, addDraft } = useArenaEvents(); const states = useCatalogStates();
   const products = useQuery({ queryKey: ['shop-products'], queryFn: () => listShopProducts() });
   const [tab, setTab] = useState('Feed'); const [offer, setOffer] = useState<Offer | null>(null); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [creating, setCreating] = useState('');

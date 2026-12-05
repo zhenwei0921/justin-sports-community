@@ -15,6 +15,11 @@ describe('Profile management rules', () => {
     expect(canManagePost('lin-yu', 'owner', ['lin-yu'])).toBe(true);
     expect(canManagePost('lin-yu', 'other', [])).toBe(false);
     expect(canManagePost('owner', 'owner', [])).toBe(true);
+    expect(canManagePost('kheow-bin', 'justin-sports', ['kheow-bin'])).toBe(true);
+    expect(canManagePost('kheow-bin', 'owner', [])).toBe(false);
+    expect(canManagePost('kheow-bin', 'lin-yu', [])).toBe(false);
+    expect(canManagePost('owner', 'justin-sports', ['kheow-bin'])).toBe(false);
+    expect(canManagePost('owner-club', 'justin-sports', ['kheow-bin'])).toBe(false);
   });
   it('supports archive and restore as separate explicit actions', () => {
     expect(postManagementSchema.parse({ postId: 's1', action: 'archive' }).action).toBe('archive');

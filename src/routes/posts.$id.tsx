@@ -26,6 +26,6 @@ function PostPage() {
   const member = post ? findMember(post.memberId) ?? (merchant ? { id: merchant.id, name: merchant.name, handle: `@${merchant.id}`, badge: 'Academy', bio: merchant.bio, clubs: [], avatar: merchant.image ?? '', sessions: 0, followers: merchant.followers, following: 0 } : undefined) : undefined;
   return <section className="site-container section max-w-2xl">
     <Button asChild variant="ghost" className="mb-4"><Link to="/community"><ArrowLeft size={18} />{t('Back to community')}</Link></Button>
-    {post && member ? <PostCard post={post} member={member} /> : <p className="text-muted-foreground py-8">{t('Loading…')}</p>}
+    {post && member ? <PostCard post={post} member={member} manage /> : <p className="text-muted-foreground py-8">{t('Loading…')}</p>}
   </section>;
 }

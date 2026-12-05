@@ -22,8 +22,9 @@ export const albumChangeSchema = z.object({
 export function validAlbumPath(path: string, owner: string) {
   return new RegExp(`^${owner}/albums/[0-9a-f-]{36}\\.jpg$`).test(path);
 }
-export function canManagePost(authorKey: string, userId: string | undefined, identities: string[]) {
-  return !!userId && (authorKey === userId || identities.includes(authorKey));
+/** Post controls follow the identity in use: its own posts plus the pages that identity owns, never another identity's. */
+export function canManagePost(authorKey: string, actor: string | undefined, pages: string[]) {
+  return !!actor && (authorKey === actor || pages.includes(authorKey));
 }
 /** Stable album key for a photo: signed URLs change their token on every load, so ignore the query string. */
 export function albumSourceKey(src: string) {

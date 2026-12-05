@@ -7,8 +7,9 @@ import { Play, Maximize2 } from 'lucide-react';
  * second tap opens the dedicated full-screen /videos/$id page.
  * Without a chosen cover, the first frame of the video is shown as the poster.
  */
-export function VideoCard({ id, src, poster, alt, className = '' }: { id: string; src: string; poster?: string | undefined; alt: string; className?: string }) {
-  const [preview, setPreview] = useState(false);
+export function VideoCard({ id, src, poster, alt, className = '', autoPreview = false }: { id: string; src: string; poster?: string | undefined; alt: string; className?: string; autoPreview?: boolean }) {
+  // autoPreview: inside a post carousel the muted preview is already playing, so one tap opens the full-screen page.
+  const [preview, setPreview] = useState(autoPreview);
   const navigate = useNavigate();
   const label = preview ? 'Open full-screen video' : 'Play muted preview';
   return <button type="button" aria-label={label} className={`plaza-media video-card ${className}`} onClick={() => { if (preview) void navigate({ to: '/videos/$id', params: { id } }); else setPreview(true); }}>

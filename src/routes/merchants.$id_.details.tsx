@@ -21,7 +21,7 @@ export const Route = createFileRoute('/merchants/$id_/details')({
 function MerchantDetails() { const { id } = Route.useParams(); if (isMemberClubId(id)) return <ClubDetails id={id} />; const m = findMerchant(id); return m ? <DetailsBody merchant={m} /> : null; }
 function ClubDetails({ id }: { id: string }) { const { data: club } = useSuspenseQuery(clubQuery(id)); return club ? <DetailsBody merchant={clubMerchant(club)} club={club} /> : null; }
 function DetailsBody({ merchant: original, club }: { merchant: Merchant & { cover?: string }; club?: MemberClub }) {
-  const { actor, user, account } = useAccount(); const overrides = usePageOverrides(); const m = withPageOverride(original, overrides.get(original.id)); const own = club ? ownsClubProfile(club, user?.id) : !!user && !!account?.identities.some(i => i.id === 'justin-sports') && isManagedPage(m.id);
+  const { actor, user, identity } = useAccount(); const overrides = usePageOverrides(); const m = withPageOverride(original, overrides.get(original.id)); const own = club ? ownsClubProfile(club, user?.id, actor) : !!user && identity === 'justin-sports' && isManagedPage(m.id);
   const fallback = { ...emptyDetails('venue'), address: m.address, hours: m.hours ? [{ day: '', time: m.hours }] : [], sports: [m.sport] };
   const member = { id: m.id, name: m.name, handle: '@' + m.id, badge: m.kind, bio: m.bio, clubs: [], avatar: m.image ?? '', sessions: 0, followers: 0, following: 0 };
   return <section className="section site-container member-about"><Button variant="outline" asChild><Link to="/merchants/$id" params={{ id: m.id }}><ArrowLeft />{m.name}</Link></Button><p className="section-label mt-6">Details</p><h1 className="section-heading break-words">{m.name}</h1>
