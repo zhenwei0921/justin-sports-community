@@ -6,6 +6,7 @@ export function clubMerchant(club: MemberClub): Merchant & { cover?: string } {
 export function merchantTabs(counts: { feed: number; events: number; products: number; programmes: number }) {
   return [counts.feed ? 'Feed' : '', counts.events ? 'Events' : '', counts.products ? 'Products' : '', counts.programmes ? 'Programmes' : ''].filter(Boolean);
 }
-export function ownsClubProfile(club: Pick<MemberClub, 'ownerId' | 'ownerKey'>, userId: string | undefined, actor: string) {
-  return !!userId && club.ownerId === userId && (club.ownerKey ?? club.ownerId) === actor;
+/** The account that owns a page manages it under any of its identities; nobody else does, platform admins included. */
+export function ownsClubProfile(club: Pick<MemberClub, 'ownerId' | 'ownerKey'>, userId: string | undefined) {
+  return !!userId && club.ownerId === userId;
 }

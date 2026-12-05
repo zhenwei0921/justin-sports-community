@@ -24,9 +24,9 @@ describe('Day 9 profile rules', () => {
     expect(ownedPublishClubs(clubs, 'personal').map(c => c.id)).toEqual(['a']);
   });
   it('does not give official management access to an independent club', () => {
-    expect(ownsClubProfile({ ownerId: 'other-user', ownerKey: 'other-user' }, 'admin-user', 'justin-sports')).toBe(false);
-    expect(ownsClubProfile({ ownerId: 'owner', ownerKey: 'owner' }, 'owner', 'owner')).toBe(true);
-    expect(ownsClubProfile({ ownerId: 'owner', ownerKey: 'owner' }, 'owner', 'lin-yu')).toBe(false);
+    expect(ownsClubProfile({ ownerId: 'other-user', ownerKey: 'other-user' }, 'admin-user')).toBe(false);
+    expect(ownsClubProfile({ ownerId: 'owner', ownerKey: 'owner' }, 'owner')).toBe(true);
+    expect(ownsClubProfile({ ownerId: 'owner', ownerKey: 'owner' }, undefined)).toBe(false);
   });
   it('accepts only owner-scoped club branding paths', () => {
     const file = '00000000-0000-0000-0000-000000000000.jpg';

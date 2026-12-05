@@ -14,19 +14,20 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from './ui/dial
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from './ui/dropdown-menu';
 import { useAccount } from './account-provider';
 import { managePost } from '@/lib/post-management.functions';
-import { usePublishAuthor, usePublishOptions } from '@/lib/publish-as';
+import { useOwnedPages } from '@/lib/publish-as';
 import { isManagedPage } from '@/lib/managed-pages';
 import { canManagePost } from '@/lib/profile-management';
 import type { Post } from '@/lib/members';
 
 export function PostSettings({ post, saved, onSave, onChanged }: { post: Post; saved: boolean; onSave: () => void; onChanged?: (() => void) | undefined }) {
-  const { user, actor } = useAccount(); const author = usePublishAuthor(); const options = usePublishOptions(); const client = useQueryClient(); const change = useServerFn(managePost);
+  const { user, actor, account } = useAccount(); const owned = useOwnedPages(); const client = useQueryClient(); const change = useServerFn(managePost);
   const zh = useLang().lang === 'zh'; const L = (en: string, cn: string) => zh ? cn : en;
   const [dialog, setDialog] = useState<'edit' | 'delete' | null>(null);
   const [sport, setSport] = useState<string>(post.sport); const [category, setCategory] = useState<string>(post.category ?? 'Lifestyle'); const [region, setRegion] = useState<string>(post.region ?? ''); const [order, setOrder] = useState<number[]>([]); const [text, setText] = useState(post.text); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   const authorKey = post.cloud || post.memberId === 'lin-yu' ? post.memberId : 'justin-sports';
-  // Only the identity in use manages its own posts; other identities on the same account are separate users.
-  if (!user || !canManagePost(authorKey, user.id, [actor, author ?? '', ...options.map(p => p.id), ...(actor === 'justin-sports' && isManagedPage(authorKey) ? [authorKey] : [])])) return null;
+  // The identity in use manages its own posts; pages the account owns are manageable under any identity.
+  const official = !!account?.identities.some(i => i.id === 'justin-sports') && isManagedPage(post.memberId);
+  if (!user || !canManagePost(authorKey, user.id, [actor, ...owned.map(p => p.id), ...(official ? [authorKey] : [])])) return null;
   async function submit(action: 'edit' | 'archive' | 'restore' | 'delete') {
     setBusy(true); setError('');
     const photos = post.photos ?? [];

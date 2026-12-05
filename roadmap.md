@@ -1,5 +1,12 @@
 # Website roadmap
 
+## Day 14 (5-credit cap)
+- [x] City picker scrolls by touch/wheel inside publish dialogs (post, event, club, profile).
+- [x] Member-created club authors link to their club page; page owners publish as the page from its own page without switching identity.
+- [x] Page owners (JustIn Sports official pages and any member-created club owner) get post edit/archive/delete on their page under any identity; ownership rule tested.
+- [x] Clean splash (no home bar) in all sizes on a fixed black backdrop; website sport pages show the JustIn sport wordmark (App mode keeps the text label).
+- [ ] Not checked signed-in on a phone: editing a page post under another identity, publishing from a club page, picker scrolling inside each dialog.
+
 ## Day 13 (5-credit cap)
 - [x] Club Events: swipeable 4-week calendar strip with activity dots, Happening now banner, countdown labels, folded Past events (rules tested).
 - [x] Event drawer: host avatar, copy address, directions, photos from the event, ended state; edit/delete kept.

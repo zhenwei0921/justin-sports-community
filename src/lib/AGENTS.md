@@ -11,3 +11,5 @@
 - Club mute and ownership transfer run only through set_club_mute / transfer_club_ownership; owner_id never changes through a plain update.
 - Club chat channels are club_channels rows plus a built-in General (messages with no channel); read markers and unread counts are per channel via channelSince, so Inbox and the chat room never disagree.
 - Club timetable phases, countdowns, month grouping and event-photo matching live in club-schedule.ts; event photos are matched by posting time (no link column), so Events and Library share one rule and one query cache.
+- Page ownership is per account, not per active identity: ownsClubProfile / useOwnedPages decide publish and edit controls, while can_use_chat_identity still authorizes on the server; independent clubs stay closed to platform admins.
+- LocationPicker stops wheel/touchmove propagation on its popover so it scrolls inside dialogs (the dialog scroll lock otherwise swallows the gesture).

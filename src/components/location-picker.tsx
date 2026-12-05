@@ -25,10 +25,10 @@ export function LocationPicker({ value, onChange, zh = false, allowAnywhere = tr
         <span className="truncate">{locationLabel(value, zh)}</span><ChevronsUpDown className="ml-auto size-4 shrink-0 opacity-60" />
       </button>
     </PopoverTrigger>
-    <PopoverContent className="w-[min(22rem,calc(100vw-2rem))] p-0" align="start">
+    <PopoverContent className="w-[min(22rem,calc(100vw-2rem))] p-0" align="start" onWheel={e => e.stopPropagation()} onTouchMove={e => e.stopPropagation()}>
       <Command shouldFilter={false}>
         <CommandInput placeholder={zh ? '搜索国家或城市，如 PJ、Sing、悉尼' : 'Search country or city, e.g. PJ, Sing, Sydney'} value={query} onValueChange={setQuery} />
-        <CommandList className="max-h-80">
+        <CommandList className="max-h-[min(20rem,45dvh)] overflow-y-auto overscroll-contain touch-pan-y">
                     {typed && !findCity(typed) && matches.size === 0 && <CommandGroup heading={zh ? '自定义地点' : 'Custom location'}><Item v={typed} text={zh ? `使用「${typed}」` : `Use “${typed}”`} /></CommandGroup>}
           {!typed && <CommandGroup heading={zh ? '热门枢纽' : 'Popular hubs'}>
             {allowAnywhere && <Item v="" text={zh ? '全球所有地区' : 'Anywhere'} />}

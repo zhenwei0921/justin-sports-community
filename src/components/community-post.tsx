@@ -18,13 +18,14 @@ import { useAccount } from '@/components/account-provider';
 import type { Member, Post } from '@/lib/members';
 import { PostSettings } from './post-settings';
 import { PersonLink } from './person-link';
+import { isMemberClubId } from '@/lib/member-clubs';
 
 export function postPhotos(post: Post) { return post.photos?.length ? post.photos : post.image ? [post.image] : []; }
 export function Avatar({ member, size = 44 }: { member: Member; size?: number }) {
   return member.avatar ? <img src={member.avatar} alt={member.name} width={size} height={size} className="feed-avatar" style={{ width: size, height: size }} /> : <span className="feed-avatar feed-avatar-initial" style={{ width: size, height: size }}>{member.name.charAt(0).toUpperCase()}</span>;
 }
 export function PostAuthor({ member }: { member: Member }) {
-  const merchant = findMerchant(member.id);
+  const merchant = findMerchant(member.id) || isMemberClubId(member.id);
   const content = <><Avatar member={member} size={30} /><strong>{member.name}</strong></>;
   return merchant ? <Link className="plaza-author" to="/merchants/$id" params={{ id: member.id }}>{content}</Link> : <Link className="plaza-author" to="/members/$id" params={{ id: member.id }}>{content}</Link>;
 }
