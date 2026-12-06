@@ -372,6 +372,13 @@
       "when": 1796317870820,
       "tag": "0052_club_chat_channels",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796531520999,
+      "tag": "0053_sport_survey_marker",
+      "breakpoints": true
     }
   ]
 }

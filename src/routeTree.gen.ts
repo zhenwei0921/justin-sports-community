@@ -21,12 +21,14 @@ import { Route as FitnessRouteImport } from './routes/fitness'
 import { Route as LinYuRouteImport } from './routes/lin-yu'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as RunningRouteImport } from './routes/running'
+import { Route as SearchRouteImport } from './routes/search'
 import { Route as StoreRouteImport } from './routes/store'
 import { Route as TaekwondoRouteImport } from './routes/taekwondo'
 import { Route as AuthenticatedInboxRouteImport } from './routes/_authenticated/inbox'
 import { Route as AuthenticatedLinYuChatRouteImport } from './routes/_authenticated/lin-yu-chat'
 import { Route as AuthenticatedManageRouteImport } from './routes/_authenticated/manage'
 import { Route as AuthenticatedMyProfileRouteImport } from './routes/_authenticated/my-profile'
+import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as CommunitiesIdRouteImport } from './routes/communities.$id'
 import { Route as CommunityVideosRouteImport } from './routes/community_.videos'
 import { Route as MembersIdRouteImport } from './routes/members.$id'
@@ -100,6 +102,11 @@ const RunningRoute = RunningRouteImport.update({
   path: '/running',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SearchRoute = SearchRouteImport.update({
+  id: '/search',
+  path: '/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StoreRoute = StoreRouteImport.update({
   id: '/store',
   path: '/store',
@@ -128,6 +135,11 @@ const AuthenticatedManageRoute = AuthenticatedManageRouteImport.update({
 const AuthenticatedMyProfileRoute = AuthenticatedMyProfileRouteImport.update({
   id: '/my-profile',
   path: '/my-profile',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const CommunitiesIdRoute = CommunitiesIdRouteImport.update({
@@ -208,12 +220,14 @@ export interface FileRoutesByFullPath {
   '/lin-yu': typeof LinYuRoute
   '/reset-password': typeof ResetPasswordRoute
   '/running': typeof RunningRoute
+  '/search': typeof SearchRoute
   '/store': typeof StoreRoute
   '/taekwondo': typeof TaekwondoRouteWithChildren
   '/inbox': typeof AuthenticatedInboxRoute
   '/lin-yu-chat': typeof AuthenticatedLinYuChatRoute
   '/manage': typeof AuthenticatedManageRoute
   '/my-profile': typeof AuthenticatedMyProfileRoute
+  '/settings': typeof AuthenticatedSettingsRoute
   '/communities/$id': typeof CommunitiesIdRoute
   '/community/videos': typeof CommunityVideosRoute
   '/members/$id': typeof MembersIdRoute
@@ -240,11 +254,13 @@ export interface FileRoutesByTo {
   '/lin-yu': typeof LinYuRoute
   '/reset-password': typeof ResetPasswordRoute
   '/running': typeof RunningRoute
+  '/search': typeof SearchRoute
   '/store': typeof StoreRoute
   '/inbox': typeof AuthenticatedInboxRoute
   '/lin-yu-chat': typeof AuthenticatedLinYuChatRoute
   '/manage': typeof AuthenticatedManageRoute
   '/my-profile': typeof AuthenticatedMyProfileRoute
+  '/settings': typeof AuthenticatedSettingsRoute
   '/communities/$id': typeof CommunitiesIdRoute
   '/community/videos': typeof CommunityVideosRoute
   '/members/$id': typeof MembersIdRoute
@@ -273,12 +289,14 @@ export interface FileRoutesById {
   '/lin-yu': typeof LinYuRoute
   '/reset-password': typeof ResetPasswordRoute
   '/running': typeof RunningRoute
+  '/search': typeof SearchRoute
   '/store': typeof StoreRoute
   '/taekwondo': typeof TaekwondoRouteWithChildren
   '/_authenticated/inbox': typeof AuthenticatedInboxRoute
   '/_authenticated/lin-yu-chat': typeof AuthenticatedLinYuChatRoute
   '/_authenticated/manage': typeof AuthenticatedManageRoute
   '/_authenticated/my-profile': typeof AuthenticatedMyProfileRoute
+  '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/communities/$id': typeof CommunitiesIdRoute
   '/community_/videos': typeof CommunityVideosRoute
   '/members/$id': typeof MembersIdRoute
@@ -307,12 +325,14 @@ export interface FileRouteTypes {
     | '/lin-yu'
     | '/reset-password'
     | '/running'
+    | '/search'
     | '/store'
     | '/taekwondo'
     | '/inbox'
     | '/lin-yu-chat'
     | '/manage'
     | '/my-profile'
+    | '/settings'
     | '/communities/$id'
     | '/community/videos'
     | '/members/$id'
@@ -339,11 +359,13 @@ export interface FileRouteTypes {
     | '/lin-yu'
     | '/reset-password'
     | '/running'
+    | '/search'
     | '/store'
     | '/inbox'
     | '/lin-yu-chat'
     | '/manage'
     | '/my-profile'
+    | '/settings'
     | '/communities/$id'
     | '/community/videos'
     | '/members/$id'
@@ -371,12 +393,14 @@ export interface FileRouteTypes {
     | '/lin-yu'
     | '/reset-password'
     | '/running'
+    | '/search'
     | '/store'
     | '/taekwondo'
     | '/_authenticated/inbox'
     | '/_authenticated/lin-yu-chat'
     | '/_authenticated/manage'
     | '/_authenticated/my-profile'
+    | '/_authenticated/settings'
     | '/communities/$id'
     | '/community_/videos'
     | '/members/$id'
@@ -405,6 +429,7 @@ export interface RootRouteChildren {
   LinYuRoute: typeof LinYuRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   RunningRoute: typeof RunningRoute
+  SearchRoute: typeof SearchRoute
   StoreRoute: typeof StoreRoute
   TaekwondoRoute: typeof TaekwondoRouteWithChildren
   CommunitiesIdRoute: typeof CommunitiesIdRoute
@@ -506,6 +531,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RunningRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/search': {
+      id: '/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof SearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/store': {
       id: '/store'
       path: '/store'
@@ -546,6 +578,13 @@ declare module '@tanstack/react-router' {
       path: '/my-profile'
       fullPath: '/my-profile'
       preLoaderRoute: typeof AuthenticatedMyProfileRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/settings': {
+      id: '/_authenticated/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AuthenticatedSettingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/communities/$id': {
@@ -647,6 +686,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedLinYuChatRoute: typeof AuthenticatedLinYuChatRoute
   AuthenticatedManageRoute: typeof AuthenticatedManageRoute
   AuthenticatedMyProfileRoute: typeof AuthenticatedMyProfileRoute
+  AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -654,6 +694,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedLinYuChatRoute: AuthenticatedLinYuChatRoute,
   AuthenticatedManageRoute: AuthenticatedManageRoute,
   AuthenticatedMyProfileRoute: AuthenticatedMyProfileRoute,
+  AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -686,6 +727,7 @@ const rootRouteChildren: RootRouteChildren = {
   LinYuRoute: LinYuRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   RunningRoute: RunningRoute,
+  SearchRoute: SearchRoute,
   StoreRoute: StoreRoute,
   TaekwondoRoute: TaekwondoRouteWithChildren,
   CommunitiesIdRoute: CommunitiesIdRoute,

@@ -2,6 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { profileSchema, managedIdentityIds, managedProfileSchema, validateManagedAvatarPath, editableIdentityIds } from '@/lib/account';
 import { z } from 'zod';
+import { sportSurveySchema } from '@/lib/discovery';
 
 export const getAccount = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const [profile, preferences, identities, managedProfiles] = await Promise.all([
@@ -83,5 +84,19 @@ export const updateAbout = createServerFn({ method: 'POST' }).middleware([requir
     ? await context.supabase.from('managed_identity_profiles').update({ bio: data.bio, updated_at: new Date().toISOString() }).eq('identity_id', data.id).select('identity_id').single()
     : await context.supabase.from('managed_identity_profiles').insert({ identity_id: data.id, name: identity.data.name, label: data.id === 'lin-yu' ? 'athlete' : 'club', bio: data.bio, location: '', avatar_path: '' }).select('identity_id').single();
   if (r.error) throw new Error('This About could not be saved.');
+  return { success: true };
+});
+export const saveSportSurvey = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => sportSurveySchema.parse(input)).handler(async ({ data, context }) => {
+  const current = await context.supabase.from('member_preferences').select('skills').eq('user_id', context.userId).maybeSingle();
+  const kept = current.data?.skills && typeof current.data.skills === 'object' && !Array.isArray(current.data.skills) ? current.data.skills : {};
+  // Levels already set in Edit Profile for the chosen sports stay unless the survey gives a new one.
+  const skills = Object.fromEntries(data.sports.map(s => [s, data.skills[s] ?? (kept as Record<string, unknown>)[s] ?? 'beginner'])) as Record<string, string>;
+  const now = new Date().toISOString();
+  const prefs = await context.supabase.from('member_preferences').upsert({ user_id: context.userId, sports: data.sports, skills, sport_survey_at: now, updated_at: now });
+  if (prefs.error) throw new Error('Your answers could not be saved. Please try again.');
+  if (data.location) {
+    const saved = await context.supabase.from('profiles').update({ location: data.location, updated_at: now }).eq('id', context.userId);
+    if (saved.error) throw new Error('Your city could not be saved. Please try again.');
+  }
   return { success: true };
 });

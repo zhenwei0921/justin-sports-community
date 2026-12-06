@@ -1,0 +1,1 @@
+ALTER TABLE public.member_preferences ADD COLUMN IF NOT EXISTS sport_survey_at timestamptz;

@@ -908,6 +908,7 @@ export type Database = {
           availability: string
           content_interests: string[]
           skills: NonNullable<Json>
+          sport_survey_at: string | null
           sports: string[]
           updated_at: string
           user_id: string
@@ -917,6 +918,7 @@ export type Database = {
           availability?: string
           content_interests?: string[]
           skills?: NonNullable<Json>
+          sport_survey_at?: string | null
           sports?: string[]
           updated_at?: string
           user_id: string
@@ -925,6 +927,7 @@ export type Database = {
           availability?: string
           content_interests?: string[]
           skills?: NonNullable<Json>
+          sport_survey_at?: string | null
           sports?: string[]
           updated_at?: string
           user_id?: string

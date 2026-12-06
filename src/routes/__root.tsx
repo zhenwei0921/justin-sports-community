@@ -1,3 +1,4 @@
+import { SportSurvey } from '@/components/sport-survey';
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -143,6 +144,7 @@ function RootComponent() {
         <Header />
         <main><Outlet /></main>
         <Footer />
+        <SportSurvey />
         </LinYuChatProvider>
         </AppExperienceProvider>
         </AccountProvider>
