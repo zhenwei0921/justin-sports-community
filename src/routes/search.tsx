@@ -57,7 +57,7 @@ function SearchPage() {
   // Typing updates results after a short pause, so results follow the keyboard without a search per keystroke.
   useEffect(() => {
     const next = text.trim(); if (next === q) return;
-    const timer = window.setTimeout(() => void navigate({ to: '.', search: prev => ({ ...prev, q: next || undefined }), replace: true }), 250);
+    const timer = window.setTimeout(() => void navigate({ to: '.', search: prev => ({ ...(prev.tab ? { tab: prev.tab } : {}), ...(next ? { q: next } : {}) }), replace: true }), 250);
     return () => window.clearTimeout(timer);
   }, [text, q, navigate]);
   const remember = (value: string) => { const next = addRecentSearch(recent, value); localStorage.setItem('justin-recent-searches', JSON.stringify(next)); setRecent(next); };
