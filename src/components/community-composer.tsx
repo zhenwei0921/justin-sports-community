@@ -76,8 +76,9 @@ export function CommunityComposer({ open: controlledOpen, onOpenChange, hideTrig
     if (!communityPostSchema.safeParse({ text, photos, video }).success) { setError(t('Add text, photos or a video.')); return; }
     setBusy(true);
     try {
-      const image = (customCover && video ? cover : undefined) ?? photos[0] ?? cover ?? (!video ? await textPostCover(text.trim(), category) : undefined);
-      await addPost({ text: text.trim(), sport, category, region: findCity(city)?.name ?? city, photos: customCover && video && cover ? [cover, ...photos].slice(0, MAX_POST_PHOTOS) : photos.length ? photos : image ? [image] : [], ...(image ? { image } : {}), ...(video ? { video } : {}), ...(audio ? { audio, audioName } : {}), tags });
+      const image = photos[0] ?? cover ?? (!video ? await textPostCover(text.trim(), category) : undefined);
+      // The video cover is metadata, not an extra photo: one selected photo + one video always makes two slides.
+      await addPost({ text: text.trim(), sport, category, region: findCity(city)?.name ?? city, photos: photos.length ? photos : !video && image ? [image] : [], ...(image ? { image } : {}), ...(video ? { video, ...(cover ? { videoPoster: cover } : {}) } : {}), ...(audio ? { audio, audioName } : {}), tags });
       setOpen(false); setText(''); setPhotos([]); setVideo(undefined); setCover(undefined); setCustomCover(false); setAudio(undefined); setAudioName(''); setTags([]);
     } catch (e) { setError(e instanceof Error ? e.message : t('Could not publish. Please try again.')); }
     finally { setBusy(false); }

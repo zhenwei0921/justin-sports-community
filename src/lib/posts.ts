@@ -5,6 +5,7 @@ export const postTagSchema = z.object({ kind: z.enum(['product', 'event', 'merch
 export const cloudPostSchema = z.object({
   identity: z.string().trim().min(1).max(100).optional(),
   video: z.string().max(500).default(''),
+  videoPoster: z.string().max(500).default(''),
   audio: z.string().max(500).default(''),
   audioName: z.string().max(200).default(''),
   sport: z.string().trim().min(1).max(50),

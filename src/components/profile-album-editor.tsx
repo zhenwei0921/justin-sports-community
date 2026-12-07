@@ -1,7 +1,8 @@
 import { useState, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { Pencil, ImagePlus, X, Check, Loader2, Type } from 'lucide-react';
+import { Pencil, ImagePlus, X, Check, Loader2, Type, ArrowRight } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -44,7 +45,7 @@ export function ProfileAlbumEditor({ member, posts, editable, independent = fals
     } } catch(e) { setError(e instanceof Error ? e.message : 'Could not upload photos.'); }
     finally { await client.invalidateQueries({ queryKey: ['profile-album', member.id] }); setBusy(false); }
   }
-  return <section className="profile-album mt-8"><div className="flex flex-wrap items-center gap-3 mb-4"><h2 className="text-xl font-bold">Album <small className="text-muted-foreground">{photos.length}</small></h2>{own && <Button variant="outline" size="sm" onClick={() => setEdit(!edit)}>{edit ? <Check /> : <Pencil />}{edit ? 'Done' : 'Edit album'}</Button>}{own && edit && <><Button variant="sport" size="sm" disabled={busy} onClick={() => input.current?.click()}>{busy ? <Loader2 className="animate-spin" /> : <ImagePlus />}Add photos</Button><input ref={input} className="hidden" type="file" aria-label="Add album photos" multiple accept="image/jpeg,image/png,image/webp" onChange={e => { void upload(Array.from(e.target.files ?? [])); e.target.value = ''; }} /></>}</div>
+  return <section className="profile-album mt-8"><div className="flex flex-wrap items-center gap-3 mb-4"><h2 className="text-xl font-bold">Album <small className="text-muted-foreground">{photos.length}</small></h2>{member.id === 'lin-yu' && <Button variant="outline" size="sm" asChild><Link to="/lin-yu">View full album<ArrowRight /></Link></Button>}{own && <Button variant="outline" size="sm" onClick={() => setEdit(!edit)}>{edit ? <Check /> : <Pencil />}{edit ? 'Done' : 'Edit album'}</Button>}{own && edit && <><Button variant="sport" size="sm" disabled={busy} onClick={() => input.current?.click()}>{busy ? <Loader2 className="animate-spin" /> : <ImagePlus />}Add photos</Button><input ref={input} className="hidden" type="file" aria-label="Add album photos" multiple accept="image/jpeg,image/png,image/webp" onChange={e => { void upload(Array.from(e.target.files ?? [])); e.target.value = ''; }} /></>}</div>
     {(error || query.error) && <p role="alert" className="text-destructive">{error || query.error?.message}</p>}
     {query.isPending ? <Loader2 className="animate-spin" /> : <div className="album-grid">{photos.map((s, i) => <div className="relative" key={s.sourceKey}><Button variant="ghost" className="member-album-photo" aria-label={`Open album photo ${i + 1}`} onClick={() => setOpen(i)}><img src={s.src} alt={s.caption} loading="lazy" /></Button>{edit && <Button variant="destructive" className="absolute top-2 right-2" size="icon" disabled={busy} title="Remove from album" aria-label={`Remove album photo ${i + 1}`} onClick={() => void remove(s.sourceKey)}><X /></Button>}{edit && <><Button variant="outline" size="sm" className="mt-2 w-full" disabled={busy} aria-label={`Edit caption for album photo ${i + 1}`} onClick={() => { setError(''); setCaption(s.caption); setCaptioning({ sourceKey: s.sourceKey, src: s.src }); }}><Type />{s.caption ? 'Edit caption' : 'Add caption'}</Button>{s.caption && <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{s.caption}</p>}</>}</div>)}</div>}
     {!query.isPending && !photos.length && <p className="text-muted-foreground">No photos yet.</p>}

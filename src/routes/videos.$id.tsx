@@ -8,6 +8,7 @@ import { useCommunityText } from '@/lib/community';
 import { useSocial } from '@/lib/social';
 import { useAccount } from '@/components/account-provider';
 import { Avatar } from '@/components/community-post';
+import { PostComments } from '@/components/post-comments';
 
 export const Route = createFileRoute('/videos/$id')({
   head: () => ({ meta: [
@@ -35,7 +36,7 @@ function VideoPage() {
 function Reel({ post, member }: { post: Post; member: Member | undefined }) {
   const ref = useRef<HTMLVideoElement>(null);
   const social = useSocial(); const { requireAccount } = useAccount();
-  const [hearts, setHearts] = useState<number[]>([]); const [open, setOpen] = useState(false);
+  const [hearts, setHearts] = useState<number[]>([]); const [open, setOpen] = useState(false); const [commentsOpen, setCommentsOpen] = useState(false);
   const liked = social.liked.includes(post.id);
   useEffect(() => {
     const v = ref.current; if (!v) return;
@@ -56,14 +57,15 @@ function Reel({ post, member }: { post: Post; member: Member | undefined }) {
   }
   const share = () => { const url = `${location.origin}/posts/${post.id}`; if (navigator.share) void navigator.share({ url }).catch(() => {}); else void navigator.clipboard?.writeText(url); };
   return <article className="reel">
-    <video ref={ref} src={post.video} poster={post.photos?.[0] ?? post.image} loop playsInline preload="metadata" onClick={tap} />
+    <video ref={ref} src={post.video} poster={post.videoPoster ?? post.photos?.[0] ?? post.image} loop playsInline preload="metadata" onClick={tap} />
     {hearts.map(h => <Heart key={h} size={96} fill="currentColor" className="reel-heart" />)}
     <div className="reel-side">
       {member && (findMerchant(member.id) ? <Link to="/merchants/$id" params={{ id: member.id }} aria-label={member.name}><Avatar member={member} size={44} /></Link> : <Link to="/members/$id" params={{ id: member.id }} aria-label={member.name}><Avatar member={member} size={44} /></Link>)}
       <button type="button" aria-label="Like" aria-pressed={liked} className={liked ? 'liked' : ''} onClick={() => void like()}><Heart size={30} /><span>{post.likes}</span></button>
-      <Link to="/posts/$id" params={{ id: post.id }} aria-label="Comments" className="grid justify-items-center text-xs"><MessageCircle size={30} /><span>{post.commentCount ?? 0}</span></Link>
+      <button type="button" aria-label="Comments" onClick={() => { if (requireAccount()) { ref.current?.pause(); setCommentsOpen(true); } }}><MessageCircle size={30} /><span>{post.commentCount ?? 0}</span></button>
       <button type="button" aria-label="Share" onClick={share}><Share2 size={28} /></button>
     </div>
     <div className="reel-info">{member && <strong>{member.name}</strong>}{post.text && <p className={open ? 'open' : ''} onClick={() => setOpen(o => !o)}>{post.text}</p>}</div>
+    {member && <PostComments post={post} member={member} open={commentsOpen} onOpenChange={setCommentsOpen} sheet />}
   </article>;
 }

@@ -20,7 +20,7 @@ import type { CommunityCategory, PostTag } from '@/lib/community';
 import type { Region } from '@/lib/catalog';
 
 export type Member = { id: string; name: string; handle: string; badge: string; bio: string; clubs: ClubId[]; avatar: string; sessions: number; followers: number; following: number };
-export type Post = { id: string; memberId: string; sport: ClubId; image?: string; photos?: string[]; text: string; time: string; likes: number; category?: CommunityCategory; region?: Region; video?: string; audio?: string; audioName?: string; tags?: PostTag[]; createdAt?: number; local?: boolean; cloud?: boolean; commentCount?: number; archived?: boolean; club?: string };
+export type Post = { id: string; memberId: string; sport: ClubId; image?: string; photos?: string[]; text: string; time: string; likes: number; category?: CommunityCategory; region?: Region; video?: string; videoPoster?: string; audio?: string; audioName?: string; tags?: PostTag[]; createdAt?: number; local?: boolean; cloud?: boolean; commentCount?: number; archived?: boolean; club?: string };
 
 const p = programmePhotos as Record<ClubId, [string, string, string, string]>;
 export const members: Member[] = [
@@ -80,8 +80,9 @@ export function useCommunity() {
       const photos: string[] = [];
       for (const source of post.photos ?? []) photos.push(await upload(source, 'photo'));
       const video = post.video ? await upload(post.video, 'video') : '';
+      const videoPoster = post.videoPoster ? await upload(post.videoPoster, 'photo') : '';
       const audio = post.audio ? await upload(post.audio, 'audio') : '';
-      const result = await publish({ data: { text: post.text, sport: post.sport, category: post.category === 'All' ? 'Lifestyle' : post.category ?? 'Lifestyle', region: post.region ?? '', photos, video, audio, audioName: post.audioName ?? '', tags: post.tags ?? [], ...(postIdentity ? { identity: postIdentity } : {}) } });
+      const result = await publish({ data: { text: post.text, sport: post.sport, category: post.category === 'All' ? 'Lifestyle' : post.category ?? 'Lifestyle', region: post.region ?? '', photos, video, videoPoster, audio, audioName: post.audioName ?? '', tags: post.tags ?? [], ...(postIdentity ? { identity: postIdentity } : {}) } });
       published = true;
       await client.invalidateQueries({ queryKey: ['cloud-posts'] });
       return result;

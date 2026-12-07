@@ -1067,6 +1067,7 @@ export type Database = {
           sport: string
           tags: NonNullable<Json>
           video_path: string
+          video_poster_path: string
         }
         ComputedFields: never
         Insert: {
@@ -1084,6 +1085,7 @@ export type Database = {
           sport?: string
           tags?: NonNullable<Json>
           video_path?: string
+          video_poster_path?: string
         }
         Update: {
           archived?: boolean
@@ -1100,6 +1102,7 @@ export type Database = {
           sport?: string
           tags?: NonNullable<Json>
           video_path?: string
+          video_poster_path?: string
         }
         Relationships: [
           {

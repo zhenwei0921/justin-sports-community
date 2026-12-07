@@ -2,7 +2,8 @@ import { inboxKeys, isManagedPage } from './managed-pages';
 import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { postManagementSchema, profileKeySchema, reorderPhotos } from './profile-management';
+import { postManagementSchema, profileKeySchema, reorderPhotos, resolvePhotoItems } from './profile-management';
+import { validatePostMediaPath, validatePostPhotoPath } from './posts';
 import { seedPosts } from './seed-posts';
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
@@ -37,6 +38,26 @@ export const managePost = createServerFn({ method: 'POST' }).middleware([require
       if (data.category) edit.category = data.category;
       if (data.region !== undefined) edit.region = data.region;
       if (data.photoOrder) { const photos = reorderPhotos(cloud?.data?.photos ?? [], data.photoOrder); if (!photos) throw new Error('Photos changed. Reopen and try again.'); edit.photos = photos; }
+      if (data.photoItems) {
+        const photos = resolvePhotoItems(cloud?.data?.photos ?? [], data.photoItems);
+        if (!photos) throw new Error('Photos changed. Reopen and try again.');
+        for (const item of data.photoItems) if (item.source === 'new' && !validatePostPhotoPath(item.path, context.userId)) throw new Error('These photos do not belong to you.');
+        edit.photos = photos;
+      }
+      if (data.videoPoster !== undefined) {
+        if (data.videoPoster && !validatePostPhotoPath(data.videoPoster, context.userId)) throw new Error('Invalid video cover.');
+        edit.video_poster_path = data.videoPoster;
+      }
+      if (data.audio !== undefined) {
+        if (data.audio && !validatePostMediaPath(data.audio, context.userId, 'audio')) throw new Error('Invalid music.');
+        edit.audio_path = data.audio;
+        edit.audio_name = data.audio ? data.audioName ?? '' : '';
+      }
+      const fresh = [...(data.photoItems ?? []).flatMap(item => item.source === 'new' ? [item.path] : []), data.videoPoster ?? '', data.audio ?? ''].filter(Boolean);
+      if (fresh.length) {
+        const check = await context.supabase.storage.from('member-media').createSignedUrls(fresh, 60);
+        if (check.error || (check.data ?? []).length !== fresh.length || (check.data ?? []).some(item => item.error)) throw new Error('Upload your new media again.');
+      }
       if (data.category === 'AI Ambassador' && authorKey !== 'lin-yu') throw new Error('This category is reserved for AI Ambassadors.');
       if (!edit.content && !(edit.photos ?? cloud?.data?.photos ?? []).length && !cloud?.data?.video_path) throw new Error('Keep some text, a photo or the video.');
     }
@@ -61,11 +82,11 @@ export const listArchivedPosts = createServerFn({ method: 'POST' }).middleware([
     context.supabase.from('seed_post_overrides').select('*').eq('owner_id', context.userId).in('author_key', inboxKeys(data.profileKey)).eq('archived', true).eq('deleted', false),
   ]);
   if (cloud.error || seeds.error) throw new Error('Archive could not be loaded.');
-  const paths = (cloud.data ?? []).flatMap(p => [...p.photos, p.video_path, p.audio_path].filter(Boolean));
+  const paths = (cloud.data ?? []).flatMap(p => [...p.photos, p.video_path, p.video_poster_path, p.audio_path].filter(Boolean));
   const signed = paths.length ? await context.supabase.storage.from('member-media').createSignedUrls(paths, 3600) : { data: [] };
   const urls = new Map((signed.data ?? []).map(p => [p.path, p.signedUrl]));
   return [
-    ...(cloud.data ?? []).map(p => ({ id: p.id, memberId: p.author_key || p.author_id, sport: p.sport, category: p.category, region: p.region, text: p.content, photos: p.photos.map(path => urls.get(path) ?? '').filter(Boolean), video: urls.get(p.video_path) ?? '', audio: urls.get(p.audio_path) ?? '', audioName: p.audio_name, tags: p.tags, createdAt: new Date(p.created_at).getTime(), likes: 0, time: '', cloud: true, archived: true })),
+    ...(cloud.data ?? []).map(p => ({ id: p.id, memberId: p.author_key || p.author_id, sport: p.sport, category: p.category, region: p.region, text: p.content, photos: p.photos.map(path => urls.get(path) ?? '').filter(Boolean), video: urls.get(p.video_path) ?? '', videoPoster: urls.get(p.video_poster_path) ?? '', audio: urls.get(p.audio_path) ?? '', audioName: p.audio_name, tags: p.tags, createdAt: new Date(p.created_at).getTime(), likes: 0, time: '', cloud: true, archived: true })),
     ...(seeds.data ?? []).flatMap(s => { const original = seedPosts.find(p => p.id === s.post_key); return original ? [{ ...original, text: s.content ?? original.text, archived: true }] : []; }),
   ];
 });
