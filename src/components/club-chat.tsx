@@ -1,3 +1,6 @@
+import { ClubLevelBadge, ClubShareCard } from '@/components/club-share-card';
+import { clubLevels, clubLevelSchema, clubShareText, levelLabels } from '@/lib/club-presentation';
+import { getClubLevel, saveClubLevel } from '@/lib/club-presentation.functions';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
@@ -29,6 +32,10 @@ export function ClubChat({ clubId, clubName, initialTab, initialChannel, focusPo
   const qc = useQueryClient();
   const { actor: identity, user } = useAccount();
   const load = useServerFn(loadClubChat), send = useServerFn(sendClubMessage), member = useServerFn(setClubMembership), settings = useServerFn(saveClubSettings), review = useServerFn(reviewClubMember), setRole = useServerFn(setClubMemberRole), setTitle = useServerFn(setClubMemberTitle), mute = useServerFn(setClubMute), transfer = useServerFn(transferClubOwnership), inboxFn = useServerFn(loadInbox), groupsFn = useServerFn(loadGroups), dm = useServerFn(sendMessage), gm = useServerFn(sendGroupMessage), saveCh = useServerFn(saveClubChannel), delCh = useServerFn(deleteClubChannel);
+  const levelLoad = useServerFn(getClubLevel), levelSave = useServerFn(saveClubLevel);
+  const level = useQuery({ queryKey: ['club-level', clubId], queryFn: () => levelLoad({ data: { clubId } }) });
+  const [sending, setSending] = useState<string[]>([]);
+  const [shareError, setShareError] = useState('');
   const key = ['club-chat', clubId, identity];
   const [channel, setChannel] = useState(initialChannel ?? '');
   const [chan, setChan] = useState<{ id: string; name: string } | null>(null);
@@ -104,7 +111,7 @@ export function ClubChat({ clubId, clubName, initialTab, initialChannel, focusPo
       <span className="cc-status">{d.publicBrowse ? <Globe size={14} /> : <Lock size={14} />}{d.publicBrowse ? t('Public', '公开') : t('Private', '私密')} · {d.members} {t('members', '位成员')}{d.muted && <BellOff size={13} aria-label={t('Muted', '已免打扰')} />}</span>
       <div className="cc-pills">
         <button type="button" className="cc-pill" aria-pressed={tab === 'chat'} onClick={() => setTab('chat')}><MessageCircle size={16} />{t('Chat', '群聊')}{unread > 0 && !d.muted && tab !== 'chat' && <span className="cc-dot" aria-label={t(`${unread} unread`, `${unread} 条未读`)} />}</button>
-        <button type="button" className="cc-pill" onClick={() => { setCopied(false); setSent([]); setShare(`${window.location.origin}/communities/${clubId}`); }}><Share2 size={16} />{t('Share', '分享')}</button>
+        <button type="button" className="cc-pill" onClick={() => { setCopied(false); setSent([]); setShareError(''); setShare(`${window.location.origin}/communities/${clubId}`); }}><Share2 size={16} />{t('Share', '分享')}</button>
         <DropdownMenu><DropdownMenuTrigger asChild><button type="button" className="cc-pill" aria-label={t('Community settings', '社群设置')}><Settings size={16} /></button></DropdownMenuTrigger><DropdownMenuContent align="end">
           {d.manager && <DropdownMenuItem onSelect={() => setTab('manage')}>{t('Manage console', '管理后台')}</DropdownMenuItem>}
           <DropdownMenuItem asChild><Link to="/merchants/$id" params={{ id: clubId }}>{d.manager ? t('Edit club page', '编辑俱乐部主页') : t('View club page', '查看俱乐部主页')}</Link></DropdownMenuItem>
@@ -136,7 +143,7 @@ export function ClubChat({ clubId, clubName, initialTab, initialChannel, focusPo
     </div> : <div><p>{t('Join as a member to use the group chat.', '成为成员后即可使用群聊。')}</p><Button disabled={busy} onClick={() => run(() => member({ data: { clubId, identity, join: true } }))}><Users />{t('Join our club', '加入社团')}</Button></div>)}
     {tab === 'feed' && (d.status === 'approved' || d.manager ? <ClubForum clubId={clubId} focusPost={focusPost} manager={canMod} canUpload={canUpload} composing={compose} onComposing={setCompose} /> : visitor ? <ClubForum clubId={clubId} focusPost={focusPost} manager={false} readOnly composing={false} onComposing={setCompose} /> : <p>{t('Join as a member to use the forum.', '成为成员后即可使用论坛。')}</p>)}
     {tab === 'members' && <div className="grid gap-3">
-      <div className="cc-member-tools">
+      <div className="flex flex-wrap items-center gap-2"><ClubLevelBadge clubId={clubId} /></div><div className="cc-member-tools">
         <label className="cc-search"><Search size={15} /><input aria-label={t('Search members', '搜索成员')} placeholder={t('Search members', '搜索成员')} value={search} onChange={e => setSearch(e.target.value)} /></label>
         <select aria-label={t('Sort members', '成员排序')} value={sort} onChange={e => setSort(e.target.value as typeof sort)}><option value="joined">{t('Join date', '加入时间')}</option><option value="name">{t('Name A–Z', '名字 A–Z')}</option><option value="role">{t('Role', '角色')}</option></select>
         <Button size="icon" variant="outline" aria-label={grid ? t('List view', '列表视图') : t('Grid view', '网格视图')} onClick={() => setGrid(g => !g)}>{grid ? <List /> : <LayoutGrid />}</Button>
@@ -149,6 +156,8 @@ export function ClubChat({ clubId, clubName, initialTab, initialChannel, focusPo
     {tab === 'events' && <ClubEvents clubId={clubId} clubName={clubName} zh={lang === 'zh'} />}
     {tab === 'library' && <ClubLibrary clubId={clubId} zh={lang === 'zh'} canUpload={canUpload && d.status === 'approved'} onAdd={() => { setTab('feed'); setCompose(true); }} />}
     {tab === 'manage' && d.manager && <div className="grid gap-4">
+      <h3 className="font-display text-xl">{t('Club level', '俱乐部段位')}</h3>
+      <label className="grid gap-2 text-sm">{t('Level', '段位')}<select aria-label={t('Club level', '俱乐部段位')} className="min-h-11 rounded-md border border-input bg-background px-3" value={level.data ?? ''} disabled={busy} onChange={e => { const selected = clubLevelSchema.safeParse(e.target.value); if (selected.success) void run(async () => { await levelSave({ data: { clubId, identity, level: selected.data } }); await qc.invalidateQueries({ queryKey: ['club-level', clubId] }); }); }}><option value="" disabled>{t('Not set', '未设置')}</option>{clubLevels.map(l => <option key={l} value={l}>{levelLabels[l][lang === 'zh' ? 1 : 0]}</option>)}</select></label>
       <h3 className="font-display text-xl">{t('Chat channels', '聊天频道')}</h3>
       <p className="text-sm text-muted-foreground">{t('Split the club chat into topics. General is always there; you can add up to 12 more.', '把群聊按话题分开。综合大厅固定存在，最多可再添加 12 个频道。')}</p>
       <ul className="grid gap-2">{others.map(c => <li key={c.id} className="cc-member-row"><span className="flex min-w-0 items-center gap-1 font-semibold"><Hash size={14} className="shrink-0 text-primary" /><span className="truncate">{chName(c.name)}</span></span><span className="flex shrink-0"><Button size="icon" variant="ghost" disabled={busy} aria-label={t(`Rename ${c.name}`, `重命名 ${c.name}`)} onClick={() => { setError(''); setChan({ id: c.id, name: c.name }); }}><Pencil /></Button><Button size="icon" variant="ghost" disabled={busy} className="text-destructive" aria-label={t(`Delete ${c.name}`, `删除 ${c.name}`)} onClick={() => { if (window.confirm(t(`Delete #${c.name}? Every message in this channel is removed for all members.`, `确定删除 #${c.name}？该频道的全部消息会对所有成员删除。`))) run(async () => { await delCh({ data: { clubId, identity, channelId: c.id } }); if (channel === c.id) setChannel(''); }); }}><Trash2 /></Button></span></li>)}</ul>
@@ -165,7 +174,7 @@ export function ClubChat({ clubId, clubName, initialTab, initialChannel, focusPo
     </div>}
     <Drawer open={!!share} onOpenChange={o => !o && setShare('')}><DrawerContent className="cc-share">
       <DrawerTitle>{t(`Share ${clubName}`, `分享 ${clubName}`)}</DrawerTitle><DrawerDescription>{t('Invite friends to this community.', '邀请朋友加入这个社群。')}</DrawerDescription>
-      {!!recent.data?.length && <><p className="cc-share-label">{t('Send in JustIn Sports', '站内发送')}</p><ul className="cc-share-list">{recent.data.map(c => <li key={c.id}><PersonAvatar name={c.name} avatar={c.avatar} size={36} /><span className="min-w-0 truncate">{c.name}{c.group && <small> · {t('Group', '群聊')}</small>}</span><Button size="sm" variant={sent.includes(c.id) ? 'outline' : 'sport'} disabled={sent.includes(c.id)} onClick={() => { const text = `${clubName} · ${t('Join our community', '加入我们的社群')} ${share}`; (c.group ? gm({ data: { identity, groupId: c.id, text } }) : dm({ data: { identity, threadId: c.id, text } })).then(() => setSent(s => [...s, c.id]), () => setError(t('Could not send. Please try again.', '发送失败，请重试。'))); }}>{sent.includes(c.id) ? <><Check />{t('Sent', '已发送')}</> : <><Send />{t('Send', '发送')}</>}</Button></li>)}</ul></>}
+      <ClubShareCard clubId={clubId} />{shareError && <p role="alert" className="text-destructive">{shareError}</p>}{recent.error && <p role="alert">{t('Chats could not be loaded.', '无法加载会话。')}</p>}{!!recent.data?.length && <><p className="cc-share-label">{t('Send in JustIn Sports', '站内发送')}</p><ul className="cc-share-list">{recent.data.map(c => <li key={c.id}><PersonAvatar name={c.name} avatar={c.avatar} size={36} /><span className="min-w-0 truncate">{c.name}{c.group && <small> · {t('Group', '群聊')}</small>}</span><Button size="sm" variant={sent.includes(c.id) ? 'outline' : 'sport'} disabled={sent.includes(c.id) || sending.includes(c.id)} onClick={() => { if (sending.includes(c.id)) return; setSending(s => [...s, c.id]); setShareError(''); const text = clubShareText(clubId); (c.group ? gm({ data: { identity, groupId: c.id, text } }) : dm({ data: { identity, threadId: c.id, text } })).then(async () => { setSent(s => [...s, c.id]); await Promise.all([qc.invalidateQueries({ queryKey: ['inbox'] }), qc.invalidateQueries({ queryKey: ['groups'] }), qc.invalidateQueries({ queryKey: ['chat'] }), qc.invalidateQueries({ queryKey: ['group'] })]); }, () => setShareError(t('Could not send. Please try again.', '发送失败，请重试。'))).finally(() => setSending(s => s.filter(id => id !== c.id))); }}>{sent.includes(c.id) ? <><Check />{t('Sent', '已发送')}</> : <><Send />{t('Send', '发送')}</>}</Button></li>)}</ul></>}
       {recent.isLoading && <p className="text-sm text-muted-foreground">{t('Loading your chats…', '正在加载聊天…')}</p>}
       <p className="cc-share-link">{share}</p>
       <Button variant="sport" onClick={() => { void navigator.clipboard.writeText(share).then(() => setCopied(true)).catch(() => setError(t('Could not copy the link.', '无法复制链接。'))); }}>{copied ? <Check /> : <Copy />}{copied ? t('Link copied', '链接已复制') : t('Copy link', '复制链接')}</Button>

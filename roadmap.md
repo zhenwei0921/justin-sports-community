@@ -164,3 +164,10 @@
 - [x] Day 4 (privacy): Sessions filter (All/Host/Activity/Class/Tournament); per-list privacy (Everyone/Followers only/Only me) for Followers/Following/Sessions/Clubs enforced by the database; club "Open community" switch lets signed-in non-members read the forum and member list (chat stays members-only). Verified owner setting + visitor lock in preview; open-club guest view not yet clicked through.
 - [x] Day 5: Lin Yu AI enquiries notify both the JustIn Sports Inbox and the owner's personal notifications; join requests reach the owner and all club admins, applicants get approved/declined notices; announcements notify members and open the exact topic in the forum. Backend triggers verified in rolled-back SQL; notification-link tests pass. Browser click-through not run.
 - [x] 手机 App 长按 Me 切换身份（网页版不变）
+
+
+## Day 17 (5-credit cap)
+- [ ] Club-level badges, manager editing and separate member roles/titles.
+- [ ] Adaptive 1–9 photo grids, overflow count, shared swipe-down viewer, accessible interaction targets and distinct pinned announcements.
+- [ ] Rich club cards in direct/group messages, community navigation and external sharing preserved.
+- [ ] Focused tests, signed-in mobile verification and version save.

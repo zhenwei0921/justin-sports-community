@@ -1,3 +1,4 @@
+import { sharedClubId } from '@/lib/club-presentation';
 import { z } from 'zod';
 import { chatAttachmentSchema, chatKeySchema, inboxIdentitySchema } from '@/lib/inbox';
 
@@ -27,6 +28,7 @@ export function validGroupAttachmentPath(path: string, userId: string, groupId: 
 
 /** WhatsApp-style one-line preview of a chat message, labelling attachments by type. */
 export function messagePreview(content: string, kind: string | null | undefined, name: string | null | undefined, zh = false): string {
+  if (sharedClubId(content)) return zh ? '俱乐部邀请' : 'Club invitation';
   if (!kind) return content;
   const placeholder = content === `📎 ${name ?? ''}`;
   const voice = kind === 'audio' && (name ?? '').startsWith('voice-message');

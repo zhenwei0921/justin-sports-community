@@ -9,7 +9,7 @@ import { useLang } from '@/lib/i18n';
 import { useAccount } from '@/components/account-provider';
 import { compressCommunityPhoto } from '@/lib/community-media';
 import { supabase } from '@/integrations/supabase/client';
-import { EnlargablePhoto } from '@/components/photo-viewer';
+import { ForumPhotoGrid } from '@/components/forum-photo-grid';
 import { PersonLink } from '@/components/person-link';
 import { MemberTitle } from '@/components/member-title';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -84,13 +84,13 @@ export function ClubForum({ clubId, manager, readOnly = false, focusPost, canUpl
     {error && <p role="alert" className="text-destructive">{error}</p>}
     {forum.isLoading ? <p>{t('Loading…', '加载中…')}</p> : forum.error ? <p role="alert">{forum.error.message}</p> : forum.data?.length ? <ul className="grid gap-3">{[...forum.data].sort((a, b) => Number(b.announcement) - Number(a.announcement)).map(p => <li key={p.id} id={`forum-${p.id}`} className={`cc-post ${p.announcement ? 'cc-announce' : ''} ${p.id === focusPost ? 'border-primary ring-2 ring-primary/40' : 'border-border'}`}>
       <div className="flex items-start justify-between gap-2">
-        <strong className="flex flex-wrap items-center gap-2">{p.announcement && <span className="cc-announce-badge"><Megaphone size={12} />{t('Announcement', '公告')}</span>}{p.title}</strong>
+        <strong className="flex flex-wrap items-center gap-2">{p.announcement && <span className="cc-announce-badge"><Megaphone size={12} />{t('Pinned · Announcement', '置顶 · 公告')}</span>}{p.title}</strong>
         {p.canDelete && <Button size="icon" variant="ghost" aria-label={t('Delete post', '删除帖子')} disabled={busy} onClick={() => run(() => remove({ data: { clubId, identity, postId: p.id } }))}><Trash2 /></Button>}
       </div>
       <p className="whitespace-pre-wrap text-sm">{p.body}</p>
-      {p.photos.length > 0 && <div className="my-3 grid grid-cols-2 sm:grid-cols-3 gap-2">{p.photos.map((src, i) => <EnlargablePhoto key={src} src={src} alt={`${p.title} · ${i + 1}`} photos={p.photos.map(url => ({ src: url, caption: p.title }))} className="aspect-square w-full object-cover rounded-md" />)}</div>}
+      {p.photos.length > 0 && <ForumPhotoGrid photos={p.photos} caption={p.title} author={p.name} avatar={p.avatar} date={p.createdAt} />}
       <div className="flex flex-wrap items-center gap-2 text-muted-foreground"><PersonLink id={p.key} name={p.name} avatar={p.avatar} size={28} /><MemberTitle title={p.memberTitle} /><small>· {new Date(p.createdAt).toLocaleString()}</small></div>
-      <div className="mt-2 flex items-center gap-3 text-sm">
+      <div className="cc-post-interactions mt-2 flex items-center gap-3 text-sm">
         <Button size="sm" variant="ghost" disabled={busy || readOnly} aria-pressed={p.liked} aria-label={t('Like topic', '点赞主题')} onClick={() => run(() => like({ data: { clubId, identity, postId: p.id } }))}><Heart className={p.liked ? 'fill-primary text-primary' : ''} />{p.likeCount}</Button>
         <span className="flex items-center gap-1 text-muted-foreground"><MessageCircle size={16} />{p.replies.length}</span>
       </div>

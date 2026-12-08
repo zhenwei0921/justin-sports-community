@@ -1,3 +1,4 @@
+import { ChatMessageContent } from '@/components/club-share-card';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
@@ -63,7 +64,7 @@ export function GroupConversation({ groupId, identity, zh, onBack }: { groupId: 
         <div className={`inbox-message ${m.mine ? 'outgoing' : 'incoming'}`}>
           {!m.mine && first && <PersonLink id={m.key} name={m.name} hideAvatar />}
           {m.attachmentUrl && m.attachmentKind && <ChatAttachment url={m.attachmentUrl} kind={m.attachmentKind} name={m.attachmentName ?? 'file'} />}
-          {!(m.attachmentUrl && m.content === `📎 ${m.attachmentName}`) && <p className="whitespace-pre-wrap break-words">{m.content}</p>}
+          {!(m.attachmentUrl && m.content === `📎 ${m.attachmentName}`) && <ChatMessageContent text={m.content} />}
           <time className="mt-1 block text-right text-xs opacity-70">{new Date(m.createdAt).toLocaleTimeString(zh ? 'zh-CN' : 'en-MY', { hour: '2-digit', minute: '2-digit' })}</time>
         </div></div>; }) : <div className="flex flex-col items-center gap-3 py-10 text-center text-sm text-muted-foreground"><div className="flex -space-x-2">{g.members.slice(0, 5).map(m => <PersonAvatar key={m.key} name={m.name} avatar={m.avatar} size={32} />)}</div><p>{t('Group created. Say hello!', '群组已创建，打个招呼吧！')}</p></div>}
       <div ref={bottom} />

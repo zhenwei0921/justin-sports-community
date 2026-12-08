@@ -1,3 +1,4 @@
+import { ClubLevelBadge } from '@/components/club-share-card';
 import { createFileRoute, Link, notFound } from '@tanstack/react-router';
 import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 import { ArrowUpRight, MapPin, UserPlus } from 'lucide-react';
@@ -45,7 +46,7 @@ function CommunityPage() {
         <div className="min-w-0">
           <p className="cc-kicker">{t('Club Community', '俱乐部社群')}</p>
           <h1><Link to="/merchants/$id" params={{ id }}>{name}<ArrowUpRight className="shrink-0" size={20} /></Link></h1>
-          <div className="cc-tags"><span>{sportName(sport)}</span><span>{kind === 'academy' ? t('Academy', '学院') : t('Club', '俱乐部')}</span><span><MapPin size={12} />{region}</span></div>
+          <div className="cc-tags"><ClubLevelBadge clubId={id} /><span>{sportName(sport)}</span><span>{kind === 'academy' ? t('Academy', '学院') : t('Club', '俱乐部')}</span><span><MapPin size={12} />{region}</span></div>
         </div>
       </div>
     </header>

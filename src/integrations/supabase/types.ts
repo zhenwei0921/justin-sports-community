@@ -185,6 +185,22 @@ export type Database = {
         }
         Relationships: []
       }
+      club_levels: {
+        Row: {
+          club_id: string
+          level: string
+        }
+        ComputedFields: never
+        Insert: {
+          club_id: string
+          level: string
+        }
+        Update: {
+          club_id?: string
+          level?: string
+        }
+        Relationships: []
+      }
       club_members: {
         Row: {
           club_id: string

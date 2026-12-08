@@ -386,6 +386,13 @@
       "when": 1796642279165,
       "tag": "0054_post_video_posters",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796717111929,
+      "tag": "0055_club_level_badges",
+      "breakpoints": true
     }
   ]
 }
