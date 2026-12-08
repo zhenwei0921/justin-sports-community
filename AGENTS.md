@@ -45,5 +45,4 @@
 - Enforce profile-list privacy and club guest browsing in DB functions; follow rows stay non-public.
 - Notifications come only from DB triggers; Inbox deep-link routing lives in notification-links (unforgeable, testable).
 
-- Day 9 rules: see src/lib/AGENTS.md.
-- Public reads rule: see src/lib/AGENTS.md.
+- Day 9 and public-read rules: see src/lib/AGENTS.md.
