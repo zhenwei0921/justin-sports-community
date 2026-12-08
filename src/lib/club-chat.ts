@@ -31,6 +31,8 @@ export const clubSettingsSchema = clubIdSchema.extend({ joinMode: z.enum(['open'
 export const canHostClubEvent = (manager: boolean, member: boolean, membersCanHost: boolean) => manager || (member && membersCanHost);
 /** Members-only events are shown to approved members, club managers and the event's own host. */
 export const canSeeClubEvent = (membersOnly: boolean, viewer: { member: boolean; manager: boolean; host: boolean }) => !membersOnly || viewer.member || viewer.manager || viewer.host;
+/** The site-wide public feed (Arena, merchant event tabs, search) is read without a session, so it carries open events only. */
+export const isPublicClubEvent = (membersOnly: boolean) => canSeeClubEvent(membersOnly, { member: false, manager: false, host: false });
 export const clubMuteSchema = clubIdSchema.extend({ muted: z.boolean() });
 export const clubTransferSchema = clubIdSchema.extend({ memberKey: identity });
 export const hostedEventId = z.string().regex(/^hosted-[0-9a-f-]{36}$/);

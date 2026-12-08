@@ -1184,3 +1184,4 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .volt-toast { position:fixed; left:50%; bottom:calc(5rem + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:2147483000; padding:.7rem 1.1rem; border-radius:999px; background:var(--primary); color:var(--primary-foreground); font-size:.9rem; font-weight:700; box-shadow:0 8px 24px rgb(0 0 0 / .35); pointer-events:none; }
 .merchant-card .cc-level-compact, .program-item > .cc-level-compact { margin-top:.35rem; width:fit-content; max-width:100%; }
 .merchant-card .tile-content .cc-level-compact { background:color-mix(in oklab,var(--card) 85%,transparent); }
+.merchant-card .tile-content h3 { overflow-wrap:anywhere; }

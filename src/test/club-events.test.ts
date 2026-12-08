@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { canHostClubEvent, canSeeClubEvent } from '@/lib/club-chat';
+import { canHostClubEvent, canSeeClubEvent, isPublicClubEvent } from '@/lib/club-chat';
 
 describe('club event rules', () => {
+  it('keeps members-only events out of the public Arena and merchant feed', () => {
+    expect(isPublicClubEvent(false)).toBe(true);
+    expect(isPublicClubEvent(true)).toBe(false);
+  });
+  it('treats the public feed as a viewer with no membership, management or hosting rights', () => {
+    for (const membersOnly of [true, false]) expect(isPublicClubEvent(membersOnly)).toBe(canSeeClubEvent(membersOnly, { member: false, manager: false, host: false }));
+  });
   it('shows open events to everyone', () => {
     expect(canSeeClubEvent(false, { member: false, manager: false, host: false })).toBe(true);
   });
