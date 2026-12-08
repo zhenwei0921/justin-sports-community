@@ -7,7 +7,7 @@ import { resolvePeople } from '@/lib/identity-display';
 import { isMemberClubId } from '@/lib/member-clubs';
 import { findMerchant } from '@/lib/catalog';
 import type { ArenaEvent } from '@/lib/catalog';
-import { clubIdSchema, canHostClubEvent, canSeeClubEvent, hostedEventId } from '@/lib/club-chat';
+import { clubIdSchema, canHostClubEvent, canSeeClubEvent, hostedEventId, isPublicClubEvent } from '@/lib/club-chat';
 
 export type HostedEvent = ArenaEvent & { hostKey: string; clubId?: string; membersOnly?: boolean; canEdit?: boolean };
 const clubOf = (row: { host_key: string; club_id: string | null }) => row.club_id ?? ((isMemberClubId(row.host_key) || findMerchant(row.host_key)) ? row.host_key : null);
@@ -26,13 +26,14 @@ function publicClient() {
   });
 }
 
-/** Cloud-published Arena events; invalid stored rows are skipped rather than shown. */
+/** Cloud-published Arena events (open only; members-only club events never enter this public feed); invalid stored rows are skipped rather than shown. */
 export const listHostedEvents = createServerFn({ method: 'GET' }).handler(async (): Promise<HostedEvent[]> => {
   const client = publicClient();
-  const r = await client.from('hosted_events').select('id,host_key,details,club_id').eq('published', true).order('created_at', { ascending: false }).limit(200);
+  const r = await client.from('hosted_events').select('id,host_key,details,club_id,members_only').eq('published', true).order('created_at', { ascending: false }).limit(200);
   if (r.error) throw new Error('Events could not be loaded.');
-  const people = await resolvePeople(client, (r.data ?? []).map(r => r.host_key));
-  return (r.data ?? []).flatMap(row => {
+  const rows = (r.data ?? []).filter(row => isPublicClubEvent(row.members_only));
+  const people = await resolvePeople(client, rows.map(r => r.host_key));
+  return rows.flatMap(row => {
     const v = hostedEventSchema.safeParse(row.details);
     return v.success ? [{ ...v.data, id: `hosted-${row.id}`, hostKey: row.host_key, host: people.get(row.host_key)?.name || v.data.host, hostAvatar: people.get(row.host_key)?.avatar || '', ...(clubOf(row) ? { merchantId: clubOf(row)!, clubId: clubOf(row)! } : {}) }] : [];
   });
