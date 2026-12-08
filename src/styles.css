@@ -1139,3 +1139,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .survey-actions { display:flex; justify-content:flex-end; gap:10px; position:sticky; bottom:0; padding-top:8px; background:var(--background); }
 .survey-actions button { min-height:46px; flex:1; }
 @media (max-width:700px) { .survey-sheet { top:auto; bottom:0; left:0; width:100%; max-width:none; transform:none; translate:none; border-radius:24px 24px 0 0; padding:20px 18px max(20px,env(safe-area-inset-bottom)); } }
+/* Day 16 Part 2: video posts play in place on the post page; Plaza and profile cards only show a cover. */
+.post-video-player { display:block; width:100%; max-height:75dvh; background:#000; object-fit:contain; }
+.post-carousel-slide .post-video-player { height:100%; max-height:none; }

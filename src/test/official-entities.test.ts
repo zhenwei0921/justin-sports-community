@@ -10,6 +10,7 @@ describe('JustIn Sports official entities', () => {
   });
   it('excludes events hosted by non-official merchants', () => {
     expect(officialEvents.some(e => e.merchantId === 'jb-kickers-academy')).toBe(false);
-    expect(officialEvents.length).toBe(7);
+    expect(officialEvents.length).toBe(10);
+    expect(officialEvents.every(e => e.merchantId && ['justin-running-club', 'justin-badminton-club', 'justin-badminton-academy', 'justin-fitness-club', 'justin-cycling-club', 'kheow-bin-taekwondo-academy'].includes(e.merchantId))).toBe(true);
   });
 });

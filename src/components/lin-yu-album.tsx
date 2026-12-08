@@ -1,8 +1,13 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { useServerFn } from '@tanstack/react-start';
 import { PhotoViewer } from '@/components/photo-viewer';
 import { homeSlides, sportSlides, otherSlides, type Slide } from '@/components/ambassador';
 import { useLang } from '@/lib/i18n';
+import { useCommunity } from '@/lib/members';
+import { loadProfileAlbum } from '@/lib/profile-album.functions';
+import { LIN_YU_KEY, linYuUploads } from '@/lib/lin-yu-uploads';
 
 export const albumGroups: { id: string; label: string; slides: Slide[] }[] = [
   { id: 'lifestyle', label: 'Lifestyle', slides: homeSlides },
@@ -13,18 +18,28 @@ export const albumGroups: { id: string; label: string; slides: Slide[] }[] = [
   { id: 'cycling', label: 'Cycling', slides: sportSlides.cycling },
   { id: 'others', label: 'Others', slides: otherSlides },
 ];
-const all = Array.from(
-  new Map(albumGroups.flatMap((g) => g.slides).map((s) => [s.src, s])).values(),
-);
+const dedupe = (slides: Slide[]) => Array.from(new Map(slides.map((s) => [s.src, s])).values());
 const pageSizeOptions = [12, 24, 48];
+
+/** Photos Lin Yu uploads on her own profile (posts and Details album) join Others and All here. */
+function useLinYuUploads(): Slide[] {
+  const { posts } = useCommunity();
+  const load = useServerFn(loadProfileAlbum);
+  // Same query key as the profile album editor, so an upload there refreshes this page too.
+  const album = useQuery({ queryKey: ['profile-album', LIN_YU_KEY], queryFn: () => load({ data: { profileKey: LIN_YU_KEY } }) });
+  return useMemo(() => linYuUploads(posts, album.data ?? []), [posts, album.data]);
+}
 
 export function LinYuAlbum() {
   const { t } = useLang();
+  const uploads = useLinYuUploads();
+  const groups = useMemo(() => albumGroups.map((g) => (g.id === 'others' ? { ...g, slides: dedupe([...g.slides, ...uploads]) } : g)), [uploads]);
+  const all = useMemo(() => dedupe(groups.flatMap((g) => g.slides)), [groups]);
   const [tab, setTab] = useState('all');
   const [open, setOpen] = useState<number | null>(null);
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(12);
-  const list = tab === 'all' ? all : albumGroups.find((g) => g.id === tab)?.slides ?? all;
+  const list = tab === 'all' ? all : groups.find((g) => g.id === tab)?.slides ?? all;
   const pageCount = Math.max(1, Math.ceil(list.length / perPage));
   const current = Math.min(page, pageCount);
   const visible = list.slice((current - 1) * perPage, current * perPage);
@@ -37,7 +52,7 @@ export function LinYuAlbum() {
       <h1 className="section-heading">LIN YU. <em>林雨</em></h1>
       <p className="amb-role">{t('BRAND AMBASSADOR')} · {all.length} {t('PHOTOS')}</p>
       <div className="album-tabs" role="tablist">
-        {[{ id: 'all', label: 'All' }, ...albumGroups].map((g) => (
+        {[{ id: 'all', label: 'All' }, ...groups].map((g) => (
           <button key={g.id} type="button" role="tab" aria-selected={tab === g.id} className={tab === g.id ? 'is-active' : ''} onClick={() => { setTab(g.id); setPage(1); }}>{t(g.label)}</button>
         ))}
       </div>
