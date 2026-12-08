@@ -15,3 +15,5 @@
 - Dialogs opened from a dropdown menu item use a non-modal menu and open after it closes; otherwise the page stays unclickable.
 - Posts with several media items render through PostCarousel (video slide first, first photo is the video cover); feed cards for mixed posts link to /posts/$id.
 - LocationPicker stops wheel/touchmove propagation on its popover so it scrolls inside dialogs (the dialog scroll lock otherwise swallows the gesture).
+
+- Public reads of profile details, list privacy and catalogue visibility go through display-only DB functions, and album/product photos are signed server-side after an owner-folder check; open table or storage read policies would expose ownership and private files.
