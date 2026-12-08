@@ -167,7 +167,9 @@
 
 
 ## Day 17 (5-credit cap)
-- [ ] Club-level badges, manager editing and separate member roles/titles.
-- [ ] Adaptive 1–9 photo grids, overflow count, shared swipe-down viewer, accessible interaction targets and distinct pinned announcements.
-- [ ] Rich club cards in direct/group messages, community navigation and external sharing preserved.
-- [ ] Focused tests, signed-in mobile verification and version save.
+- [x] Club-level badges in community header/member tools, manager editing and separate member roles/titles (no automatic member skill assignment).
+- [x] Adaptive 1–9 photo grids, overflow count, shared swipe-down viewer, accessible interaction targets and distinct pinned announcements.
+- [x] Rich club cards in direct/group messages, community navigation and external sharing preserved.
+- [x] 31 focused tests pass; signed-in mobile join/share drawer, real club photo/name/count and community destination verified; preview build OK.
+- [ ] Not end-to-end verified within this budget: manager level save/reload, direct/group send/recipient read-back and photo-grid gestures with uploaded media.
+- [ ] Plaza club-level badge propagation remains pending.
