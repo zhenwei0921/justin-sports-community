@@ -17,6 +17,7 @@ import { useLang, LangToggle } from '@/lib/i18n';
 import { useAccount } from '@/components/account-provider';
 import { LogOut, Smartphone, UserRound } from 'lucide-react';
 import { InboxLink } from '@/components/inbox-link';
+import { ClubLevelBadge } from '@/components/club-share-card';
 import { useAppExperience } from '@/components/app-experience';
 
 export function Brand() {
@@ -100,7 +101,7 @@ export function SportCard({ sport }: { sport: Sport }) {
 }
 export function MerchantCard({ m }: { m: Merchant }) {
   const { t } = useLang();
-  return <Link to="/merchants/$id" params={{ id: m.id }} className="club-tile merchant-card">{m.image && <img src={m.image} alt={m.name} width={768} height={768} loading="lazy" />}{m.official && <span className="tile-tag">{t('Official')}</span>}<div className="tile-content"><h3>{m.name}</h3><p>{t(m.region)}</p></div></Link>;
+  return <Link to="/merchants/$id" params={{ id: m.id }} className="club-tile merchant-card">{m.image && <img src={m.image} alt={m.name} width={768} height={768} loading="lazy" />}{m.official && <span className="tile-tag">{t('Official')}</span>}<div className="tile-content"><h3>{m.name}</h3><p>{t(m.region)}</p><ClubLevelBadge clubId={m.id} compact /></div></Link>;
 }
 export function ClubPage({ id }: { id: string }) {
   const { t, lang } = useLang();

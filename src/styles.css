@@ -1168,3 +1168,19 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .cc-share > .club-share-card { width:100%; }
 @keyframes announcement-breathe { 50% { border-color:color-mix(in oklab,var(--primary) 50%,var(--border)); } }
 @media (prefers-reduced-motion:no-preference) { .cc-announce { animation:announcement-breathe 4s ease-in-out infinite; } }
+
+/* Day 17 Part 2: compact share sheet, level chips, Volt Lime toast */
+.club-share-pill { display:flex; align-items:center; gap:.6rem; height:54px; padding:0 .75rem; border:1px solid var(--border); border-radius:999px; background:var(--card); color:var(--card-foreground); overflow:hidden; }
+.club-share-pill img, .club-share-pill-logo { width:30px; height:30px; border-radius:50%; object-fit:cover; flex-shrink:0; }
+.club-share-pill-logo { display:grid; place-items:center; background:var(--primary); color:var(--primary-foreground); font-weight:800; font-size:.85rem; }
+.club-share-pill-text { display:grid; gap:2px; min-width:0; }
+.club-share-pill-text strong { font-size:.85rem; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.club-share-pill-meta { display:flex; align-items:center; gap:.4rem; font-size:.7rem; color:var(--muted-foreground); white-space:nowrap; }
+.club-share-pill-meta > span:not(.cc-level) { display:inline-flex; align-items:center; gap:2px; }
+.cc-level-compact { padding:.1rem .4rem; font-size:.65rem; line-height:1.3; gap:.2rem; white-space:nowrap; }
+.cc-level-compact[data-level="beginner"], .cc-level-compact[data-level="all"] { color:var(--primary); border-color:var(--primary); }
+.cc-share-input { width:100%; padding:.65rem .8rem; border:1px solid var(--border); border-radius:.75rem; background:var(--muted); color:var(--foreground); font-size:.8rem; }
+.cc-share-dialog { max-width:440px; }
+.volt-toast { position:fixed; left:50%; bottom:calc(5rem + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:2147483000; padding:.7rem 1.1rem; border-radius:999px; background:var(--primary); color:var(--primary-foreground); font-size:.9rem; font-weight:700; box-shadow:0 8px 24px rgb(0 0 0 / .35); pointer-events:none; }
+.merchant-card .cc-level-compact, .program-item > .cc-level-compact { margin-top:.35rem; width:fit-content; max-width:100%; }
+.merchant-card .tile-content .cc-level-compact { background:color-mix(in oklab,var(--card) 85%,transparent); }

@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { clubLevelSchema, saveClubLevelSchema } from '@/lib/club-presentation';
+import { clubLevelSchema, saveClubLevelSchema, clubLevelMap } from '@/lib/club-presentation';
 import { clubIdSchema } from '@/lib/club-chat';
 import { findMerchant } from '@/lib/catalog';
 import { getMemberClub } from '@/lib/member-clubs.functions';
@@ -14,6 +14,15 @@ export const getClubLevel = createServerFn({ method: 'GET' }).inputValidator(i =
   const r = await db.from('club_levels').select('level').eq('club_id', data.clubId).maybeSingle();
   if (r.error) throw new Error('Club level unavailable.');
   const level = clubLevelSchema.safeParse(r.data?.level); return level.success ? level.data : null;
+});
+/** Every club's level in one read, so Plaza cards, the console and community headers share one cached query. */
+export const listClubLevels = createServerFn({ method: 'GET' }).handler(async () => {
+  const url = process.env['SUPABASE_URL']; const key = process.env['SUPABASE_PUBLISHABLE_KEY'];
+  if (!url || !key) throw new Error('Club levels unavailable.');
+  const db = createClient(url, key, { auth: { persistSession: false }, global: { fetch: (input, init) => { const h = new Headers(init?.headers); if (key.startsWith('sb_') && h.get('Authorization') === `Bearer ${key}`) h.delete('Authorization'); h.set('apikey', key); return fetch(input, { ...init, headers: h }); } } });
+  const r = await db.from('club_levels').select('club_id,level').limit(1000);
+  if (r.error) throw new Error('Club levels unavailable.');
+  return clubLevelMap(r.data ?? []);
 });
 export const saveClubLevel = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => saveClubLevelSchema.parse(i)).handler(async ({ data, context }) => {
   const db = context.supabase;

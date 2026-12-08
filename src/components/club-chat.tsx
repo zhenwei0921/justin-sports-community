@@ -1,4 +1,5 @@
-import { ClubLevelBadge, ClubShareCard } from '@/components/club-share-card';
+import { ClubLevelBadge, ClubSharePill, ChatMessageContent, VoltToast } from '@/components/club-share-card';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { clubLevels, clubLevelSchema, clubShareText, levelLabels } from '@/lib/club-presentation';
 import { getClubLevel, saveClubLevel } from '@/lib/club-presentation.functions';
 import { Fragment, useEffect, useRef, useState } from 'react';
@@ -22,7 +23,7 @@ import { useAccount } from '@/components/account-provider';
 import { PersonLink, PersonAvatar } from '@/components/person-link';
 import { QuickProfile } from '@/components/quick-profile';
 import { MemberTitle, TitleBadge, TITLE_STYLES, parseTitle, type TitleStyle } from '@/components/member-title';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 
 export type ClubTab = 'chat' | 'feed' | 'members' | 'events' | 'library' | 'manage';
 export function ClubChat({ clubId, clubName, initialTab, initialChannel, focusPost }: { clubId: string; clubName: string; initialTab?: ClubTab | 'forum' | undefined; initialChannel?: string | undefined; focusPost?: string | undefined }) {
@@ -58,6 +59,10 @@ export function ClubChat({ clubId, clubName, initialTab, initialChannel, focusPo
   const [file, setFile] = useState<File | null>(null);
   const [recording, setRecording] = useState(false);
   const [error, setError] = useState('');
+  const isMobile = useIsMobile();
+  const linkInput = useRef<HTMLInputElement>(null);
+  const [toastMsg, setToastMsg] = useState('');
+  useEffect(() => { if (!toastMsg) return; const id = window.setTimeout(() => setToastMsg(''), 2400); return () => window.clearTimeout(id); }, [toastMsg]);
   const markRead = useServerFn(markClubChatRead);
   // Only the channel on screen is marked read, and only once its own messages (not the previous channel's) are shown.
   const lastId = chat.data?.status === 'approved' && tab === 'chat' && !chat.isPlaceholderData ? `${chat.data.channel}:${chat.data.messages[chat.data.messages.length - 1]?.id ?? 'none'}` : '';
@@ -106,6 +111,30 @@ export function ClubChat({ clubId, clubName, initialTab, initialChannel, focusPo
   const current = d.channels.find(c => c.id === channel);
   const others = d.channels.filter(c => c.id !== '');
   const tabLabel = (k: string) => k === 'feed' ? t('Feed', '动态') : k === 'members' ? t('Members', '成员') : k === 'events' ? t('Events', '活动') : k === 'library' ? t('Library', '资料馆') : t('Manage', '管理');
+  // Copy: clipboard API first, then select + execCommand as a second safety net, then a visible hint. Never silent.
+  const copyLink = async () => {
+    const el = linkInput.current; el?.focus(); el?.select();
+    let ok = false;
+    try { if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(share); ok = true; } } catch { ok = false; }
+    if (!ok && el) { try { el.setSelectionRange(0, share.length); ok = document.execCommand('copy'); } catch { ok = false; } }
+    if (ok) { setCopied(true); setShareError(''); setToastMsg(t('Community link copied!', '社群链接已复制！')); }
+    else setShareError(t('Could not copy automatically. The link is selected: press and hold to copy.', '无法自动复制，链接已选中，请长按复制。'));
+  };
+  // Phones open the system share sheet first; if it is missing or fails, fall straight back to copying.
+  const shareOut = async () => {
+    if (typeof navigator.share === 'function') {
+      try { await navigator.share({ title: clubName, url: share }); return; }
+      catch (e) { if (e instanceof DOMException && e.name === 'AbortError') return; }
+    }
+    await copyLink();
+  };
+  const shareBody = <>
+    <ClubSharePill clubId={clubId} />{shareError && <p role="alert" className="text-destructive">{shareError}</p>}{recent.error && <p role="alert">{t('Chats could not be loaded.', '无法加载会话。')}</p>}{!!recent.data?.length && <><p className="cc-share-label">{t('Send in JustIn Sports', '站内发送')}</p><ul className="cc-share-list">{recent.data.map(c => <li key={c.id}><PersonAvatar name={c.name} avatar={c.avatar} size={36} /><span className="min-w-0 truncate">{c.name}{c.group && <small> · {t('Group', '群聊')}</small>}</span><Button size="sm" variant={sent.includes(c.id) ? 'outline' : 'sport'} disabled={sent.includes(c.id) || sending.includes(c.id)} onClick={() => { if (sending.includes(c.id)) return; setSending(s => [...s, c.id]); setShareError(''); const text = clubShareText(clubId); (c.group ? gm({ data: { identity, groupId: c.id, text } }) : dm({ data: { identity, threadId: c.id, text } })).then(async () => { setSent(s => [...s, c.id]); await Promise.all([qc.invalidateQueries({ queryKey: ['inbox'] }), qc.invalidateQueries({ queryKey: ['groups'] }), qc.invalidateQueries({ queryKey: ['chat'] }), qc.invalidateQueries({ queryKey: ['group'] })]); }, () => setShareError(t('Could not send. Please try again.', '发送失败，请重试。'))).finally(() => setSending(s => s.filter(id => id !== c.id))); }}>{sent.includes(c.id) ? <><Check />{t('Sent', '已发送')}</> : <><Send />{t('Send', '发送')}</>}</Button></li>)}</ul></>}
+    {recent.isLoading && <p className="text-sm text-muted-foreground">{t('Loading your chats…', '正在加载聊天…')}</p>}
+    <input ref={linkInput} className="cc-share-input" readOnly value={share} aria-label={t('Community link', '社群链接')} onFocus={e => e.currentTarget.select()} />
+    <Button variant="sport" onClick={() => void copyLink()}>{copied ? <Check /> : <Copy />}{copied ? t('Link copied', '链接已复制') : t('Copy link', '复制链接')}</Button>
+    {isMobile && <Button variant="outline" onClick={() => void shareOut()}><Share2 />{t('Share to other apps', '分享到其他应用')}</Button>}
+  </>;
   return <div className="club-chat">
     <div className="cc-actions">
       <span className="cc-status">{d.publicBrowse ? <Globe size={14} /> : <Lock size={14} />}{d.publicBrowse ? t('Public', '公开') : t('Private', '私密')} · {d.members} {t('members', '位成员')}{d.muted && <BellOff size={13} aria-label={t('Muted', '已免打扰')} />}</span>
@@ -131,7 +160,7 @@ export function ClubChat({ clubId, clubName, initialTab, initialChannel, focusPo
         {d.channels.map(c => <button key={c.id || 'general'} type="button" role="tab" aria-selected={c.id === channel} className="cc-channel" onClick={() => setChannel(c.id)}><Hash size={13} />{chName(c.name)}{c.unread > 0 && c.id !== channel && !d.muted && <span className="cc-count" aria-label={t(`${c.unread} unread`, `${c.unread} 条未读`)}>{c.unread > 99 ? '99+' : c.unread}</span>}</button>)}
         {d.manager && <button type="button" className="cc-channel" aria-label={t('Add channel', '新增频道')} onClick={() => { setError(''); setChan({ id: '', name: '' }); }}><Plus size={15} /></button>}
       </div>
-      <div className="club-chat-list" aria-live="polite" aria-busy={chat.isPlaceholderData} ref={listRef}>{d.messages.length ? d.messages.map((m, i) => { const at = new Date(m.createdAt); const prev = d.messages[i - 1]; const newDay = !prev || new Date(prev.createdAt).toDateString() !== at.toDateString(); return <Fragment key={m.id}>{newDay && <p className="cc-day">{at.toLocaleDateString(lang === 'zh' ? 'zh-CN' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</p>}<div className={`chat-row ${m.mine ? 'outgoing' : 'incoming'}`}>{!m.mine && <QuickProfile id={m.key} name={m.name} avatar={m.avatar} size={30} />}<div className={`inbox-message ${m.mine ? 'outgoing' : 'incoming'}`}>{!m.mine && <span className="flex items-center gap-1"><PersonLink id={m.key} name={m.name} className="person-link chat-sender" hideAvatar /><MemberTitle title={m.title} /></span>}{m.attachmentUrl && m.attachmentKind && <ChatAttachment url={m.attachmentUrl} kind={m.attachmentKind} name={m.attachmentName ?? 'file'} />}{!(m.attachmentUrl && m.content === `📎 ${m.attachmentName}`) && <p>{m.content}</p>}<small>{at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small></div></div></Fragment>; }) : <p className="cc-empty">{t(`No messages in #${chName(current?.name ?? 'General')} yet. Say hello!`, `#${chName(current?.name ?? 'General')} 还没有消息，打个招呼吧！`)}</p>}</div>
+      <div className="club-chat-list" aria-live="polite" aria-busy={chat.isPlaceholderData} ref={listRef}>{d.messages.length ? d.messages.map((m, i) => { const at = new Date(m.createdAt); const prev = d.messages[i - 1]; const newDay = !prev || new Date(prev.createdAt).toDateString() !== at.toDateString(); return <Fragment key={m.id}>{newDay && <p className="cc-day">{at.toLocaleDateString(lang === 'zh' ? 'zh-CN' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</p>}<div className={`chat-row ${m.mine ? 'outgoing' : 'incoming'}`}>{!m.mine && <QuickProfile id={m.key} name={m.name} avatar={m.avatar} size={30} />}<div className={`inbox-message ${m.mine ? 'outgoing' : 'incoming'}`}>{!m.mine && <span className="flex items-center gap-1"><PersonLink id={m.key} name={m.name} className="person-link chat-sender" hideAvatar /><MemberTitle title={m.title} /></span>}{m.attachmentUrl && m.attachmentKind && <ChatAttachment url={m.attachmentUrl} kind={m.attachmentKind} name={m.attachmentName ?? 'file'} />}{!(m.attachmentUrl && m.content === `📎 ${m.attachmentName}`) && <ChatMessageContent text={m.content} />}<small>{at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small></div></div></Fragment>; }) : <p className="cc-empty">{t(`No messages in #${chName(current?.name ?? 'General')} yet. Say hello!`, `#${chName(current?.name ?? 'General')} 还没有消息，打个招呼吧！`)}</p>}</div>
       {error && <p role="alert" className="cc-room-note text-destructive">{error}</p>}
       {recording && <p role="status" className="cc-room-note text-sm text-primary">● {t('Recording… tap stop when done', '录音中…完成后点停止')}</p>}
       {file && <p className="cc-room-note flex items-center gap-2 text-sm"><Paperclip size={14} /><span className="truncate">{file.name}</span><Button type="button" variant="ghost" size="icon" aria-label={t('Remove attachment', '移除附件')} onClick={() => setFile(null)}><X size={14} /></Button></p>}
@@ -157,7 +186,7 @@ export function ClubChat({ clubId, clubName, initialTab, initialChannel, focusPo
     {tab === 'library' && <ClubLibrary clubId={clubId} zh={lang === 'zh'} canUpload={canUpload && d.status === 'approved'} onAdd={() => { setTab('feed'); setCompose(true); }} />}
     {tab === 'manage' && d.manager && <div className="grid gap-4">
       <h3 className="font-display text-xl">{t('Club level', '俱乐部段位')}</h3>
-      <label className="grid gap-2 text-sm">{t('Level', '段位')}<select aria-label={t('Club level', '俱乐部段位')} className="min-h-11 rounded-md border border-input bg-background px-3" value={level.data ?? ''} disabled={busy} onChange={e => { const selected = clubLevelSchema.safeParse(e.target.value); if (selected.success) void run(async () => { await levelSave({ data: { clubId, identity, level: selected.data } }); await qc.invalidateQueries({ queryKey: ['club-level', clubId] }); }); }}><option value="" disabled>{t('Not set', '未设置')}</option>{clubLevels.map(l => <option key={l} value={l}>{levelLabels[l][lang === 'zh' ? 1 : 0]}</option>)}</select></label>
+      <label className="grid gap-2 text-sm">{t('Level', '段位')}<select aria-label={t('Club level', '俱乐部段位')} className="min-h-11 rounded-md border border-input bg-background px-3" value={level.data ?? ''} disabled={busy} onChange={e => { const selected = clubLevelSchema.safeParse(e.target.value); if (selected.success) void run(async () => { await levelSave({ data: { clubId, identity, level: selected.data } }); await qc.invalidateQueries({ predicate: q => q.queryKey[0] === 'club-level' || q.queryKey[0] === 'club-levels' }); }); }}><option value="" disabled>{t('Not set', '未设置')}</option>{clubLevels.map(l => <option key={l} value={l}>{levelLabels[l][lang === 'zh' ? 1 : 0]}</option>)}</select></label>
       <h3 className="font-display text-xl">{t('Chat channels', '聊天频道')}</h3>
       <p className="text-sm text-muted-foreground">{t('Split the club chat into topics. General is always there; you can add up to 12 more.', '把群聊按话题分开。综合大厅固定存在，最多可再添加 12 个频道。')}</p>
       <ul className="grid gap-2">{others.map(c => <li key={c.id} className="cc-member-row"><span className="flex min-w-0 items-center gap-1 font-semibold"><Hash size={14} className="shrink-0 text-primary" /><span className="truncate">{chName(c.name)}</span></span><span className="flex shrink-0"><Button size="icon" variant="ghost" disabled={busy} aria-label={t(`Rename ${c.name}`, `重命名 ${c.name}`)} onClick={() => { setError(''); setChan({ id: c.id, name: c.name }); }}><Pencil /></Button><Button size="icon" variant="ghost" disabled={busy} className="text-destructive" aria-label={t(`Delete ${c.name}`, `删除 ${c.name}`)} onClick={() => { if (window.confirm(t(`Delete #${c.name}? Every message in this channel is removed for all members.`, `确定删除 #${c.name}？该频道的全部消息会对所有成员删除。`))) run(async () => { await delCh({ data: { clubId, identity, channelId: c.id } }); if (channel === c.id) setChannel(''); }); }}><Trash2 /></Button></span></li>)}</ul>
@@ -172,14 +201,15 @@ export function ClubChat({ clubId, clubName, initialTab, initialChannel, focusPo
       <div><h3 className="font-display text-xl">{t('Waiting for approval', '待审核')}</h3>{pending.length ? <ul className="grid gap-2 mt-2">{pending.map(p => <li key={p.key} className="flex items-center justify-between gap-2"><PersonLink id={p.key} name={p.name} avatar={p.avatar} size={32} /><span className="flex gap-1"><Button size="sm" disabled={busy} onClick={() => run(() => review({ data: { clubId, identity, memberKey: p.key, approve: true } }))}><Check />{t('Approve', '通过')}</Button><Button size="sm" variant="outline" disabled={busy} onClick={() => run(() => review({ data: { clubId, identity, memberKey: p.key, approve: false } }))}><X />{t('Decline', '拒绝')}</Button></span></li>)}</ul> : <p className="text-muted-foreground">{t('No requests right now.', '暂无申请。')}</p>}</div>
       <div className="flex flex-wrap gap-2"><Button variant="outline" size="sm" onClick={() => setTab('members')}><Users />{t('Roles & titles', '角色与称号')}</Button><Button variant="outline" size="sm" asChild><Link to="/merchants/$id" params={{ id: clubId }}>{t('Edit club profile', '编辑俱乐部资料')}</Link></Button></div>
     </div>}
-    <Drawer open={!!share} onOpenChange={o => !o && setShare('')}><DrawerContent className="cc-share">
+    <Drawer open={!!share && isMobile} onOpenChange={o => !o && setShare('')}><DrawerContent className="cc-share">
       <DrawerTitle>{t(`Share ${clubName}`, `分享 ${clubName}`)}</DrawerTitle><DrawerDescription>{t('Invite friends to this community.', '邀请朋友加入这个社群。')}</DrawerDescription>
-      <ClubShareCard clubId={clubId} />{shareError && <p role="alert" className="text-destructive">{shareError}</p>}{recent.error && <p role="alert">{t('Chats could not be loaded.', '无法加载会话。')}</p>}{!!recent.data?.length && <><p className="cc-share-label">{t('Send in JustIn Sports', '站内发送')}</p><ul className="cc-share-list">{recent.data.map(c => <li key={c.id}><PersonAvatar name={c.name} avatar={c.avatar} size={36} /><span className="min-w-0 truncate">{c.name}{c.group && <small> · {t('Group', '群聊')}</small>}</span><Button size="sm" variant={sent.includes(c.id) ? 'outline' : 'sport'} disabled={sent.includes(c.id) || sending.includes(c.id)} onClick={() => { if (sending.includes(c.id)) return; setSending(s => [...s, c.id]); setShareError(''); const text = clubShareText(clubId); (c.group ? gm({ data: { identity, groupId: c.id, text } }) : dm({ data: { identity, threadId: c.id, text } })).then(async () => { setSent(s => [...s, c.id]); await Promise.all([qc.invalidateQueries({ queryKey: ['inbox'] }), qc.invalidateQueries({ queryKey: ['groups'] }), qc.invalidateQueries({ queryKey: ['chat'] }), qc.invalidateQueries({ queryKey: ['group'] })]); }, () => setShareError(t('Could not send. Please try again.', '发送失败，请重试。'))).finally(() => setSending(s => s.filter(id => id !== c.id))); }}>{sent.includes(c.id) ? <><Check />{t('Sent', '已发送')}</> : <><Send />{t('Send', '发送')}</>}</Button></li>)}</ul></>}
-      {recent.isLoading && <p className="text-sm text-muted-foreground">{t('Loading your chats…', '正在加载聊天…')}</p>}
-      <p className="cc-share-link">{share}</p>
-      <Button variant="sport" onClick={() => { void navigator.clipboard.writeText(share).then(() => setCopied(true)).catch(() => setError(t('Could not copy the link.', '无法复制链接。'))); }}>{copied ? <Check /> : <Copy />}{copied ? t('Link copied', '链接已复制') : t('Copy link', '复制链接')}</Button>
-      <Button variant="outline" onClick={() => { if (navigator.share) void navigator.share({ title: clubName, url: share }).catch(() => undefined); else window.open(`https://wa.me/?text=${encodeURIComponent(`${clubName} ${share}`)}`, '_blank', 'noopener'); }}><Share2 />{t('Share to other apps', '分享到其他应用')}</Button>
+      {shareBody}
     </DrawerContent></Drawer>
+    <Dialog open={!!share && !isMobile} onOpenChange={o => !o && setShare('')}><DialogContent className="cc-share cc-share-dialog">
+      <DialogHeader><DialogTitle>{t(`Share ${clubName}`, `分享 ${clubName}`)}</DialogTitle><DialogDescription>{t('Invite friends to this community.', '邀请朋友加入这个社群。')}</DialogDescription></DialogHeader>
+      {shareBody}
+    </DialogContent></Dialog>
+    <VoltToast message={toastMsg} />
     <Dialog open={!!edit} onOpenChange={o => !o && setEdit(null)}><DialogContent>
       <DialogHeader><DialogTitle>{t(`Custom title for ${edit?.name}`, `为 ${edit?.name} 设置称号`)}</DialogTitle></DialogHeader>
       {edit && <div className="grid gap-3">

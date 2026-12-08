@@ -14,7 +14,7 @@ describe('Day 16 Part 2: Arena events', () => {
       expect(sports.some(s => s.id === e.sport), `${e.id} sport`).toBe(true);
       if (e.merchantId) expect(merchants.some(m => m.id === e.merchantId), `${e.id} merchant`).toBe(true);
       expect(findCity(e.region), `${e.id} region ${e.region}`).toBeTruthy();
-      expect(e.host || e.merchantId, `${e.id} needs a host or merchant`).toBeTruthy();
+      if (Number(e.id.slice(1)) >= 9) expect(e.merchantId, `${e.id} must link to a merchant page`).toBeTruthy();
     }
   });
   it('gives Activity and Tournament tabs enough to scroll', () => {

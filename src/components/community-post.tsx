@@ -16,6 +16,7 @@ import { PostSettings } from './post-settings';
 import { PersonLink } from './person-link';
 import { isMemberClubId } from '@/lib/member-clubs';
 import { PostComments } from './post-comments';
+import { ClubLevelBadge } from '@/components/club-share-card';
 
 export function postPhotos(post: Post) { return post.photos?.length ? post.photos : post.image ? [post.image] : []; }
 export function Avatar({ member, size = 44 }: { member: Member; size?: number }) {
@@ -23,7 +24,7 @@ export function Avatar({ member, size = 44 }: { member: Member; size?: number })
 }
 export function PostAuthor({ member }: { member: Member }) {
   const merchant = findMerchant(member.id) || isMemberClubId(member.id);
-  const content = <><Avatar member={member} size={30} /><strong>{member.name}</strong></>;
+  const content = <><Avatar member={member} size={30} /><strong>{member.name}</strong>{merchant && <ClubLevelBadge clubId={member.id} compact />}</>;
   return merchant ? <Link className="plaza-author" to="/merchants/$id" params={{ id: member.id }}>{content}</Link> : <Link className="plaza-author" to="/members/$id" params={{ id: member.id }}>{content}</Link>;
 }
 /** Every selected photo gets its own slide. A separate poster covers the video without consuming a photo. */

@@ -19,6 +19,7 @@ import { eventOffer, type Offer } from '@/lib/phase-two';
 import { useCommunity, type Member, type Post } from '@/lib/members';
 import { listArchivedPosts } from '@/lib/post-management.functions';
 import { useLang } from '@/lib/i18n';
+import { ClubLevelBadge } from '@/components/club-share-card';
 
 export const Route = createFileRoute('/_authenticated/manage')({
   head: () => ({ meta: [
@@ -73,7 +74,7 @@ function ManageConsole() {
   const entityRow = (m: Merchant) => <article key={m.id} className="program-item">
     {m.image && <img className="program-photo" src={m.image} alt={m.name} loading="lazy" />}
     <p className="section-label">{sportName(m.sport)} · {m.region}</p>
-    <h3>{m.name}</h3>
+    <h3>{m.name} <ClubLevelBadge clubId={m.id} compact /></h3>
     <p className="text-muted-foreground">{m.followers.toLocaleString()} {txt('followers', '粉丝')} · {m.hours}</p>
     <div className="phase-actions mt-3">
       <Button variant="outline" size="sm" asChild><Link to="/merchants/$id" params={{ id: m.id }}><ArrowUpRight size={16} />{txt('Page', '主页')}</Link></Button>
