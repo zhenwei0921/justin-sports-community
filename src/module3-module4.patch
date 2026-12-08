@@ -1,0 +1,20 @@
+diff --git a/src/routes/arena.tsx b/src/routes/arena.tsx
+--- a/src/routes/arena.tsx
++++ b/src/routes/arena.tsx
+@@ -86,1 +86,1 @@
+-      : <div className="club-grid">{communityList.map(m => <Link key={m.id} to="/merchants/$id" params={{ id: m.id }} className="program-item min-w-0 block" aria-label={m.name}>{(m.cover || m.logo) && <img src={m.cover || m.logo} alt="" className="program-photo" loading="lazy" />}<h3 className="break-words">{m.name}</h3><p>{t(m.region)}</p><ClubLevelBadge clubId={m.id} compact /></Link>)}{merchantList.map(m => <MerchantCard key={m.id} m={m} />)}</div>}
++      : <div className="club-grid">{communityList.map(m => <Link key={m.id} to="/merchants/$id" params={{ id: m.id }} className="club-tile merchant-card" aria-label={m.name}>{(m.cover || m.logo) && <img src={m.cover || m.logo} alt={m.name} width={768} height={768} loading="lazy" />}<div className="tile-content"><h3>{m.name}</h3><p>{t(m.region)}</p><ClubLevelBadge clubId={m.id} compact /></div></Link>)}{merchantList.map(m => <MerchantCard key={m.id} m={m} />)}</div>}
+diff --git a/src/lib/hosted-events.functions.ts b/src/lib/hosted-events.functions.ts
+--- a/src/lib/hosted-events.functions.ts
++++ b/src/lib/hosted-events.functions.ts
+@@ -32,9 +32,11 @@ export const listHostedEvents = createServerFn({ method: 'GET' }).handler(async (): Promise<HostedEvent[]> => {
+-  const r = await client.from('hosted_events').select('id,host_key,details,club_id').eq('published', true).order('created_at', { ascending: false }).limit(200);
++  const r = await client.from('hosted_events').select('id,host_key,details,club_id,members_only').eq('published', true).order('created_at', { ascending: false }).limit(200);
+   if (r.error) throw new Error('Events could not be loaded.');
+   const people = await resolvePeople(client, (r.data ?? []).map(r => r.host_key));
+   return (r.data ?? []).flatMap(row => {
++    // Members-only club events must never enter the public Arena feed.
++    if (row.members_only) return [];
+     const v = hostedEventSchema.safeParse(row.details);
+     return v.success ? [{ ...v.data, id: `hosted-${row.id}`, hostKey: row.host_key, host: people.get(row.host_key)?.name || v.data.host, hostAvatar: people.get(row.host_key)?.avatar || '', ...(clubOf(row) ? { merchantId: clubOf(row)!, clubId: clubOf(row)! } : {}) }] : [];
+   });
