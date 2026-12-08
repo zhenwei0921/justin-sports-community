@@ -46,3 +46,4 @@
 - Notifications come only from DB triggers; Inbox deep-link routing lives in notification-links (unforgeable, testable).
 
 - Day 9 rules: see src/lib/AGENTS.md.
+- Public reads of profile details, list privacy and catalogue visibility go through display-only DB functions, and album/product photos are signed server-side after an owner-folder check; open table or storage read policies would expose ownership and private files.

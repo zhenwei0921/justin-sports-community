@@ -96,11 +96,11 @@ export const getProfileListAccess = createServerFn({ method: 'GET' })
   .handler(async ({ data }): Promise<ListAccess> => {
     const client = viewerClient();
     const [row, ...checks] = await Promise.all([
-      client.from('profile_privacy').select('followers,following,sessions,clubs').eq('profile_key', data.key).maybeSingle(),
+      client.rpc('profile_list_privacy', { _key: data.key }),
       ...PRIVACY_LISTS.map(list => client.rpc('can_view_profile_list', { _profile: data.key, _list: list })),
     ]);
     if (row.error || checks.some(c => c.error)) throw new Error('Privacy settings could not be loaded.');
-    return Object.fromEntries(PRIVACY_LISTS.map((list, i) => [list, { level: ((row.data as Record<string, string> | null)?.[list] ?? 'public') as PrivacyLevel, allowed: checks[i]?.data === true }])) as ListAccess;
+    return Object.fromEntries(PRIVACY_LISTS.map((list, i) => [list, { level: ((row.data as Record<string, string>[] | null)?.[0]?.[list] ?? 'public') as PrivacyLevel, allowed: checks[i]?.data === true }])) as ListAccess;
   });
 
 export const setProfileListPrivacy = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])

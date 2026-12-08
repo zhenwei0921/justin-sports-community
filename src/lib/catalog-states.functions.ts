@@ -13,7 +13,7 @@ export const listCatalogStates = createServerFn({ method: 'GET' }).handler(async
   const client = createClient<Database>(url, key, { auth: { storage: undefined, persistSession: false, autoRefreshToken: false }, global: { fetch: (input, init) => {
     const headers = new Headers(init?.headers); if (key.startsWith('sb_') && headers.get('Authorization') === `Bearer ${key}`) headers.delete('Authorization'); headers.set('apikey', key); return fetch(input, { ...init, headers });
   } } });
-  const r = await client.from('catalog_item_states').select('item_key,state');
+  const r = await client.rpc('public_catalog_states');
   if (r.error) return [];
   return (r.data ?? []).map(s => ({ itemKey: s.item_key, state: s.state === 'removed' ? 'removed' : 'unpublished' }));
 });

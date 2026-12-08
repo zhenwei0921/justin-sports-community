@@ -393,6 +393,13 @@
       "when": 1796717111929,
       "tag": "0055_club_level_badges",
       "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1796732935746,
+      "tag": "0056_security_tighten_reads_and_club_roles",
+      "breakpoints": true
     }
   ]
 }

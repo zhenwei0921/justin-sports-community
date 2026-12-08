@@ -1421,6 +1421,7 @@ export type Database = {
         Args: { _identity: string }
         Returns: boolean
       }
+      is_catalog_item_hidden: { Args: { _key: string }; Returns: boolean }
       is_club_manager: { Args: { _club: string }; Returns: boolean }
       is_club_manager_as: {
         Args: { _club: string; _key: string }
@@ -1503,6 +1504,29 @@ export type Database = {
         Args: { direction: string; profile_key: string }
         Returns: {
           key: string
+        }[]
+      }
+      profile_list_privacy: {
+        Args: { _key: string }
+        Returns: {
+          clubs: string
+          followers: string
+          following: string
+          sessions: string
+        }[]
+      }
+      public_catalog_states: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          item_key: string
+          state: string
+        }[]
+      }
+      public_profile_details: {
+        Args: { _key: string }
+        Returns: {
+          details: Json
+          updated_at: string
         }[]
       }
       public_seed_post_states: {

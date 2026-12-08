@@ -20,9 +20,10 @@ export const getProfileDetails = createServerFn({ method: 'GET' })
         return fetch(input, { ...init, headers });
       } },
     });
-    const result = await client.from('profile_details').select('details,updated_at').eq('profile_key', data.id).maybeSingle();
+    const result = await client.rpc('public_profile_details', { _key: data.id });
     if (result.error) throw new Error('Profile details could not be loaded.');
-    return { saved: !!result.data, details: result.data ? normalizeDetails(result.data.details, data.kind) : null };
+    const row = (result.data as { details: unknown }[] | null)?.[0];
+    return { saved: !!row, details: row ? normalizeDetails(row.details, data.kind) : null };
   });
 
 export const saveProfileDetails = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])

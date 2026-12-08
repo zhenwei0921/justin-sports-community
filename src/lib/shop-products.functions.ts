@@ -21,13 +21,15 @@ function publicClient() {
 /** Every listed product, newest first, with signed photo URLs (photos are readable only while listed). */
 export const listShopProducts = createServerFn({ method: 'GET' }).handler(async (): Promise<ShopProduct[]> => {
   const client = publicClient();
-  const r = await client.from('shop_products').select('id,seller_key,title,price,description,photo_paths,created_at').order('created_at', { ascending: false }).limit(300);
+  const r = await client.from('shop_products').select('id,owner_id,seller_key,title,price,description,photo_paths,created_at').order('created_at', { ascending: false }).limit(300);
   if (r.error) throw new Error('Products could not be loaded.');
+  // Storage has no open read for product photos: sign only listed photos inside the seller's own products folder.
+  const listed = (r.data ?? []).flatMap(row => ((row.photo_paths ?? []) as string[]).filter(path => path.startsWith(`${row.owner_id}/products/`) && !path.includes('..')));
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const signed = listed.length ? await supabaseAdmin.storage.from('member-media').createSignedUrls([...new Set(listed)], 3600) : { data: [] };
+  const urls = new Map((signed.data ?? []).filter(s => s.signedUrl && s.path).map(s => [s.path as string, s.signedUrl]));
   return Promise.all((r.data ?? []).map(async row => {
-    const photos = (await Promise.all((row.photo_paths ?? []).map(async (path: string) => {
-      const s = await client.storage.from('member-media').createSignedUrl(path, 3600);
-      return s.error ? null : { path, url: s.data.signedUrl };
-    }))).filter((p): p is { path: string; url: string } => !!p);
+    const photos = ((row.photo_paths ?? []) as string[]).flatMap(path => urls.has(path) ? [{ path, url: urls.get(path) as string }] : []);
     return { id: row.id, sellerKey: row.seller_key, title: row.title, price: Number(row.price), description: row.description, image: photos[0]?.url ?? '', photos, createdAt: row.created_at };
   }));
 });

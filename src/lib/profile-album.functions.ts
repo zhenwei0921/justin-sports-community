@@ -11,10 +11,12 @@ export const loadProfileAlbum = createServerFn({ method: 'GET' }).inputValidator
   const client = createClient<Database>(url, key, { auth: { persistSession: false }, global: { fetch: (input, init) => {
     const headers = new Headers(init?.headers); if (key.startsWith('sb_')) headers.delete('Authorization'); headers.set('apikey', key); return fetch(input, { ...init, headers });
   } } });
-  const result = await client.from('profile_album_items').select('source_key,path,caption,hidden').eq('profile_key', data.profileKey).order('created_at');
+  const result = await client.from('profile_album_items').select('source_key,path,caption,hidden,owner_id').eq('profile_key', data.profileKey).order('created_at');
   if (result.error) throw new Error('Album could not be loaded.');
-  const paths = (result.data ?? []).filter(p => !p.hidden && p.path).map(p => p.path);
-  const signed = paths.length ? await client.storage.from('member-media').createSignedUrls(paths, 3600) : { data: [] };
+  // Storage has no open read for album files: sign only displayed photos that sit in their owner's own folder.
+  const paths = (result.data ?? []).filter(p => !p.hidden && p.path && p.path.startsWith(`${p.owner_id}/`) && !p.path.split('/').some(s => s === '' || s === '.' || s === '..')).map(p => p.path);
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const signed = paths.length ? await supabaseAdmin.storage.from('member-media').createSignedUrls(paths, 3600) : { data: [] };
   const urls = new Map((signed.data ?? []).map(p => [p.path, p.signedUrl]));
   return (result.data ?? []).map(p => ({ source_key: p.source_key, caption: p.caption, hidden: p.hidden, src: urls.get(p.path) ?? '' }));
 });
