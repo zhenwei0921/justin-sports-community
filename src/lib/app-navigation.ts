@@ -1,4 +1,4 @@
-export const appCreateActions = ['post', 'event', 'club', 'product'] as const;
+export const appCreateActions = ['post', 'reel', 'event', 'club', 'product'] as const;
 export type AppCreateAction = typeof appCreateActions[number];
 
 export const arenaTabs = ['sport', 'club', 'academy', 'activity', 'tournament', 'class', 'programme', 'venue'] as const;

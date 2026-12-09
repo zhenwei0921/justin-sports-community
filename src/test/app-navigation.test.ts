@@ -3,7 +3,7 @@ import { appCreateActions, arenaTabs, defaultArenaTab, shouldOpenCommunity } fro
 
 describe('Day 8 app navigation', () => {
   it('offers the four existing creation workflows in one hub', () => {
-    expect(appCreateActions).toEqual(['post', 'event', 'club', 'product']);
+    expect(appCreateActions).toEqual(['post', 'reel', 'event', 'club', 'product']);
   });
   it('opens Arena on Activities and exposes all eight content tabs', () => {
     expect(defaultArenaTab).toBe('activity');

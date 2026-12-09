@@ -47,6 +47,6 @@ export function PostComments({ post, member, open, onOpenChange, sheet = false }
       <Button type="submit" variant="sport" disabled={busy} aria-label={t('Add comment')}>{busy ? <Loader2 className="animate-spin" /> : <Send />}<span>{t('Add comment')}</span></Button>
     </form>
   </>;
-  if (sheet) return <Sheet open={open} onOpenChange={onOpenChange}><SheetContent side="bottom" className="reel-comments"><SheetTitle>{t('Comments')}</SheetTitle><SheetDescription>{member.name}</SheetDescription>{body}</SheetContent></Sheet>;
+  if (sheet) return <Sheet open={open} onOpenChange={onOpenChange}><SheetContent side="bottom" className="reel-comments" overlayClassName="reel-comments-overlay"><SheetTitle>{t('Comments')}</SheetTitle><SheetDescription>{member.name}</SheetDescription>{body}</SheetContent></Sheet>;
   return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent className="phase-dialog"><DialogTitle>{t('Comments')}</DialogTitle><DialogDescription>{post.cloud ? member.name : t('Local preview')}</DialogDescription>{body}</DialogContent></Dialog>;
 }

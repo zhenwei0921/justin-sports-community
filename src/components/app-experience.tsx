@@ -2,10 +2,11 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { ChevronLeft, Share2, CalendarPlus, Home, ImagePlus, Mail, Map, Monitor, PackagePlus, Plus, UserRound, Users, Check } from 'lucide-react';
+import { ChevronLeft, Share2, CalendarPlus, Home, ImagePlus, Clapperboard, Mail, Map, Monitor, PackagePlus, Plus, UserRound, Users, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { CommunityComposer } from '@/components/community-composer';
+import { ReelPublisher } from '@/components/reel-publisher';
 import { HostEvent } from '@/components/host-event';
 import { CreateClub } from '@/components/create-club';
 import { AddProduct } from '@/components/add-product';
@@ -123,6 +124,7 @@ function CreateActionHub() {
   const choose = (next: AppCreateAction) => { if (!requireAccount()) { close(); return; } setAction(next); };
   const actions = [
     { id: 'post' as const, label: zh ? '发布动态' : 'Create post', detail: zh ? '照片、视频与音乐' : 'Photos, video and music', Icon: ImagePlus },
+    { id: 'reel' as const, label: zh ? '发布 Reels' : 'Publish a Reel', detail: zh ? '短视频：裁切、封面、音乐' : 'Trim, cover and music', Icon: Clapperboard },
     { id: 'event' as const, label: zh ? '主办活动' : 'Host an event', detail: zh ? '聚会、活动或赛事' : 'A session, activity or tournament', Icon: CalendarPlus },
     { id: 'club' as const, label: zh ? '创建社团' : 'Create a club', detail: zh ? '建立你的运动社群' : 'Start your sports community', Icon: Users },
     { id: 'product' as const, label: zh ? '上架商品' : 'List a product', detail: zh ? '分享到商城与个人主页' : 'Add it to the Store and your profile', Icon: PackagePlus },
@@ -136,6 +138,7 @@ function CreateActionHub() {
       </DialogContent>
     </Dialog>
     {action === 'post' && <CommunityComposer open onOpenChange={open => { if (!open) close(); }} hideTrigger />}
+    {action === 'reel' && <ReelPublisher open onOpenChange={open => { if (!open) close(); }} />}
     {action === 'event' && <HostEvent open onOpenChange={open => { if (!open) close(); }} hideTrigger onSave={addDraft} />}
     {action === 'club' && <CreateClub open onOpenChange={open => { if (!open) close(); }} hideTrigger />}
     {action === 'product' && <AddProduct open onOpenChange={open => { if (!open) close(); }} hideTrigger />}
