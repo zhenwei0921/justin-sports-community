@@ -12,7 +12,6 @@ import { useLang } from '@/lib/i18n';
 import { useCommunity, members, merchantMember, type Member } from '@/lib/members';
 import { merchants, sportName } from '@/lib/catalog';
 import { useHiddenCatalog } from '@/hooks/use-catalog-states';
-import { canOpenEvent } from '@/lib/event-registration';
 import { eventOffer, merchantOffers, useArenaEvents, type Offer } from '@/lib/phase-two';
 import { listMemberClubs } from '@/lib/member-clubs.functions';
 import { listShopProducts } from '@/lib/shop-products.functions';
@@ -106,7 +105,7 @@ function SearchPage() {
       {(all || tab === 'people') && !!people.length && <section className="search-group"><header><h2>{labels.people}</h2>{more('people', people.length)}</header>
         <ul className="search-people">{cut(people).map(p => <li key={p.id}><PersonLink id={p.id} name={p.name} avatar={p.avatar} size={44} className="search-person" /><small>{p.note}</small></li>)}</ul></section>}
       {(all || tab === 'events') && !!foundEvents.length && <section className="search-group"><header><h2>{labels.events}</h2>{more('events', foundEvents.length)}</header>
-        <ul className="search-rows">{cut(foundEvents).map(e => <li key={e.id}><button type="button" onClick={() => { if (canOpenEvent(e)) void navigate({ to: '/events/$id', params: { id: e.id } }); else setOffer(eventOffer(e)); }}>{e.image ? <img src={e.image} alt="" loading="lazy" /> : <span className="search-thumb" aria-hidden="true" />}<span><strong>{e.title}</strong><small>{sportName(e.sport)} · {e.region}</small><small>{e.date} · {e.place}</small></span><b>{e.price ? `RM ${e.price}` : tx('Free', '免费')}</b></button></li>)}</ul></section>}
+        <ul className="search-rows">{cut(foundEvents).map(e => <li key={e.id}><button type="button" onClick={() => setOffer(eventOffer(e))}>{e.image ? <img src={e.image} alt="" loading="lazy" /> : <span className="search-thumb" aria-hidden="true" />}<span><strong>{e.title}</strong><small>{sportName(e.sport)} · {e.region}</small><small>{e.date} · {e.place}</small></span><b>{e.price ? `RM ${e.price}` : tx('Free', '免费')}</b></button></li>)}</ul></section>}
       {(all || tab === 'store') && !!products.length && <section className="search-group"><header><h2>{labels.store}</h2>{more('store', products.length)}</header>
         <ul className="search-rows">{cut(products).map(o => <li key={o.id}><button type="button" onClick={() => setOffer(o)}>{o.image ? <img src={o.image} alt="" loading="lazy" /> : <span className="search-thumb" aria-hidden="true" />}<span><strong>{o.title}</strong><small>{o.description}</small></span><b>RM {o.price}</b></button></li>)}</ul></section>}
       {(all || tab === 'posts') && !!foundPosts.length && <section className="search-group"><header><h2>{labels.posts}</h2>{more('posts', foundPosts.length)}</header>

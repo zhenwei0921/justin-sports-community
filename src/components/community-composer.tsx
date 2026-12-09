@@ -1,7 +1,11 @@
 import { PublishAsSelect, usePublishAuthor } from '@/lib/publish-as';
 import { canPostInCategory } from '@/lib/posts';
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
-import { ImagePlus, Film, Music2, X, Plus } from 'lucide-react';
+import { ImagePlus, Film, Music2, X, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
+import { FrameScrubber } from '@/components/frame-scrubber';
+import { BgmDrawer } from '@/components/bgm-drawer';
+import { useDragReorder } from '@/lib/use-drag-reorder';
+import { reorder } from '@/lib/post-share';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -39,7 +43,10 @@ export function CommunityComposer({ open: controlledOpen, onOpenChange, hideTrig
   const [audioName, setAudioName] = useState('');
   const [tags, setTags] = useState<PostTag[]>([]);
   const [busy, setBusy] = useState(false);
+  const [musicOpen, setMusicOpen] = useState(false);
   const [error, setError] = useState('');
+  const movePhoto = (from: number, to: number) => setPhotos(p => reorder(p, from, to));
+  const drag = useDragReorder(movePhoto);
   const choices = [
     ...merchants.map(m => ({ key: `merchant:${m.id}`, label: m.name })),
     ...arenaEvents.map(e => ({ key: `event:${e.id}`, label: e.title })),
@@ -95,13 +102,14 @@ export function CommunityComposer({ open: controlledOpen, onOpenChange, hideTrig
         <div className="community-upload-tools">
           <label title={t('Photos')}><ImagePlus size={20} /><span>{photos.length}/{MAX_POST_PHOTOS}</span><input type="file" multiple accept="image/*" aria-label={t('Add photos')} disabled={busy || photos.length >= MAX_POST_PHOTOS} onChange={e => upload(e, 'photos')} /></label>
           <label title={t('Video')}><Film size={20} /><span>{t('Video')}</span><input type="file" accept="video/*" aria-label={t('Video')} disabled={busy} onChange={e => upload(e, 'video')} /></label>
-          <label title={t('Background music')}><Music2 size={20} /><span>{t('Music')}</span><input type="file" accept="audio/*" aria-label={t('Background music')} disabled={busy} onChange={e => upload(e, 'audio')} /></label>
+          <button type="button" className="composer-tool-button" title={t('Background music')} disabled={busy} onClick={() => setMusicOpen(true)}><Music2 size={20} /><span>{t('Music')}</span></button>
         </div>
-        {!!photos.length && <div className="composer-photos">{photos.map((src, i) => <figure key={i}><img src={src} alt="" /><Button type="button" variant="ghost" size="icon" aria-label={`${t('Remove photo')} ${i + 1}`} onClick={() => setPhotos(previous => previous.filter((_, j) => i !== j))}><X size={14} /></Button></figure>)}</div>}
-        {video && <div className="composer-media"><video src={video} controls preload="metadata" /><div className="composer-cover">{cover && <figure><img src={cover} alt="" /><figcaption>{zh ? (customCover ? '自选封面' : '自动封面（第 1 帧）') : (customCover ? 'Your cover' : 'Auto cover (first frame)')}</figcaption></figure>}<label className="composer-cover-pick"><ImagePlus size={16} />{zh ? '选择封面' : 'Choose cover'}<input type="file" accept="image/*" className="sr-only" aria-label={zh ? '选择视频封面' : 'Choose video cover'} disabled={busy} onChange={pickCover} /></label></div><Button type="button" variant="outline" onClick={() => { setVideo(undefined); setCover(undefined); setCustomCover(false); }}>{t('Remove')} {t('Video')}</Button></div>}
+        {!!photos.length && <div className="composer-photos">{photos.map((src, i) => <figure key={src.slice(-40) + i} className={drag.over === i ? 'is-drop-target' : undefined} {...drag.props(i)}><img src={src} alt="" draggable={false} /><Button type="button" variant="ghost" size="icon" aria-label={`${t('Remove photo')} ${i + 1}`} onClick={() => setPhotos(previous => previous.filter((_, j) => i !== j))}><X size={14} /></Button><span className="composer-photo-move">{i > 0 && <button type="button" aria-label={`${zh ? '前移' : 'Move earlier'} ${i + 1}`} onClick={() => movePhoto(i, i - 1)}><ChevronLeft size={14} /></button>}{i < photos.length - 1 && <button type="button" aria-label={`${zh ? '后移' : 'Move later'} ${i + 1}`} onClick={() => movePhoto(i, i + 1)}><ChevronRight size={14} /></button>}</span></figure>)}</div>}
+        {video && <div className="composer-media"><video src={video} controls preload="metadata" /><FrameScrubber src={video} onCapture={frame => { setCover(frame); setCustomCover(true); }} /><div className="composer-cover">{cover && <figure><img src={cover} alt="" /><figcaption>{zh ? (customCover ? '自选封面' : '自动封面（第 1 帧）') : (customCover ? 'Your cover' : 'Auto cover (first frame)')}</figcaption></figure>}<label className="composer-cover-pick"><ImagePlus size={16} />{zh ? '选择封面' : 'Choose cover'}<input type="file" accept="image/*" className="sr-only" aria-label={zh ? '选择视频封面' : 'Choose video cover'} disabled={busy} onChange={pickCover} /></label></div><Button type="button" variant="outline" onClick={() => { setVideo(undefined); setCover(undefined); setCustomCover(false); }}>{t('Remove')} {t('Video')}</Button></div>}
         {audio && <div className="composer-media"><audio src={audio} controls preload="metadata" /><Button type="button" variant="outline" onClick={() => { setAudio(undefined); setAudioName(''); }}>{t('Remove')} {t('Music')}</Button></div>}
         <label>{t('Quick tags')}<select value="" onChange={e => { const [kind, id] = e.target.value.split(':'); if (id && (kind === 'merchant' || kind === 'event' || kind === 'product') && !tags.some(tag => tag.id === id)) setTags(previous => [...previous, { kind, id }]); }}><option value="">{t('Choose a tag')}</option>{choices.map(c => <option key={c.key} value={c.key}>{t(c.label)}</option>)}</select></label>
         <div className="post-tags">{tags.map(tag => <Button type="button" variant="outline" key={tag.id} onClick={() => setTags(previous => previous.filter(x => x.id !== tag.id))}>{choices.find(c => c.key === `${tag.kind}:${tag.id}`)?.label}<X size={14} /></Button>)}</div>
+        <BgmDrawer open={musicOpen} onOpenChange={setMusicOpen} onPick={(source, name) => { setAudio(source); setAudioName(name); }} />
         {error && <p role="alert" className="text-destructive">{error}</p>}
         <Button variant="sport" type="submit" disabled={busy}>{t(busy ? 'Processing…' : 'Publish')}</Button>
       </form>

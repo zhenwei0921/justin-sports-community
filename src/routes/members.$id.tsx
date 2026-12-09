@@ -23,7 +23,6 @@ import { QuickCheckout } from '@/components/quick-checkout';
 import { LIN_YU_MUSIC_MEMBER_ID } from '@/lib/music';
 import { clubs } from '@/lib/clubs';
 import { arenaEvents, officialClubs, officialAcademies, officialEvents } from '@/lib/catalog';
-import { canOpenEvent } from '@/lib/event-registration';
 import { eventOffer, usePhaseTwoText, type Offer } from '@/lib/phase-two';
 import { useCommunityText } from '@/lib/community';
 import { useSocial, useFollowCounts } from '@/lib/social';
@@ -131,7 +130,7 @@ function MemberProfile({ id }: { id: string }) {
       {view === 'archive' && (archive.isPending ? <p role="status">Loading…</p> : archive.error ? <p role="alert" className="text-destructive">{archive.error.message}</p> : archivedPosts.length ? <div className="plaza-matrix">{archivedPosts.map(p => <div key={p.id}><PostCard post={p} member={findMember(p.memberId) ?? member} compact manage /><RestorePostButton post={p} /></div>)}</div> : <p className="text-muted-foreground">No archived posts yet.</p>)}
       {view === 'saved' && (posts.some(p => saved.includes(p.id)) ? <div className="plaza-matrix">{posts.filter(p => saved.includes(p.id)).map(p => { const author = findMember(p.memberId); return author ? <PostCard key={p.id} post={p} member={author} compact /> : null; })}</div> : <p>{t('No saved posts yet.')}</p>)}
       {view === 'feed' && (mine.length ? <div className="profile-grid">{mine.map(p => { const photos = postPhotos(p); return <Button key={p.id} variant="ghost" className="profile-grid-item" onClick={() => setOpenPostId(p.id)} aria-label={p.text}>{photos[0] ? <img src={photos[0]} alt={p.text} loading="lazy" /> : <span className="profile-text-tile">{p.text}</span>}{photos.length > 1 && <span className="profile-grid-count">{photos.length}</span>}{p.video && <Film className="profile-grid-count" size={22} />}</Button>; })}</div> : <p className="text-muted-foreground">{t('No posts yet.')}</p>)}
-      {view === 'event' && (events.length ? <div className="program-grid">{events.map(e => <article className="program-item" key={e.id}>{e.image && <img className="program-photo" src={e.image} alt={pt(e.title)} />}<h3>{pt(e.title)}</h3><p>{e.date} · {e.place}</p>{canOpenEvent(e) ? <Button variant="outline" asChild><Link to="/events/$id" params={{ id: e.id }}>{pt('View details')}</Link></Button> : <Button variant="outline" onClick={() => setOffer(eventOffer(e))}>{pt('View details')}</Button>}</article>)}</div> : <p className="text-muted-foreground">{t('No events yet.')}</p>)}
+      {view === 'event' && (events.length ? <div className="program-grid">{events.map(e => <article className="program-item" key={e.id}>{e.image && <img className="program-photo" src={e.image} alt={pt(e.title)} />}<h3>{pt(e.title)}</h3><p>{e.date} · {e.place}</p><Button variant="outline" onClick={() => setOffer(eventOffer(e))}>{pt('View details')}</Button></article>)}</div> : <p className="text-muted-foreground">{t('No events yet.')}</p>)}
       {view === 'event' && (ownProfile || adminView) && manageable.length > 0 && <div className="mt-6"><p className="section-label mb-2">Manage events</p><ul className="divide-y divide-border border-y border-border">{manageable.map(e => <li key={e.id} className="py-3"><p className="font-semibold">{e.title}</p><HostedEventActions id={e.id} published={e.published} /></li>)}</ul></div>}
       {view === 'clubs' && (myClubs.length ? <div className="program-grid">{myClubs.map(entityCard)}</div> : <p>{t('No clubs yet.')}</p>)}
       {view === 'academies' && (officialAcademies.length ? <div className="program-grid">{officialAcademies.map(entityCard)}</div> : <p>{t('No academies yet.')}</p>)}
@@ -140,7 +139,7 @@ function MemberProfile({ id }: { id: string }) {
       {view === 'entertainment' && (entertainment.length ? <div className="plaza-matrix">{entertainment.map(p => <PostCard key={p.id} post={p} member={member} compact manage={ownProfile || adminView} />)}</div> : <p className="text-muted-foreground">{t('No entertainment yet.')}</p>)}
     </div>
     <Dialog open={!!openPost} onOpenChange={open => { if (!open) setOpenPostId(null); }}><DialogContent className="phase-dialog profile-post-dialog"><DialogTitle>{member.name}</DialogTitle><DialogDescription>{t('Feed')}</DialogDescription>{openPost && <PostCard post={openPost} member={member} detail manage={ownProfile || adminView} onChanged={() => setOpenPostId(null)} />}</DialogContent></Dialog>
-    <ProfileStatList kind={statList} profileKey={id} name={member.name} clubs={myClubs} events={events} hostIds={hostIds} owner={ownProfile || adminView} onClose={() => setStatList(null)} onEvent={e => { if (canOpenEvent(e)) void navigate({ to: '/events/$id', params: { id: e.id } }); else setOffer(eventOffer(e)); }} />
+    <ProfileStatList kind={statList} profileKey={id} name={member.name} clubs={myClubs} events={events} hostIds={hostIds} owner={ownProfile || adminView} onClose={() => setStatList(null)} onEvent={e => setOffer(eventOffer(e))} />
     <QuickCheckout offer={offer} onClose={() => setOffer(null)} />
   </section>;
 }

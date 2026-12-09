@@ -13,13 +13,13 @@ import { useCommunityText, useDeviceState, type PostInteraction } from '@/lib/co
 import type { Member, Post } from '@/lib/members';
 
 /** One comments surface for post cards and the Reels bottom drawer; cloud comments always use the active identity. */
-export function PostComments({ post, member, open, onOpenChange, sheet = false }: { post: Post; member: Member; open: boolean; onOpenChange: (open: boolean) => void; sheet?: boolean }) {
+export function PostComments({ post, member, open, onOpenChange, sheet = false, inline = false }: { post: Post; member: Member; open: boolean; onOpenChange: (open: boolean) => void; sheet?: boolean; inline?: boolean }) {
   const t = useCommunityText();
   const { requireAccount, account, actor } = useAccount();
   const [interaction, setInteraction] = useDeviceState<PostInteraction>(`justin-post-actions-${post.id}`, {});
   const [comment, setComment] = useState(''); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   const client = useQueryClient(); const submit = useServerFn(addComment); const load = useServerFn(listComments);
-  const comments = useQuery({ queryKey: ['post-comments', post.id], queryFn: () => load({ data: { postId: post.id } }), enabled: !!post.cloud && open });
+  const comments = useQuery({ queryKey: ['post-comments', post.id], queryFn: () => load({ data: { postId: post.id } }), enabled: !!post.cloud && (open || inline) });
   async function postComment() {
     if (!requireAccount() || !account || !comment.trim() || busy) return;
     setBusy(true); setError('');
@@ -47,6 +47,7 @@ export function PostComments({ post, member, open, onOpenChange, sheet = false }
       <Button type="submit" variant="sport" disabled={busy} aria-label={t('Add comment')}>{busy ? <Loader2 className="animate-spin" /> : <Send />}<span>{t('Add comment')}</span></Button>
     </form>
   </>;
+  if (inline) return <section className="post-comments-inline" aria-label={t('Comments')}><h2>{t('Comments')}</h2>{body}</section>;
   if (sheet) return <Sheet open={open} onOpenChange={onOpenChange}><SheetContent side="bottom" className="reel-comments" overlayClassName="reel-comments-overlay"><SheetTitle>{t('Comments')}</SheetTitle><SheetDescription>{member.name}</SheetDescription>{body}</SheetContent></Sheet>;
   return <Dialog open={open} onOpenChange={onOpenChange}><DialogContent className="phase-dialog"><DialogTitle>{t('Comments')}</DialogTitle><DialogDescription>{post.cloud ? member.name : t('Local preview')}</DialogDescription>{body}</DialogContent></Dialog>;
 }

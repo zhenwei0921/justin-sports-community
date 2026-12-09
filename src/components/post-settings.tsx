@@ -1,6 +1,10 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
+import { FrameScrubber } from './frame-scrubber';
+import { BgmDrawer } from './bgm-drawer';
+import { useDragReorder } from '@/lib/use-drag-reorder';
+import { reorder } from '@/lib/post-share';
 import { MoreHorizontal, Pencil, Bookmark, Archive, Trash2, RotateCcw, X, ChevronLeft, ChevronRight, ImagePlus, Music2 } from 'lucide-react';
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from './ui/sheet';
 import { LocationPicker } from './location-picker';
@@ -33,6 +37,8 @@ export function PostSettings({ post, saved, onSave, onChanged }: { post: Post; s
   const [photos, setPhotos] = useState<EditPhoto[]>(() => initialPhotos(post)); const [text, setText] = useState(post.text); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   const [poster, setPoster] = useState(post.videoPoster ?? ''); const [posterChanged, setPosterChanged] = useState(false);
   const [audio, setAudio] = useState(post.audio ?? ''); const [audioName, setAudioName] = useState(post.audioName ?? ''); const [audioChanged, setAudioChanged] = useState(false);
+  const [musicOpen, setMusicOpen] = useState(false);
+  const drag = useDragReorder((from, to) => setPhotos(current => reorder(current, from, to)));
   const addPhotos = useRef<HTMLInputElement>(null); const replacePhoto = useRef<HTMLInputElement>(null); const replaceAt = useRef<number | null>(null);
   const pickPoster = useRef<HTMLInputElement>(null); const pickAudio = useRef<HTMLInputElement>(null);
   const authorKey = post.cloud || post.memberId === 'lin-yu' ? post.memberId : 'justin-sports';
@@ -125,12 +131,12 @@ export function PostSettings({ post, saved, onSave, onChanged }: { post: Post; s
         {post.cloud && <div><div className="post-editor-section-head"><p className="post-editor-label">{L('Photos', '照片')} · {photos.length}/{MAX_POST_PHOTOS}</p><Button type="button" variant="outline" size="sm" disabled={busy || photos.length >= MAX_POST_PHOTOS} onClick={() => addPhotos.current?.click()}><ImagePlus />{L('Add photos', '补发照片')}</Button></div>
           <input ref={addPhotos} className="hidden" type="file" multiple accept="image/jpeg,image/png,image/webp" aria-label={L('Add photos to post', '为贴文补发照片')} onChange={e => void photoFiles(e, false)} />
           <input ref={replacePhoto} className="hidden" type="file" accept="image/jpeg,image/png,image/webp" aria-label={L('Replace photo', '更换照片')} onChange={e => void photoFiles(e, true)} />
-          {!!photos.length && <div className="post-editor-photos">{photos.map((photo, at) => <div className="post-editor-photo" key={photo.key}><img src={photo.src} alt={`Photo ${at + 1}`} />{at === 0 && <span className="post-editor-cover">{L('Cover', '封面')}</span>}
+          {!!photos.length && <div className="post-editor-photos">{photos.map((photo, at) => <div className={`post-editor-photo${drag.over === at ? ' is-drop-target' : ''}`} key={photo.key} {...drag.props(at)}><img src={photo.src} alt={`Photo ${at + 1}`} />{at === 0 && <span className="post-editor-cover">{L('Cover', '封面')}</span>}
             <button type="button" className="pe-replace" aria-label={`Replace photo ${at + 1}`} disabled={busy} onClick={() => { replaceAt.current = at; replacePhoto.current?.click(); }}><ImagePlus size={14} /><span>{L('Replace', '换图')}</span></button>
             <button type="button" className="pe-x" aria-label={`Remove photo ${at + 1}`} disabled={busy} onClick={() => setPhotos(current => current.filter((_, index) => index !== at))}><X size={14} /></button>
             <div className="pe-move">{at > 0 && <button type="button" aria-label={`Move photo ${at + 1} left`} onClick={() => move(at, at - 1)}><ChevronLeft size={14} /></button>}{at < photos.length - 1 && <button type="button" aria-label={`Move photo ${at + 1} right`} onClick={() => move(at, at + 1)}><ChevronRight size={14} /></button>}</div></div>)}</div>}
         </div>}
-        {post.cloud && post.video && <div className="post-editor-media"><p className="post-editor-label">{L('Video cover', '视频封面')}</p><video src={post.video} poster={poster || undefined} controls playsInline preload="metadata" />
+        {post.cloud && post.video && <div className="post-editor-media"><p className="post-editor-label">{L('Video cover', '视频封面')}</p><video src={post.video} poster={poster || undefined} controls playsInline preload="metadata" /><FrameScrubber src={post.video} remote onCapture={frame => { setPoster(frame); setPosterChanged(true); }} />
           <div className="post-editor-cover-row">{poster ? <img src={poster} alt={L('Selected video cover', '已选视频封面')} /> : <span>{L('First frame will be used automatically.', '将自动使用视频第一帧。')}</span>}<Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => pickPoster.current?.click()}><ImagePlus />{L(poster ? 'Replace cover' : 'Choose cover', poster ? '更换封面' : '选择封面')}</Button>{poster && <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => { setPoster(''); setPosterChanged(true); }}>{L('Use first frame', '使用第一帧')}</Button>}</div>
           <input ref={pickPoster} className="hidden" type="file" accept="image/jpeg,image/png,image/webp" aria-label={L('Choose video cover', '选择视频封面')} onChange={e => void posterFile(e)} />
         </div>}
@@ -138,11 +144,12 @@ export function PostSettings({ post, saved, onSave, onChanged }: { post: Post; s
         {post.cloud && <><p className="post-editor-label">{L('Category', '分类')}</p><div className="post-editor-pills">{postCategories.filter(c => c !== 'AI Ambassador' || post.memberId === 'lin-yu').map(c => <button type="button" key={c} className={c === category ? 'active' : ''} onClick={() => setCategory(c)}>{t(c)}</button>)}</div>
           <p className="post-editor-label">{L('Sport', '运动')}</p><div className="post-editor-pills">{sports.map(s => <button type="button" key={s.id} className={s.id === sport ? 'active' : ''} onClick={() => setSport(s.id)}>{zh && s.zh ? s.zh : s.name}</button>)}</div>
           <p className="post-editor-label">{L('Location', '地点')}</p><LocationPicker value={region} onChange={setRegion} zh={zh} allowAnywhere={false} citiesOnly />
-          <div className="post-editor-media"><div className="post-editor-section-head"><p className="post-editor-label">{L('Background music', '背景音乐')}</p><Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => pickAudio.current?.click()}><Music2 />{L(audio ? 'Replace music' : 'Add music', audio ? '更换音乐' : '添加音乐')}</Button></div>
+          <div className="post-editor-media"><div className="post-editor-section-head"><p className="post-editor-label">{L('Background music', '背景音乐')}</p><Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setMusicOpen(true)}><Music2 />{L(audio ? 'Replace music' : 'Add music', audio ? '更换音乐' : '添加音乐')}</Button></div>
             {audio && <><audio className="post-editor-audio" src={audio} controls preload="metadata" /><div className="post-editor-audio-name"><span>{audioName || L('Current music', '当前音乐')}</span><Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => { setAudio(''); setAudioName(''); setAudioChanged(true); }}>{L('Remove music', '移除音乐')}</Button></div></>}
             <input ref={pickAudio} className="hidden" type="file" accept="audio/*" aria-label={L('Choose background music', '选择背景音乐')} onChange={e => void audioFile(e)} />
           </div></>}
       </div>
+      <BgmDrawer open={musicOpen} onOpenChange={setMusicOpen} onPick={(source, name) => { setAudio(source); setAudioName(name); setAudioChanged(true); }} />
       {error && <p role="alert" className="text-destructive">{error}</p>}
       <div className="post-editor-actions"><Button variant="outline" disabled={busy} onClick={() => setDialog(null)}>{L('Cancel', '取消')}</Button><Button variant="sport" disabled={busy} onClick={() => void submit('edit')}>{busy ? L('Saving…', '保存中…') : L('Save changes', '保存修改')}</Button></div>
     </SheetContent></Sheet>

@@ -8,6 +8,8 @@ import { useLang } from '@/lib/i18n';
 import { sportName } from '@/lib/catalog';
 import { getClubShareInfo, listClubLevels } from '@/lib/club-presentation.functions';
 import { sharedClubId, levelLabels, levelIcons } from '@/lib/club-presentation';
+import { sharedPostId } from '@/lib/post-share';
+import { PostShareCard } from '@/components/post-share';
 
 /** Every club's level in one cached query. Saving a level invalidates 'club-levels', so every badge refreshes together. */
 export function useClubLevels() {
@@ -51,4 +53,4 @@ export function VoltToast({ message }: { message: string }) {
   if (!message || typeof document === 'undefined') return null;
   return createPortal(<div className="volt-toast" role="status" aria-live="polite">{message}</div>, document.body);
 }
-export function ChatMessageContent({ text }: { text: string }) { const id = sharedClubId(text); return id ? <ClubShareCard clubId={id} /> : <p className="whitespace-pre-wrap break-words">{text}</p>; }
+export function ChatMessageContent({ text }: { text: string }) { const id = sharedClubId(text); if (id) return <ClubShareCard clubId={id} />; const post = sharedPostId(text); return post ? <PostShareCard postId={post} /> : <p className="whitespace-pre-wrap break-words">{text}</p>; }

@@ -8,7 +8,7 @@ const ArenaMap = lazy(() => import('@/components/arena-map'));
 import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 import { CreateClub } from '@/components/create-club';
 import { listMemberClubs } from '@/lib/member-clubs.functions';
-import { ClubTile, MerchantCard, SportCard } from '@/components/sports-site';
+import { MerchantCard, SportCard } from '@/components/sports-site';
 import { merchants, sports, sportName, findMerchant } from '@/lib/catalog';
 import { LocationPicker } from '@/components/location-picker';
 import { matchesLocation, toMapPins, mapView } from '@/lib/geo';
@@ -20,9 +20,7 @@ import { ActivityRecommendations } from '@/components/activity-recommendations';
 import { useAccount } from '@/components/account-provider';
 import { useAppExperience } from '@/components/app-experience';
 import { useLang } from '@/lib/i18n';
-import { canOpenEvent } from '@/lib/event-registration';
-import { listEventSeatCounts } from '@/lib/event-registration.functions';
-import { useQuery } from '@tanstack/react-query';
+import { ClubLevelBadge } from '@/components/club-share-card';
 import { filterArena, eventOffer, useArenaEvents, usePhaseTwoText, type Offer } from '@/lib/phase-two';
 import { arenaTabs as tabs, defaultArenaTab, type ArenaTab } from '@/lib/app-navigation';
 const memberClubsQuery = queryOptions({ queryKey: ['member-clubs'], queryFn: () => listMemberClubs() });
@@ -62,7 +60,6 @@ function Arena() {
   const list = tab === 'club' || tab === 'academy' || tab === 'sport' || tab === 'venue' ? null : filterArena(events.filter(e => e.kind === tab && !hidden.has(e.id) && matchesLocation(e.region, region) && (!chosenDay || eventOnDate(e.date, chosenDay))), sport, '', query);
   const merchantList = tab === 'club' || tab === 'academy' ? filterArena(merchants.filter(m => m.kind === tab && !hidden.has(m.id) && matchesLocation(m.region, region)), sport, '', query) : [];
   const communityList = tab === 'club' || tab === 'academy' ? filterArena(memberClubs.filter(m => m.kind === tab && matchesLocation(m.region, region)), sport, '', query) : [];
-  const counts = useQuery({ queryKey: ['event-counts'], queryFn: () => listEventSeatCounts() });
   useEffect(() => { if (appMode) { setShowMap(false); setFiltersOpen(false); } }, [appMode]);
   const mapAvailable = tab !== 'sport' && tab !== 'venue';
   return <section className="section site-container arena-page">
@@ -85,8 +82,8 @@ function Arena() {
     </div>}
     {tab === 'sport' ? <div className="club-grid arena-sport-grid">{sports.map(item => <SportCard key={item.id} sport={item} />)}</div>
       : tab === 'venue' ? <div className="arena-empty"><h2>{lang === 'zh' ? '场馆内容即将推出' : 'Venues are coming soon.'}</h2></div>
-      : list ? <div className="program-grid">{list.map(e => <article key={e.id} className="program-item offer-item">{e.image ? <img className="program-photo" src={e.image} alt={e.title} loading="lazy" /> : <div className="program-photo offer-no-photo" aria-hidden="true">{t(sportName(e.sport))}</div>}<span className="section-label">{t(sportName(e.sport))} · {t(e.region)}</span>{e.id.startsWith('draft-') && <p className="text-primary">{t('Local preview')}</p>}<h3>{t(e.title)}</h3><p>{e.date} · {e.place}</p><p>{counts.data?.[e.id] ? <span className="ev-joined">{counts.data[e.id]} / {e.spots} {lang === 'zh' ? '人已报名' : 'joined'}</span> : <>{e.spots} {t('places')}</>}</p>{e.merchantId ? <Link to="/merchants/$id" params={{ id: e.merchantId }} className="text-primary">{e.hostAvatar && <img src={e.hostAvatar} alt="" className="inline-block h-7 w-7 rounded-full object-cover mr-2" />}{e.host || findMerchant(e.merchantId)?.name || t('View host')}</Link> : <p>{e.host}</p>}<div className="offer-bottom"><strong>{e.price ? `RM ${e.price}` : t('Free')}</strong>{canOpenEvent(e) ? <Button variant="outline" asChild><Link to="/events/$id" params={{ id: e.id }}>{t('View details')}<ArrowUpRight /></Link></Button> : <Button variant="outline" onClick={() => setOffer(eventOffer(e))}>{t('View details')}<ArrowUpRight /></Button>}</div></article>)}</div>
-      : <div className="club-grid">{communityList.map(m => <ClubTile key={m.id} id={m.id} name={m.name} region={m.region} image={m.cover || m.logo} />)}{merchantList.map(m => <MerchantCard key={m.id} m={m} />)}</div>}
+      : list ? <div className="program-grid">{list.map(e => <article key={e.id} className="program-item offer-item">{e.image ? <img className="program-photo" src={e.image} alt={e.title} loading="lazy" /> : <div className="program-photo offer-no-photo" aria-hidden="true">{t(sportName(e.sport))}</div>}<span className="section-label">{t(sportName(e.sport))} · {t(e.region)}</span>{e.id.startsWith('draft-') && <p className="text-primary">{t('Local preview')}</p>}<h3>{t(e.title)}</h3><p>{e.date} · {e.place}</p><p>{e.spots} {t('places')}</p>{e.merchantId ? <Link to="/merchants/$id" params={{ id: e.merchantId }} className="text-primary">{e.hostAvatar && <img src={e.hostAvatar} alt="" className="inline-block h-7 w-7 rounded-full object-cover mr-2" />}{e.host || findMerchant(e.merchantId)?.name || t('View host')}</Link> : <p>{e.host}</p>}<div className="offer-bottom"><strong>{e.price ? `RM ${e.price}` : t('Free')}</strong><Button variant="outline" onClick={() => setOffer(eventOffer(e))}>{t('View details')}<ArrowUpRight /></Button></div></article>)}</div>
+      : <div className="club-grid">{communityList.map(m => <Link key={m.id} to="/merchants/$id" params={{ id: m.id }} className="program-item min-w-0 block" aria-label={m.name}>{(m.cover || m.logo) && <img src={m.cover || m.logo} alt="" className="program-photo" loading="lazy" />}<h3 className="break-words">{m.name}</h3><p>{t(m.region)}</p><ClubLevelBadge clubId={m.id} compact /></Link>)}{merchantList.map(m => <MerchantCard key={m.id} m={m} />)}</div>}
     {tab !== 'sport' && tab !== 'venue' && (list ? list.length === 0 : merchantList.length + communityList.length === 0) && <div className="arena-empty"><h2>{t('No results')}</h2><Button variant="outline" onClick={() => { setSport(''); setRegion(''); setQuery(''); setDay(''); }}>{t('Clear filters')}</Button></div>}
     <QuickCheckout offer={offer} onClose={() => setOffer(null)} />
   </section>;

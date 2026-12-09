@@ -99,13 +99,9 @@ export function SportCard({ sport }: { sport: Sport }) {
   const label = lang === 'zh' && sport.zh ? sport.zh : t(sport.name);
   return <Link to="/sports/$id" params={{ id: sport.id }} className={`club-tile sport-card${sport.image ? '' : ' is-blank'}`} aria-label={sport.name}>{sport.image ? <img src={sport.image} alt={sport.name} width={1024} height={1024} loading="lazy" /> : <span className="sport-card-mark">{sport.name.slice(0, 2).toUpperCase()}</span>}<div className="tile-content"><h3>{label}</h3><ArrowUpRight className="tile-arrow" /></div></Link>;
 }
-/** The one club/academy card: official and member-created clubs share this markup so cover ratio, radius, padding and the level badge stay identical on every screen. */
-export function ClubTile({ id, name, region, image, official }: { id: string; name: string; region: string; image?: string | undefined; official?: boolean | undefined }) {
-  const { t } = useLang();
-  return <Link to="/merchants/$id" params={{ id }} className="club-tile merchant-card">{image && <img src={image} alt={name} width={768} height={768} loading="lazy" />}{official && <span className="tile-tag">{t('Official')}</span>}<div className="tile-content"><h3>{name}</h3><p>{t(region)}</p><ClubLevelBadge clubId={id} compact /></div></Link>;
-}
 export function MerchantCard({ m }: { m: Merchant }) {
-  return <ClubTile id={m.id} name={m.name} region={m.region} image={m.image} official={m.official} />;
+  const { t } = useLang();
+  return <Link to="/merchants/$id" params={{ id: m.id }} className="club-tile merchant-card">{m.image && <img src={m.image} alt={m.name} width={768} height={768} loading="lazy" />}{m.official && <span className="tile-tag">{t('Official')}</span>}<div className="tile-content"><h3>{m.name}</h3><p>{t(m.region)}</p><ClubLevelBadge clubId={m.id} compact /></div></Link>;
 }
 export function ClubPage({ id }: { id: string }) {
   const { t, lang } = useLang();

@@ -8,7 +8,6 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/compone
 import { PhotoViewer } from '@/components/photo-viewer';
 import { QuickCheckout } from '@/components/quick-checkout';
 import { arenaEvents, findMerchant } from '@/lib/catalog';
-import { canOpenEvent } from '@/lib/event-registration';
 import { eventOffer, merchantOffers, type Offer } from '@/lib/phase-two';
 import { useCommunityText } from '@/lib/community';
 import { useAccount } from '@/components/account-provider';
@@ -17,6 +16,7 @@ import { PostSettings } from './post-settings';
 import { PersonLink } from './person-link';
 import { isMemberClubId } from '@/lib/member-clubs';
 import { PostComments } from './post-comments';
+import { SharePostSheet } from '@/components/post-share';
 import { ClubLevelBadge } from '@/components/club-share-card';
 
 export function postPhotos(post: Post) { return post.photos?.length ? post.photos : post.image ? [post.image] : []; }
@@ -56,7 +56,7 @@ export function PostCard({ post, member, compact = false, onChanged, manage = fa
   const saved = social.saved.includes(post.id);
   const [openPhoto, setOpenPhoto] = useState<number | null>(null);
   const [details, setDetails] = useState(false);
-  const [shareMessage, setShareMessage] = useState('');
+  const [shareOpen, setShareOpen] = useState(false);
   const [offer, setOffer] = useState<Offer | null>(null);
   const [audioError, setAudioError] = useState(false);
   const [actionError, setActionError] = useState('');
@@ -69,16 +69,11 @@ export function PostCard({ post, member, compact = false, onChanged, manage = fa
     catch (e) { setActionError(e instanceof Error ? e.message : 'Please try again.'); }
     finally { setActionBusy(false); }
   }
-  async function share() {
-    if (!requireAccount()) return;
-    const url = `${location.origin}/community?post=${encodeURIComponent(post.id)}`;
-    try { if (navigator.share) await navigator.share({ title: member.name, text: post.text, url }); else { await navigator.clipboard.writeText(url); setShareMessage(t('Link copied')); } }
-    catch (error) { if (!(error instanceof Error && error.name === 'AbortError')) setShareMessage(`${t('Copy this link')}: ${url}`); }
-  }
+  function share() { if (requireAccount()) setShareOpen(true); }
   const settings = manage && <PostSettings post={post} saved={saved} onSave={() => void react('save')} onChanged={onChanged} />;
   const actions = <div className="plaza-actions">
     <Button variant="ghost" size="sm" aria-label={t('Like')} aria-pressed={liked} className={liked ? 'is-liked' : ''} disabled={actionBusy} onClick={() => void react('like')}><Heart size={18} fill={liked ? 'currentColor' : 'none'} /><span>{post.likes}</span></Button>
-    <Button variant="ghost" size="icon" title={t('Comments')} aria-label={t('Comments')} onClick={() => { if (requireAccount()) setCommentsOpen(true); }}><MessageCircle size={18} /></Button>
+    <Button variant="ghost" size="icon" title={t('Comments')} aria-label={t('Comments')} onClick={() => { if (!requireAccount()) return; if (detail) document.querySelector('.post-comments-inline')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); else setCommentsOpen(true); }}><MessageCircle size={18} /></Button>
     <Button variant="ghost" size="icon" title={t('Share')} aria-label={t('Share')} onClick={share}><Share2 size={18} /></Button>
     <Button variant="ghost" size="icon" title={t('Save')} aria-label={t('Save')} aria-pressed={saved} className={saved ? 'is-saved' : ''} disabled={actionBusy} onClick={() => void react('save')}><Bookmark size={18} fill={saved ? 'currentColor' : 'none'} /></Button>
     {!compact && settings}
@@ -87,7 +82,6 @@ export function PostCard({ post, member, compact = false, onChanged, manage = fa
     if (tag.kind === 'merchant') { const merchant = findMerchant(tag.id); return merchant ? <Button key={tag.id} variant="link" asChild><Link to="/merchants/$id" params={{ id: tag.id }}>{merchant.name}<ArrowUpRight size={14} /></Link></Button> : null; }
     const selected = tag.kind === 'product' ? merchantOffers.find(o => o.id === tag.id) : arenaEvents.find(e => e.id === tag.id);
     if (!selected) return null;
-    if (tag.kind === 'event' && canOpenEvent(selected as typeof arenaEvents[number])) return <Button key={tag.id} variant="link" asChild><Link to="/events/$id" params={{ id: tag.id }}>{t(selected.title)}<ArrowUpRight size={14} /></Link></Button>;
     return <Button variant="link" key={tag.id} onClick={() => setOffer(tag.kind === 'event' ? eventOffer(selected as typeof arenaEvents[number]) : selected as Offer)}>{t(selected.title)}<ArrowUpRight size={14} /></Button>;
   })}</div>;
   const music = post.audio && <div className="post-music"><span><Music2 size={14} />{post.audioName || t('Background music')}</span><audio src={post.audio} controls preload="none" onError={() => setAudioError(true)} />{audioError && <small>{t('Music unavailable')}</small>}</div>;
@@ -103,10 +97,11 @@ export function PostCard({ post, member, compact = false, onChanged, manage = fa
     {media}
     <div className="plaza-card-body"><div className="plaza-card-meta"><span>{t(post.category ?? 'Training')}</span>{post.club && <Link to="/communities/$id" params={{ id: post.memberId }} className="plaza-club-tag">{post.club}</Link>}<small>{post.cloud ? new Date(post.createdAt ?? 0).toLocaleDateString() : t(post.local ? 'Local preview' : 'Example post')}</small></div>
       <Button variant="ghost" className="plaza-caption" onClick={() => setDetails(true)}>{t(post.text)}</Button>
-      {tags}<div className="plaza-author-row"><PostAuthor member={member} />{compact && settings}</div>{music}{actions}{shareMessage && <small role="status" className="post-feedback">{shareMessage}</small>}{actionError && <small role="alert">{actionError}</small>}
+      {tags}<div className="plaza-author-row"><PostAuthor member={member} />{compact && settings}</div>{music}{actions}{actionError && <small role="alert">{actionError}</small>}
     </div>
     <Dialog open={details} onOpenChange={setDetails}><DialogContent className="phase-dialog post-detail"><DialogTitle>{member.name}</DialogTitle><DialogDescription>{t(post.category ?? 'Training')} · {t(post.region ?? '')}</DialogDescription><PostAuthor member={member} />{post.video && <PostVideoPlayer src={post.video} poster={videoPoster} alt={post.text} />}{photos.length > 0 && <div className="post-detail-photos">{photos.map((src, i) => <Button key={i} variant="ghost" onClick={() => setOpenPhoto(i)} aria-label={`${t('Open photo')} ${i + 1}`}><img src={src} alt={post.text} /></Button>)}</div>}<p>{t(post.text)}</p>{tags}{music}{actions}</DialogContent></Dialog>
-    <PostComments post={post} member={member} open={commentsOpen} onOpenChange={setCommentsOpen} />
+    {detail ? <PostComments post={post} member={member} open inline onOpenChange={() => {}} /> : <PostComments post={post} member={member} open={commentsOpen} onOpenChange={setCommentsOpen} />}
+    <SharePostSheet post={post} open={shareOpen} onOpenChange={setShareOpen} />
     <PhotoViewer photos={photos.map(src => ({ src, caption: post.text }))} index={openPhoto} onChange={setOpenPhoto} />
     <QuickCheckout offer={offer} onClose={() => setOffer(null)} />
   </article>;
