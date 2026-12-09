@@ -26,7 +26,7 @@ export const Route = createFileRoute('/events/$id')({
 });
 
 function EventError({ error }: ErrorComponentProps) {
-  return <section className="site-container section"><h1 className="section-heading">This event could not be loaded</h1><p className="text-muted-foreground">{error.message}</p><Button asChild variant="outline"><Link to="/arena">Back to Arena</Link></Button></section>;
+  return <section className="site-container section"><h1 className="section-heading">This event could not be loaded</h1><p className="text-muted-foreground">{error instanceof Error ? error.message : 'Please try again.'}</p><Button asChild variant="outline"><Link to="/arena">Back to Arena</Link></Button></section>;
 }
 
 function EventRoute() {

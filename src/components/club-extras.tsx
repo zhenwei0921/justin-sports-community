@@ -9,6 +9,8 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer';
 import { arenaEvents, sports, type ArenaEvent } from '@/lib/catalog';
 import { listClubEvents, saveClubEvent, removeClubEvent } from '@/lib/hosted-events.functions';
+import { canOpenEvent } from '@/lib/event-registration';
+import { Link } from '@tanstack/react-router';
 import { eventOffer, hostedEventSchema, type Offer } from '@/lib/phase-two';
 import { findCity } from '@/lib/geo';
 import { LocationPicker } from '@/components/location-picker';

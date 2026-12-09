@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/compone
 import { PhotoViewer } from '@/components/photo-viewer';
 import { QuickCheckout } from '@/components/quick-checkout';
 import { arenaEvents, findMerchant } from '@/lib/catalog';
+import { canOpenEvent } from '@/lib/event-registration';
 import { eventOffer, merchantOffers, type Offer } from '@/lib/phase-two';
 import { useCommunityText } from '@/lib/community';
 import { useAccount } from '@/components/account-provider';

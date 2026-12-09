@@ -23,6 +23,7 @@ import { QuickCheckout } from '@/components/quick-checkout';
 import { LIN_YU_MUSIC_MEMBER_ID } from '@/lib/music';
 import { clubs } from '@/lib/clubs';
 import { arenaEvents, officialClubs, officialAcademies, officialEvents } from '@/lib/catalog';
+import { canOpenEvent } from '@/lib/event-registration';
 import { eventOffer, usePhaseTwoText, type Offer } from '@/lib/phase-two';
 import { useCommunityText } from '@/lib/community';
 import { useSocial, useFollowCounts } from '@/lib/social';

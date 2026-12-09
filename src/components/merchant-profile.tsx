@@ -20,6 +20,7 @@ import { withPageOverride, isManagedPage } from '@/lib/managed-pages';
 import { merchantTabs, ownsClubProfile } from '@/lib/merchant-profile';
 import type { MemberClub } from '@/lib/member-clubs';
 import { choosePublishAuthor } from '@/lib/publish-as';
+import { canOpenEvent } from '@/lib/event-registration';
 import { merchantOffers, useArenaEvents, eventOffer, usePhaseTwoText, type Offer } from '@/lib/phase-two';
 import { listShopProducts } from '@/lib/shop-products.functions';
 import { productOffer } from '@/lib/shop-products';

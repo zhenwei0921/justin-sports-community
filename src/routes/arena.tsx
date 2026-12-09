@@ -20,6 +20,9 @@ import { ActivityRecommendations } from '@/components/activity-recommendations';
 import { useAccount } from '@/components/account-provider';
 import { useAppExperience } from '@/components/app-experience';
 import { useLang } from '@/lib/i18n';
+import { canOpenEvent } from '@/lib/event-registration';
+import { listEventSeatCounts } from '@/lib/event-registration.functions';
+import { useQuery } from '@tanstack/react-query';
 import { filterArena, eventOffer, useArenaEvents, usePhaseTwoText, type Offer } from '@/lib/phase-two';
 import { arenaTabs as tabs, defaultArenaTab, type ArenaTab } from '@/lib/app-navigation';
 const memberClubsQuery = queryOptions({ queryKey: ['member-clubs'], queryFn: () => listMemberClubs() });
@@ -59,6 +62,7 @@ function Arena() {
   const list = tab === 'club' || tab === 'academy' || tab === 'sport' || tab === 'venue' ? null : filterArena(events.filter(e => e.kind === tab && !hidden.has(e.id) && matchesLocation(e.region, region) && (!chosenDay || eventOnDate(e.date, chosenDay))), sport, '', query);
   const merchantList = tab === 'club' || tab === 'academy' ? filterArena(merchants.filter(m => m.kind === tab && !hidden.has(m.id) && matchesLocation(m.region, region)), sport, '', query) : [];
   const communityList = tab === 'club' || tab === 'academy' ? filterArena(memberClubs.filter(m => m.kind === tab && matchesLocation(m.region, region)), sport, '', query) : [];
+  const counts = useQuery({ queryKey: ['event-counts'], queryFn: () => listEventSeatCounts() });
   useEffect(() => { if (appMode) { setShowMap(false); setFiltersOpen(false); } }, [appMode]);
   const mapAvailable = tab !== 'sport' && tab !== 'venue';
   return <section className="section site-container arena-page">

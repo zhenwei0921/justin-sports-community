@@ -54,7 +54,7 @@ export function EventPage({ id, initial, checkin, openTicket }: { id: string; in
     return <section className="site-container section ev-missing">
       <h1 className="section-heading">{waiting ? t('Loading event…', '正在加载活动…') : t('This event is not available', '无法查看这个活动')}</h1>
       {!waiting && <p className="text-muted-foreground">{user ? t('It may have been removed, or it is open to club members only.', '活动可能已下架，或仅限俱乐部成员查看。') : t('It may have been removed, or it is for club members only. Sign in to check.', '活动可能已下架，或仅限俱乐部成员。登录后再试。')}</p>}
-      {!waiting && <div className="flex gap-2 flex-wrap">{!user && <Button asChild variant="sport"><Link to="/auth">{t('Sign in', '登录')}</Link></Button>}<Button asChild variant="outline"><Link to="/arena" search={{ tab: 'activity' }}>{t('Back to Arena', '返回 Arena')}</Link></Button></div>}
+      {!waiting && <div className="flex gap-2 flex-wrap">{!user && <Button asChild variant="sport"><Link to="/auth" search={{ mode: 'signin', redirect: `/events/${id}` }}>{t('Sign in', '登录')}</Link></Button>}<Button asChild variant="outline"><Link to="/arena" search={{ tab: 'activity' }}>{t('Back to Arena', '返回 Arena')}</Link></Button></div>}
     </section>;
   }
 
@@ -75,7 +75,7 @@ export function EventPage({ id, initial, checkin, openTicket }: { id: string; in
     try { await navigator.clipboard.writeText(url); setNotice(t('Event link copied', '活动链接已复制')); } catch { window.prompt(t('Copy this link', '复制这个链接'), url); }
   }
   function openForm() {
-    if (!user) { void router.navigate({ to: '/auth' }); return; }
+    if (!user) { void router.navigate({ to: '/auth', search: { mode: 'signin', redirect: `/events/${id}` } }); return; }
     setError(''); setForm(f => ({ ...f, name: f.name || viewer.data?.prefill.name || '', phone: f.phone || viewer.data?.prefill.phone || '' })); setFormOpen(true);
   }
   async function submit(e: FormEvent) {
@@ -147,7 +147,7 @@ export function EventPage({ id, initial, checkin, openTicket }: { id: string; in
     </div>
 
     <div className="ev-bar">
-      <div><strong>{fee}</strong><small>{event.price ? t('per person · pay the host at the event', '每人 · 现场付给主办方') : t('per person', '每人')}</small></div>
+      <div><strong>{fee}</strong><small>{event.price ? t('per person · your place is held; pay the host directly', '每人 · 报名即占位，费用直接交给主办方') : t('per person', '每人')}</small></div>
       {mine ? <Button variant="sport" onClick={() => setTicketOpen(true)}><TicketIcon />{mine.status === 'excused' ? t('On leave · My ticket', '已请假 · 查看电子票') : t('Registered · My ticket', '已报名 · 查看电子票')}</Button>
         : canRegister(status) ? <Button variant="sport" disabled={!!user && viewer.isLoading} onClick={openForm}>{user ? t('Join now', '立即报名') : t('Sign in to join', '登录后报名')}</Button>
           : <Button variant="outline" disabled>{status === 'full' ? t('Full', '已满员') : status === 'ongoing' ? t('Registration closed', '报名已截止') : t('Event ended', '活动已结束')}</Button>}

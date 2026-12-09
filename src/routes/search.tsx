@@ -12,6 +12,7 @@ import { useLang } from '@/lib/i18n';
 import { useCommunity, members, merchantMember, type Member } from '@/lib/members';
 import { merchants, sportName } from '@/lib/catalog';
 import { useHiddenCatalog } from '@/hooks/use-catalog-states';
+import { canOpenEvent } from '@/lib/event-registration';
 import { eventOffer, merchantOffers, useArenaEvents, type Offer } from '@/lib/phase-two';
 import { listMemberClubs } from '@/lib/member-clubs.functions';
 import { listShopProducts } from '@/lib/shop-products.functions';

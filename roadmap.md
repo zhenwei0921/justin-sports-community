@@ -173,3 +173,9 @@
 - [x] 31 focused tests pass; signed-in mobile join/share drawer, real club photo/name/count and community destination verified; preview build OK.
 - [ ] Not end-to-end verified within this budget: manager level save/reload, direct/group send/recipient read-back and photo-grid gestures with uploaded media.
 - [ ] Plaza club-level badge propagation remains pending.
+
+## Day 18 (5-credit cap)
+- [x] Event page /events/$id, attendee wall, sign-up sheet, ticket pass with QR, host roster and check-in, ticket/sign-up notifications; entries from Arena, club Events, merchant Events, profile, search and post tags.
+- [x] Paid events: signing up holds the place; the fee goes to the host directly (in-app payment methods to be added later).
+- [ ] Not verified in the browser: sign-up, ticket, roster and check-in on a phone; notification deep links.
+- [ ] Not built: registered events in profile Sessions (server function listProfileSessions exists, not wired); AGENTS.md rule for event registration.
