@@ -86,6 +86,7 @@ export function PostCard({ post, member, compact = false, onChanged, manage = fa
     if (tag.kind === 'merchant') { const merchant = findMerchant(tag.id); return merchant ? <Button key={tag.id} variant="link" asChild><Link to="/merchants/$id" params={{ id: tag.id }}>{merchant.name}<ArrowUpRight size={14} /></Link></Button> : null; }
     const selected = tag.kind === 'product' ? merchantOffers.find(o => o.id === tag.id) : arenaEvents.find(e => e.id === tag.id);
     if (!selected) return null;
+    if (tag.kind === 'event' && canOpenEvent(selected as typeof arenaEvents[number])) return <Button key={tag.id} variant="link" asChild><Link to="/events/$id" params={{ id: tag.id }}>{t(selected.title)}<ArrowUpRight size={14} /></Link></Button>;
     return <Button variant="link" key={tag.id} onClick={() => setOffer(tag.kind === 'event' ? eventOffer(selected as typeof arenaEvents[number]) : selected as Offer)}>{t(selected.title)}<ArrowUpRight size={14} /></Button>;
   })}</div>;
   const music = post.audio && <div className="post-music"><span><Music2 size={14} />{post.audioName || t('Background music')}</span><audio src={post.audio} controls preload="none" onError={() => setAudioError(true)} />{audioError && <small>{t('Music unavailable')}</small>}</div>;

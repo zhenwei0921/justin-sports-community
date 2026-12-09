@@ -125,7 +125,8 @@ export function ClubEvents({ clubId, clubName, zh }: { clubId: string; clubName:
       {recap.length > 0 && <section className="grid gap-2"><h4 className="cc-group-title">{t('Photos from this event', '活动返图')}<small>{recap.length}</small></h4>
         <div className="cc-recap">{recap.map((p, i) => <button key={p.src} type="button" aria-label={`${t('Open', '放大')} ${p.caption} · ${i + 1}`} onClick={() => setViewer(i)}><img src={p.src} alt="" loading="lazy" /></button>)}</div></section>}
       {error && <p role="alert" className="text-destructive">{error}</p>}
-      {ended ? <p className="cc-ended">{t('This event has ended.', '活动已结束。')}</p> : <Button variant="sport" onClick={() => { const e = detail; setDetail(null); setOffer(eventOffer(e)); }}>{detail.price ? t('Register & pay', '报名并支付') : t('Register', '立即报名')}</Button>}
+      {ended && <p className="cc-ended">{t('This event has ended.', '活动已结束。')}</p>}
+      {canOpenEvent(detail) ? <Button variant="sport" asChild><Link to="/events/$id" params={{ id: detail.id }}>{ended ? t('Open event page', '打开活动页') : t('Event page & sign-up', '活动页与报名')}</Link></Button> : !ended && <Button variant="sport" onClick={() => { const e = detail; setDetail(null); setOffer(eventOffer(e)); }}>{detail.price ? t('Register & pay', '报名并支付') : t('Register', '立即报名')}</Button>}
       {detail.canEdit && <div className="grid grid-cols-2 gap-2">
         <Button variant="outline" onClick={() => { const e = detail; setDetail(null); setForm(e); }}><Pencil />{t('Edit event', '编辑活动')}</Button>
         <Button variant="outline" className="text-destructive" onClick={() => { const e = detail; if (!window.confirm(t('Delete this event?', '确定删除这个活动？'))) return; remove({ data: { clubId, identity, id: e.id } }).then(() => { setDetail(null); return refresh(); }, () => setError(t('This event could not be deleted.', '无法删除这个活动。'))); }}><Trash2 />{t('Delete', '删除')}</Button>

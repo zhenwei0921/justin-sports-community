@@ -565,6 +565,58 @@ export type Database = {
         }
         Relationships: []
       }
+      event_registrations: {
+        Row: {
+          attendee_key: string
+          checked_in_at: string | null
+          created_at: string
+          event_id: string
+          guests: number
+          host_key: string
+          host_user: string | null
+          id: string
+          name: string
+          note: string
+          phone: string
+          status: string
+          ticket_code: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attendee_key: string
+          checked_in_at?: string | null
+          created_at?: string
+          event_id: string
+          guests?: number
+          host_key?: string
+          host_user?: string | null
+          id?: string
+          name: string
+          note?: string
+          phone?: string
+          status?: string
+          ticket_code: string
+          user_id: string
+        }
+        Update: {
+          attendee_key?: string
+          checked_in_at?: string | null
+          created_at?: string
+          event_id?: string
+          guests?: number
+          host_key?: string
+          host_user?: string | null
+          id?: string
+          name?: string
+          note?: string
+          phone?: string
+          status?: string
+          ticket_code?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       follows: {
         Row: {
           created_at: string

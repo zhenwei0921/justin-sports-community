@@ -1,0 +1,193 @@
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useRouter } from '@tanstack/react-router';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useServerFn } from '@tanstack/react-start';
+import { QRCodeSVG } from 'qrcode.react';
+import { ArrowLeft, CalendarDays, CheckCircle2, Copy, Lock, MapPin, Navigation, Phone, Share2, Ticket as TicketIcon, Users } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer';
+import { useAccount } from '@/components/account-provider';
+import { QuickProfile } from '@/components/quick-profile';
+import { PersonAvatar } from '@/components/person-link';
+import { ClubLevelBadge } from '@/components/club-share-card';
+import { useLang } from '@/lib/i18n';
+import { sports } from '@/lib/catalog';
+import { daysUntil } from '@/lib/club-schedule';
+import { MAX_PARTY, canRegister, eventStatus, registrationSchema, type Attendee, type EventStatus, type EventView, type RosterRow, type Ticket } from '@/lib/event-registration';
+import { cancelRegistration, getEventPublic, getEventViewer, manageRegistration, registerForEvent } from '@/lib/event-registration.functions';
+
+type PublicData = { event: EventView | null; wall: Attendee[]; taken: number };
+
+export function EventPage({ id, initial, checkin, openTicket }: { id: string; initial: PublicData; checkin: string; openTicket: boolean }) {
+  const { lang } = useLang();
+  const t = (en: string, zh: string) => lang === 'zh' ? zh : en;
+  const locale = lang === 'zh' ? 'zh-CN' : 'en-MY';
+  const router = useRouter();
+  const qc = useQueryClient();
+  const { user, actor, loading } = useAccount();
+  const loadViewer = useServerFn(getEventViewer), signUp = useServerFn(registerForEvent), cancel = useServerFn(cancelRegistration), roster = useServerFn(manageRegistration);
+  const pub = useQuery({ queryKey: ['event', id, 'public'], queryFn: () => getEventPublic({ data: { id } }), initialData: initial });
+  const viewer = useQuery({ queryKey: ['event', id, 'viewer', actor], queryFn: () => loadViewer({ data: { id, identity: actor } }), enabled: !!user && !!actor });
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => { setNow(Date.now()); const timer = window.setInterval(() => setNow(Date.now()), 60_000); return () => window.clearInterval(timer); }, []);
+  const [formOpen, setFormOpen] = useState(false);
+  const [ticketOpen, setTicketOpen] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [form, setForm] = useState({ name: '', phone: '', note: '', guests: 1 });
+  const [scan, setScan] = useState(checkin);
+
+  const event = viewer.data?.event ?? pub.data.event;
+  const wall = viewer.data?.event ? viewer.data.wall : pub.data.wall;
+  const taken = viewer.data?.event ? viewer.data.taken : pub.data.taken;
+  const mine = viewer.data?.mine ?? null;
+  const manage = viewer.data?.manage ?? false;
+  useEffect(() => { if (openTicket && mine) setTicketOpen(true); }, [openTicket, mine]);
+  useEffect(() => { if (!notice) return; const timer = window.setTimeout(() => setNotice(''), 2600); return () => window.clearTimeout(timer); }, [notice]);
+
+  if (!event) {
+    const waiting = loading || (!!user && viewer.isLoading);
+    return <section className="site-container section ev-missing">
+      <h1 className="section-heading">{waiting ? t('Loading event…', '正在加载活动…') : t('This event is not available', '无法查看这个活动')}</h1>
+      {!waiting && <p className="text-muted-foreground">{user ? t('It may have been removed, or it is open to club members only.', '活动可能已下架，或仅限俱乐部成员查看。') : t('It may have been removed, or it is for club members only. Sign in to check.', '活动可能已下架，或仅限俱乐部成员。登录后再试。')}</p>}
+      {!waiting && <div className="flex gap-2 flex-wrap">{!user && <Button asChild variant="sport"><Link to="/auth">{t('Sign in', '登录')}</Link></Button>}<Button asChild variant="outline"><Link to="/arena" search={{ tab: 'activity' }}>{t('Back to Arena', '返回 Arena')}</Link></Button></div>}
+    </section>;
+  }
+
+  const status: EventStatus = eventStatus(event.date, event.spots, taken, now ?? 0);
+  const fixedDate = !Number.isNaN(Date.parse(event.date));
+  const left = Math.max(0, event.spots - taken);
+  const days = now === null ? null : daysUntil(event.date, now);
+  const statusText: Record<EventStatus, string> = { open: t('Open', '报名中'), few: t('Few spots left', '名额紧张'), full: t('Full', '已满员'), ongoing: t('Happening now', '进行中'), ended: t('Ended', '已结束') };
+  const sportName = sports.find(s => s.id === event.sport)?.name ?? event.sport;
+  const address = `${event.place}, ${event.region}`;
+  const fee = event.price ? `RM ${event.price}` : t('Free', '免费');
+  const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ['event', id] }), qc.invalidateQueries({ queryKey: ['event-counts'] }), qc.invalidateQueries({ queryKey: ['profile-sessions'] })]);
+  const fail = (e: unknown) => setError(e instanceof Error ? e.message : t('Something went wrong. Please try again.', '出错了，请重试。'));
+
+  async function share() {
+    const url = window.location.origin + `/events/${id}`;
+    try { if (navigator.share) { await navigator.share({ title: event?.title ?? '', url }); return; } } catch { /* closed or unavailable: fall back to copying */ }
+    try { await navigator.clipboard.writeText(url); setNotice(t('Event link copied', '活动链接已复制')); } catch { window.prompt(t('Copy this link', '复制这个链接'), url); }
+  }
+  function openForm() {
+    if (!user) { void router.navigate({ to: '/auth' }); return; }
+    setError(''); setForm(f => ({ ...f, name: f.name || viewer.data?.prefill.name || '', phone: f.phone || viewer.data?.prefill.phone || '' })); setFormOpen(true);
+  }
+  async function submit(e: FormEvent) {
+    e.preventDefault(); setError('');
+    const parsed = registrationSchema.safeParse({ id, identity: actor, ...form });
+    if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? ''); return; }
+    setBusy(true);
+    try { await signUp({ data: parsed.data }); await refresh(); setFormOpen(false); setTicketOpen(true); } catch (err) { fail(err); } finally { setBusy(false); }
+  }
+  async function cancelMine() {
+    if (!window.confirm(t('Cancel your place at this event?', '确定取消报名？'))) return;
+    setBusy(true);
+    try { await cancel({ data: { id, identity: actor } }); await refresh(); setTicketOpen(false); setNotice(t('Registration cancelled', '已取消报名')); } catch (err) { fail(err); } finally { setBusy(false); }
+  }
+  async function act(action: 'checkin' | 'undo_checkin' | 'excuse' | 'restore' | 'remove', target: { registrationId: string } | { code: string }) {
+    setError('');
+    try { const r = await roster({ data: { id, identity: actor, action, ...target } }); await refresh(); if (action === 'checkin') setNotice(`${r.name} · ${t('checked in', '已签到')}`); return true; } catch (err) { fail(err); return false; }
+  }
+
+  const hostTo = event.clubId ?? event.merchantId;
+  return <section className="event-page">
+    <div className="ev-cover">
+      {event.image ? <img src={event.image} alt={event.title} /> : <div className="ev-cover-empty" aria-hidden="true">{sportName}</div>}
+      <button type="button" className="ev-round ev-back" aria-label={t('Back', '返回')} onClick={() => { if (window.history.length > 1) router.history.back(); else void router.navigate({ to: '/arena', search: { tab: 'activity' } }); }}><ArrowLeft size={20} /></button>
+      <button type="button" className="ev-round ev-share" aria-label={t('Share', '分享')} onClick={() => void share()}><Share2 size={19} /></button>
+    </div>
+    <div className="ev-body">
+      <div className="ev-tags"><span>{sportName}</span><span>{event.kind === 'tournament' ? t('Tournament', '赛事') : event.kind === 'activity' ? t('Activity', '活动') : event.kind}</span>{event.clubId && <ClubLevelBadge clubId={event.clubId} compact />}{event.membersOnly && <span className="ev-lock"><Lock size={12} />{t('Members only', '仅限成员')}</span>}</div>
+      <h1>{event.title}</h1>
+      <p className={`ev-status is-${status}`}>{statusText[status]}</p>
+
+      <div className="ev-host">
+        {hostTo ? <Link to="/merchants/$id" params={{ id: hostTo }} className="ev-host-main"><PersonAvatar name={event.host ?? ''} avatar={event.hostAvatar} size={44} /><span><small>{t('Hosted by', '主办方')}</small><strong>{event.host}</strong></span></Link>
+          : <Link to="/members/$id" params={{ id: event.hostKey }} className="ev-host-main"><PersonAvatar name={event.host ?? ''} avatar={event.hostAvatar} size={44} /><span><small>{t('Hosted by', '主办方')}</small><strong>{event.host}</strong></span></Link>}
+        {event.clubId && <Button asChild variant="outline" size="sm"><Link to="/communities/$id" params={{ id: event.clubId }} search={{ tab: 'events' }}>{t('Club community', '俱乐部社群')}</Link></Button>}
+      </div>
+
+      <div className="ev-cards">
+        <div className="ev-card"><CalendarDays size={18} /><div><strong suppressHydrationWarning>{fixedDate ? new Date(event.date).toLocaleString(locale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : event.date}</strong>
+          {days !== null && status !== 'ended' && status !== 'ongoing' && <small className="ev-count">{days === 0 ? t('Starts today', '今天开始') : days === 1 ? t('Starts tomorrow', '明天开始') : t(`Starts in ${days} days`, `${days} 天后开始`)}</small>}</div></div>
+        <div className="ev-card"><MapPin size={18} /><div><strong>{event.place}</strong><small>{event.region}</small>
+          <div className="ev-card-actions"><Button variant="outline" size="sm" onClick={() => { navigator.clipboard.writeText(address).then(() => setNotice(t('Address copied', '地址已复制')), () => window.prompt(t('Copy this address', '复制这个地址'), address)); }}><Copy />{t('Copy address', '复制地址')}</Button>
+            <Button variant="outline" size="sm" asChild><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`} target="_blank" rel="noreferrer"><Navigation />{t('Directions', '导航')}</a></Button></div></div></div>
+      </div>
+
+      <p className="ev-desc">{event.description}</p>
+
+      <section className="ev-wall" aria-label={t('Attendees', '参加名单')}>
+        <header><h2><Users size={17} />{t('Who is going', '参加名单')}</h2><span>{taken} / {event.spots} {t('joined', '人已报名')}{left > 0 && status !== 'ended' ? ` · ${t(`${left} left`, `仅剩 ${left} 席`)}` : ''}</span></header>
+        <div className="ev-progress" role="progressbar" aria-valuemin={0} aria-valuemax={event.spots} aria-valuenow={Math.min(taken, event.spots)}><i style={{ width: `${Math.min(100, (taken / event.spots) * 100)}%` }} /></div>
+        {wall.length ? <ul className="ev-people">{wall.map(p => <li key={p.key}><QuickProfile id={p.key} name={p.name} avatar={p.avatar} size={48} /><span>{p.name}</span>{p.guests > 1 && <small>+{p.guests - 1}</small>}</li>)}</ul>
+          : <p className="text-muted-foreground text-sm">{t('No one has signed up yet. Be the first.', '还没有人报名，来做第一个吧。')}</p>}
+      </section>
+
+      {manage && <section className="ev-roster" aria-label={t('Attendee list for the host', '主办方名单管理')}>
+        <header><h2>{t('Manage attendees', '名单管理')}</h2><span>{(viewer.data?.roster ?? []).filter(r => r.checkedInAt).length} {t('checked in', '已签到')}</span></header>
+        {scan && <div className="ev-scan"><p>{t('Check in ticket', '核销电子票')} <strong>{scan}</strong>?</p><div><Button variant="sport" size="sm" onClick={() => { void act('checkin', { code: scan }).then(ok => { if (ok) setScan(''); }); }}>{t('Confirm check-in', '确认签到')}</Button><Button variant="ghost" size="sm" onClick={() => setScan('')}>{t('Dismiss', '忽略')}</Button></div></div>}
+        {(viewer.data?.roster ?? []).length === 0 && <p className="text-muted-foreground text-sm">{t('Sign-ups will appear here with their contact details.', '报名者及其联系方式会显示在这里。')}</p>}
+        <ul>{(viewer.data?.roster ?? []).map((r: RosterRow) => <li key={r.id} className={r.status === 'excused' ? 'is-excused' : ''}>
+          <PersonAvatar name={r.name} avatar={r.avatar} size={40} />
+          <div className="ev-roster-info"><strong>{r.name}{r.guests > 1 ? ` +${r.guests - 1}` : ''}</strong><a href={`tel:${r.phone.replace(/[^+0-9]/g, '')}`}><Phone size={13} />{r.phone}</a>{r.note && <small>{r.note}</small>}<small>{r.code}{r.status === 'excused' ? ` · ${t('On leave', '已请假')}` : r.checkedInAt ? ` · ${t('Checked in', '已签到')}` : ''}</small></div>
+          <div className="ev-roster-actions">
+            {r.status === 'going' && <Button size="sm" variant={r.checkedInAt ? 'outline' : 'sport'} onClick={() => void act(r.checkedInAt ? 'undo_checkin' : 'checkin', { registrationId: r.id })}>{r.checkedInAt ? t('Undo', '撤销签到') : t('Check in', '签到')}</Button>}
+            <Button size="sm" variant="ghost" onClick={() => void act(r.status === 'excused' ? 'restore' : 'excuse', { registrationId: r.id })}>{r.status === 'excused' ? t('Restore', '恢复') : t('Mark leave', '标记请假')}</Button>
+            <Button size="sm" variant="ghost" className="text-destructive" onClick={() => { if (window.confirm(t(`Remove ${r.name} from this event?`, `确定移除 ${r.name}？`))) void act('remove', { registrationId: r.id }); }}>{t('Remove', '移除')}</Button>
+          </div></li>)}</ul>
+      </section>}
+      {error && !formOpen && <p role="alert" className="text-destructive text-sm">{error}</p>}
+    </div>
+
+    <div className="ev-bar">
+      <div><strong>{fee}</strong><small>{event.price ? t('per person · pay the host at the event', '每人 · 现场付给主办方') : t('per person', '每人')}</small></div>
+      {mine ? <Button variant="sport" onClick={() => setTicketOpen(true)}><TicketIcon />{mine.status === 'excused' ? t('On leave · My ticket', '已请假 · 查看电子票') : t('Registered · My ticket', '已报名 · 查看电子票')}</Button>
+        : canRegister(status) ? <Button variant="sport" disabled={!!user && viewer.isLoading} onClick={openForm}>{user ? t('Join now', '立即报名') : t('Sign in to join', '登录后报名')}</Button>
+          : <Button variant="outline" disabled>{status === 'full' ? t('Full', '已满员') : status === 'ongoing' ? t('Registration closed', '报名已截止') : t('Event ended', '活动已结束')}</Button>}
+    </div>
+    {notice && <div className="ev-toast" role="status">{notice}</div>}
+
+    <Drawer open={formOpen} onOpenChange={setFormOpen}><DrawerContent className="ev-sheet">
+      <DrawerTitle>{t('Join this event', '报名参加')}</DrawerTitle>
+      <DrawerDescription>{event.title} · {fee}</DrawerDescription>
+      <form onSubmit={e => void submit(e)} className="ev-form">
+        <label>{t('Name', '姓名')}<Input value={form.name} maxLength={80} autoComplete="name" onChange={e => setForm({ ...form, name: e.target.value })} required /></label>
+        <label>{t('Phone number', '联系电话')}<Input value={form.phone} type="tel" inputMode="tel" autoComplete="tel" placeholder="+60 12-345 6789" onChange={e => setForm({ ...form, phone: e.target.value })} required /></label>
+        <div className="ev-party"><span>{t('Places', '人数')}</span><div role="group" aria-label={t('Places', '人数')}>{Array.from({ length: Math.min(MAX_PARTY, Math.max(1, left)) }, (_, i) => i + 1).map(n => <button type="button" key={n} aria-pressed={form.guests === n} onClick={() => setForm({ ...form, guests: n })}>{n}</button>)}</div></div>
+        <label>{t('Note for the host (optional)', '给主办方的备注（选填）')}<Textarea value={form.note} maxLength={300} rows={2} placeholder={t('Your level, or anything the host should know', '你的水平，或想让主办方知道的事')} onChange={e => setForm({ ...form, note: e.target.value })} /></label>
+        {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
+        <Button type="submit" variant="sport" disabled={busy}>{busy ? t('Saving…', '提交中…') : t('Confirm registration', '确认报名')}</Button>
+      </form>
+    </DrawerContent></Drawer>
+
+    <Dialog open={ticketOpen && !!mine} onOpenChange={setTicketOpen}><DialogContent className="ev-ticket-dialog">
+      {mine && <TicketCard ticket={mine} event={event} zh={lang === 'zh'} locale={locale} fixedDate={fixedDate} />}
+      {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
+      {mine && !mine.checkedInAt && status !== 'ended' && <Button variant="ghost" className="text-destructive" disabled={busy} onClick={() => void cancelMine()}>{t('Cancel my registration', '取消报名')}</Button>}
+    </DialogContent></Dialog>
+  </section>;
+}
+
+function TicketCard({ ticket, event, zh, locale, fixedDate }: { ticket: Ticket; event: EventView; zh: boolean; locale: string; fixedDate: boolean }) {
+  const t = (en: string, cn: string) => zh ? cn : en;
+  const [origin, setOrigin] = useState('');
+  useEffect(() => setOrigin(window.location.origin), []);
+  return <article className="ev-ticket">
+    <header><small>JustIn Sports · {t('Event pass', '电子票')}</small><DialogTitle>{event.title}</DialogTitle><DialogDescription>{t('Show this code to the host at the venue.', '到场时向主办方出示此二维码。')}</DialogDescription></header>
+    <dl>
+      <div><dt>{t('Holder', '持票人')}</dt><dd>{ticket.name}{ticket.guests > 1 ? ` +${ticket.guests - 1}` : ''}</dd></div>
+      <div><dt>{t('When', '时间')}</dt><dd>{fixedDate ? new Date(event.date).toLocaleString(locale, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : event.date}</dd></div>
+      <div><dt>{t('Venue', '场地')}</dt><dd>{event.place}</dd></div>
+      <div><dt>{t('Ticket no.', '票号')}</dt><dd className="ev-code">{ticket.code}</dd></div>
+    </dl>
+    <div className="ev-qr">{origin && <QRCodeSVG value={`${origin}/events/${event.id}?checkin=${ticket.code}`} size={168} marginSize={2} />}
+      {ticket.checkedInAt ? <p className="ev-checked"><CheckCircle2 size={16} />{t('Checked in', '已签到')}</p> : ticket.status === 'excused' ? <p>{t('Marked on leave by the host', '主办方已标记请假')}</p> : <p>{t('Not checked in yet', '尚未签到')}</p>}</div>
+  </article>;
+}

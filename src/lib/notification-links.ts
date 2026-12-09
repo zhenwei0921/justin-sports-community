@@ -4,6 +4,7 @@ export type NoticeTarget =
   | { to: '/posts/$id'; id: string }
   | { to: '/merchants/$id'; id: string }
   | { to: '/communities/$id'; id: string; tab?: 'forum' | 'manage'; post?: string }
+  | { to: '/events/$id'; id: string; ticket?: true }
   | { to: '/inbox'; tab: 'enquiries' };
 
 /** Announcement targets are stored as "clubId|postId"; every other club notice stores the club id. */
@@ -13,6 +14,8 @@ export function noticeClubId(kind: string, target: string) {
 
 export function noticeTarget(kind: string, target: string, actor: string): NoticeTarget {
   if (kind === 'follow') return { to: '/members/$id', id: actor };
+  if (kind === 'event_ticket') return { to: '/events/$id', id: target, ticket: true };
+  if (kind === 'event_signup') return { to: '/events/$id', id: target };
   if (kind === 'enquiry') return { to: '/inbox', tab: 'enquiries' };
   if (kind === 'announcement') { const [club = target, post] = target.split('|'); return post ? { to: '/communities/$id', id: club, tab: 'forum', post } : { to: '/communities/$id', id: club, tab: 'forum' }; }
   if (kind === 'forum' || kind === 'forum_like' || kind === 'forum_reply') return { to: '/communities/$id', id: target, tab: 'forum' };

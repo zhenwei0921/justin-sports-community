@@ -31,6 +31,7 @@ import { Route as AuthenticatedMyProfileRouteImport } from './routes/_authentica
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as CommunitiesIdRouteImport } from './routes/communities.$id'
 import { Route as CommunityVideosRouteImport } from './routes/community_.videos'
+import { Route as EventsIdRouteImport } from './routes/events.$id'
 import { Route as MembersIdRouteImport } from './routes/members.$id'
 import { Route as MerchantsIdRouteImport } from './routes/merchants.$id'
 import { Route as PostsIdRouteImport } from './routes/posts.$id'
@@ -152,6 +153,11 @@ const CommunityVideosRoute = CommunityVideosRouteImport.update({
   path: '/community/videos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EventsIdRoute = EventsIdRouteImport.update({
+  id: '/events/$id',
+  path: '/events/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MembersIdRoute = MembersIdRouteImport.update({
   id: '/members/$id',
   path: '/members/$id',
@@ -230,6 +236,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AuthenticatedSettingsRoute
   '/communities/$id': typeof CommunitiesIdRoute
   '/community/videos': typeof CommunityVideosRoute
+  '/events/$id': typeof EventsIdRoute
   '/members/$id': typeof MembersIdRoute
   '/merchants/$id': typeof MerchantsIdRoute
   '/posts/$id': typeof PostsIdRoute
@@ -263,6 +270,7 @@ export interface FileRoutesByTo {
   '/settings': typeof AuthenticatedSettingsRoute
   '/communities/$id': typeof CommunitiesIdRoute
   '/community/videos': typeof CommunityVideosRoute
+  '/events/$id': typeof EventsIdRoute
   '/members/$id': typeof MembersIdRoute
   '/merchants/$id': typeof MerchantsIdRoute
   '/posts/$id': typeof PostsIdRoute
@@ -299,6 +307,7 @@ export interface FileRoutesById {
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/communities/$id': typeof CommunitiesIdRoute
   '/community_/videos': typeof CommunityVideosRoute
+  '/events/$id': typeof EventsIdRoute
   '/members/$id': typeof MembersIdRoute
   '/merchants/$id': typeof MerchantsIdRoute
   '/posts/$id': typeof PostsIdRoute
@@ -335,6 +344,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/communities/$id'
     | '/community/videos'
+    | '/events/$id'
     | '/members/$id'
     | '/merchants/$id'
     | '/posts/$id'
@@ -368,6 +378,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/communities/$id'
     | '/community/videos'
+    | '/events/$id'
     | '/members/$id'
     | '/merchants/$id'
     | '/posts/$id'
@@ -403,6 +414,7 @@ export interface FileRouteTypes {
     | '/_authenticated/settings'
     | '/communities/$id'
     | '/community_/videos'
+    | '/events/$id'
     | '/members/$id'
     | '/merchants/$id'
     | '/posts/$id'
@@ -434,6 +446,7 @@ export interface RootRouteChildren {
   TaekwondoRoute: typeof TaekwondoRouteWithChildren
   CommunitiesIdRoute: typeof CommunitiesIdRoute
   CommunityVideosRoute: typeof CommunityVideosRoute
+  EventsIdRoute: typeof EventsIdRoute
   MembersIdRoute: typeof MembersIdRoute
   MerchantsIdRoute: typeof MerchantsIdRoute
   PostsIdRoute: typeof PostsIdRoute
@@ -601,6 +614,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CommunityVideosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/events/$id': {
+      id: '/events/$id'
+      path: '/events/$id'
+      fullPath: '/events/$id'
+      preLoaderRoute: typeof EventsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/members/$id': {
       id: '/members/$id'
       path: '/members/$id'
@@ -732,6 +752,7 @@ const rootRouteChildren: RootRouteChildren = {
   TaekwondoRoute: TaekwondoRouteWithChildren,
   CommunitiesIdRoute: CommunitiesIdRoute,
   CommunityVideosRoute: CommunityVideosRoute,
+  EventsIdRoute: EventsIdRoute,
   MembersIdRoute: MembersIdRoute,
   MerchantsIdRoute: MerchantsIdRoute,
   PostsIdRoute: PostsIdRoute,

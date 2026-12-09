@@ -1,0 +1,64 @@
+import { z } from 'zod';
+import { arenaEvents, type ArenaEvent } from '@/lib/catalog';
+import { eventPhase } from '@/lib/club-schedule';
+
+/** Browser-safe rules for event sign-ups, tickets and check-in, shared by the event page and its server functions. */
+export type EventStatus = 'open' | 'few' | 'full' | 'ongoing' | 'ended';
+/** "Few spots left" shows once this many places or fewer remain. */
+export const FEW_SPOTS = 3;
+export const MAX_PARTY = 4;
+
+export const eventIdSchema = z.string().min(1).max(60).regex(/^[A-Za-z0-9_-]+$/);
+const identity = z.string().trim().min(1).max(100);
+export const eventViewerSchema = z.object({ id: eventIdSchema, identity });
+export const registrationSchema = eventViewerSchema.extend({
+  name: z.string().trim().min(1, 'Enter your name.').max(80),
+  phone: z.string().trim().regex(/^\+?[0-9][0-9 -]{6,18}$/, 'Enter a valid phone number.'),
+  note: z.string().trim().max(300).default(''),
+  guests: z.coerce.number().int().min(1).max(MAX_PARTY).default(1),
+});
+export const rosterActionSchema = eventViewerSchema.extend({
+  action: z.enum(['checkin', 'undo_checkin', 'excuse', 'restore', 'remove']),
+  registrationId: z.string().uuid().optional(),
+  code: z.string().trim().max(40).optional(),
+}).refine(v => !!v.registrationId || !!v.code, { message: 'Choose a ticket.' });
+
+/** Only people still coming hold a place; an excused attendee frees theirs. */
+export function seatsTaken(rows: { guests: number; status: string }[]): number {
+  return rows.filter(r => r.status === 'going').reduce((n, r) => n + r.guests, 0);
+}
+
+export function eventStatus(date: string, spots: number, taken: number, now: number): EventStatus {
+  const phase = eventPhase(date, now);
+  if (phase === 'past') return 'ended';
+  if (phase === 'live') return 'ongoing';
+  const left = spots - taken;
+  if (left <= 0) return 'full';
+  return left <= FEW_SPOTS ? 'few' : 'open';
+}
+export const canRegister = (status: EventStatus) => status === 'open' || status === 'few';
+
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+/** Ticket numbers read JIS-EVT-YYYYMMDD-XXXX; the day is the event day, or the sign-up day for sessions without a fixed date. */
+export function ticketCode(eventDate: string, now: number, random: ArrayLike<number>): string {
+  const at = Date.parse(eventDate);
+  const d = new Date(Number.isNaN(at) ? now : at);
+  const day = `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCDate()).padStart(2, '0')}`;
+  const tail = Array.from({ length: 4 }, (_, i) => CODE_CHARS[(random[i] ?? 0) % CODE_CHARS.length]).join('');
+  return `JIS-EVT-${day}-${tail}`;
+}
+
+/** The roster follows the identity in use: the host identity itself, a manager of the event's club, or JustIn Sports for the official pages it runs. */
+export function canManageEvent(v: { actor: string; hostKey: string; hosted: boolean; clubManager: boolean; justinPage: boolean }): boolean {
+  if (!v.actor) return false;
+  if (v.hosted) return v.actor === v.hostKey || v.clubManager;
+  return v.justinPage && v.actor === 'justin-sports';
+}
+
+/** Activities and tournaments open the event page with sign-up; classes and programmes keep their own enrolment flow. */
+export const canOpenEvent = (e: { id: string; kind: string }) => (e.kind === 'activity' || e.kind === 'tournament') && !e.id.startsWith('draft-') && (e.id.startsWith('hosted-') || arenaEvents.some(x => x.id === e.id));
+export const findCatalogueEvent = (id: string): ArenaEvent | undefined => arenaEvents.find(e => e.id === id && canOpenEvent(e));
+export type EventView = ArenaEvent & { hostKey: string; clubId?: string; membersOnly: boolean; hosted: boolean };
+export type Attendee = { key: string; name: string; avatar: string; guests: number };
+export type Ticket = { id: string; code: string; name: string; phone: string; note: string; guests: number; status: string; checkedInAt: string | null };
+export type RosterRow = Ticket & { key: string; avatar: string };
