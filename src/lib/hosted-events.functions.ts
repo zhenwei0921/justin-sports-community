@@ -69,6 +69,33 @@ export const manageHostedEvent = createServerFn({ method: 'POST' }).middleware([
     return { success: true };
   });
 
+/**
+ * Members-only events across the whole site for the acting identity: the clubs it belongs to or manages, plus events it hosts itself.
+ * Membership is checked per identity (never per account), so Zhen Wei, JustIn Sports and Lin Yu each see only their own clubs' events.
+ */
+export const listMyMembersOnlyEvents = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({ identity: z.string().trim().min(1).max(100) }).parse(i))
+  .handler(async ({ data, context }): Promise<HostedEvent[]> => {
+    const db = context.supabase;
+    const ok = await db.rpc('can_use_chat_identity', { identity_key: data.identity });
+    if (ok.error || !ok.data) throw new Error('This identity is unavailable.');
+    const r = await db.from('hosted_events').select('id,owner_id,host_key,details,club_id,members_only').eq('published', true).eq('members_only', true).order('created_at', { ascending: false }).limit(200);
+    if (r.error) throw new Error('Events could not be loaded.');
+    const rows = (r.data ?? []).filter(row => clubOf(row));
+    const clubs = [...new Set(rows.map(row => clubOf(row)!))];
+    const access = new Map<string, { member: boolean; manager: boolean }>(await Promise.all(clubs.map(async (club): Promise<[string, { member: boolean; manager: boolean }]> => {
+      const [member, manager] = await Promise.all([db.rpc('is_club_member_as', { _club: club, _key: data.identity }), db.rpc('is_club_manager_as', { _club: club, _key: data.identity })]);
+      return [club, { member: member.data === true, manager: manager.data === true }];
+    })));
+    const people = await resolvePeople(db, rows.map(row => row.host_key));
+    return rows.flatMap((row): HostedEvent[] => {
+      const club = clubOf(row)!; const v = hostedEventSchema.safeParse(row.details); const a = access.get(club);
+      const host = row.owner_id === context.userId && row.host_key === data.identity;
+      if (!v.success || !canSeeClubEvent(row.members_only, { member: a?.member === true, manager: a?.manager === true, host })) return [];
+      return [{ ...v.data, id: `hosted-${row.id}`, hostKey: row.host_key, host: people.get(row.host_key)?.name || v.data.host, hostAvatar: people.get(row.host_key)?.avatar || '', merchantId: club, clubId: club, membersOnly: true }];
+    });
+  });
+
 /** A club's events as the acting identity sees them: members-only ones need membership, management or authorship. */
 export const listClubEvents = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => clubIdSchema.parse(i)).handler(async ({ data, context }) => {
   const db = context.supabase;

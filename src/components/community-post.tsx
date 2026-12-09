@@ -79,6 +79,7 @@ export function PostCard({ post, member, compact = false, onChanged, manage = fa
     {!compact && settings}
   </div>;
   const tags = <div className="post-tags">{post.tags?.map(tag => {
+    if (tag.kind === 'recap') return <Button key={`recap-${tag.id}`} variant="link" asChild><Link to="/events/$id" params={{ id: tag.id }}>{t('Event recap')}<ArrowUpRight size={14} /></Link></Button>;
     if (tag.kind === 'merchant') { const merchant = findMerchant(tag.id); return merchant ? <Button key={tag.id} variant="link" asChild><Link to="/merchants/$id" params={{ id: tag.id }}>{merchant.name}<ArrowUpRight size={14} /></Link></Button> : null; }
     const selected = tag.kind === 'product' ? merchantOffers.find(o => o.id === tag.id) : arenaEvents.find(e => e.id === tag.id);
     if (!selected) return null;

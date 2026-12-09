@@ -54,6 +54,7 @@ function HostForm({ onSave, onClose }: { onSave: ReturnType<typeof useArenaEvent
     <label>{t('Host name')}<Input name="host" required maxLength={80} key={author} defaultValue={hostName} /></label>
     <div className="phase-form-row"><label>{t('Activity')}<select name="kind" aria-label={t('Activity')}><option value="activity">{t('Activity')}</option><option value="tournament">{t('Tournament')}</option></select></label><label>{t('Sport')}<select name="sport" aria-label={t('Sport')}>{sports.map(s => <option key={s.id} value={s.id}>{t(s.name)}</option>)}</select></label></div>
     <label>{t('Date and time')}<Input name="date" type="datetime-local" required /></label>
+    <label>{t('End time (optional)')}<Input name="endsAt" type="datetime-local" /><small className="text-muted-foreground">{t('Leave empty to end at 23:59 that day.')}</small></label>
     <div className="phase-form-row"><label>{t('Region')}<LocationPicker value={region} onChange={setRegion} zh={zh} allowAnywhere={false} citiesOnly label={t('Region')} /></label><label>{t('Location')}<Input name="place" required maxLength={160} /></label></div>
     <div className="phase-form-row"><label>{t('Capacity')}<Input name="spots" type="number" min={1} step={1} required defaultValue={20} /></label><label>{t('Price (RM)')}<Input name="price" type="number" min={0} step="0.01" required defaultValue={0} /></label></div>
     <label>{t('Description')}<Textarea name="description" required maxLength={1500} /></label>

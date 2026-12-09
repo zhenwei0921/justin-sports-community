@@ -28,8 +28,8 @@ export function seatsTaken(rows: { guests: number; status: string }[]): number {
   return rows.filter(r => r.status === 'going').reduce((n, r) => n + r.guests, 0);
 }
 
-export function eventStatus(date: string, spots: number, taken: number, now: number): EventStatus {
-  const phase = eventPhase(date, now);
+export function eventStatus(date: string, spots: number, taken: number, now: number, endsAt?: string): EventStatus {
+  const phase = eventPhase(date, now, endsAt);
   if (phase === 'past') return 'ended';
   if (phase === 'live') return 'ongoing';
   const left = spots - taken;

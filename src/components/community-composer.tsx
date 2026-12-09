@@ -1,7 +1,7 @@
 import { PublishAsSelect, usePublishAuthor } from '@/lib/publish-as';
 import { canPostInCategory } from '@/lib/posts';
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
-import { ImagePlus, Film, Music2, X, Plus, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ImagePlus, Film, Music2, X, Plus, ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react';
 import { FrameScrubber } from '@/components/frame-scrubber';
 import { BgmDrawer } from '@/components/bgm-drawer';
 import { useDragReorder } from '@/lib/use-drag-reorder';
@@ -15,13 +15,16 @@ import { clubs, type ClubId } from '@/lib/clubs';
 import { arenaEvents, merchants } from '@/lib/catalog';
 import { findCity } from '@/lib/geo';
 import { LocationPicker } from '@/components/location-picker';
-import { merchantOffers } from '@/lib/phase-two';
+import { merchantOffers, useArenaEvents } from '@/lib/phase-two';
+import { useNow } from '@/hooks/use-now';
+import { eventPhase } from '@/lib/club-schedule';
+import { canOpenEvent } from '@/lib/event-registration';
 import { MAX_POST_PHOTOS, useCommunity } from '@/lib/members';
 
 import { useAccount } from '@/components/account-provider';
 import { useLang } from '@/lib/i18n';
 
-export function CommunityComposer({ open: controlledOpen, onOpenChange, hideTrigger = false }: { open?: boolean; onOpenChange?: (open: boolean) => void; hideTrigger?: boolean } = {}) {
+export function CommunityComposer({ open: controlledOpen, onOpenChange, hideTrigger = false, recapEvent }: { open?: boolean; onOpenChange?: (open: boolean) => void; hideTrigger?: boolean; recapEvent?: { id: string; title: string } } = {}) {
   const t = useCommunityText();
   const zh = useLang().lang === 'zh';
   const { requireAccount, account, identity } = useAccount();
@@ -42,6 +45,11 @@ export function CommunityComposer({ open: controlledOpen, onOpenChange, hideTrig
   const [audio, setAudio] = useState<string>();
   const [audioName, setAudioName] = useState('');
   const [tags, setTags] = useState<PostTag[]>([]);
+  const [recapId, setRecapId] = useState('');
+  const { events: allEvents } = useArenaEvents(); const nowMs = useNow();
+  // Event recap (photo return): an explicit choice of one event that has already started. Nothing is matched by date.
+  const recapChoices = allEvents.filter(e => canOpenEvent(e) && ['live', 'past'].includes(eventPhase(e.date, nowMs, e.endsAt)));
+  const recapTag: PostTag[] = recapEvent ? [{ kind: 'recap', id: recapEvent.id }] : recapId ? [{ kind: 'recap', id: recapId }] : [];
   const [busy, setBusy] = useState(false);
   const [musicOpen, setMusicOpen] = useState(false);
   const [error, setError] = useState('');
@@ -85,8 +93,8 @@ export function CommunityComposer({ open: controlledOpen, onOpenChange, hideTrig
     try {
       const image = photos[0] ?? cover ?? (!video ? await textPostCover(text.trim(), category) : undefined);
       // The video cover is metadata, not an extra photo: one selected photo + one video always makes two slides.
-      await addPost({ text: text.trim(), sport, category, region: findCity(city)?.name ?? city, photos: photos.length ? photos : !video && image ? [image] : [], ...(image ? { image } : {}), ...(video ? { video, ...(cover ? { videoPoster: cover } : {}) } : {}), ...(audio ? { audio, audioName } : {}), tags });
-      setOpen(false); setText(''); setPhotos([]); setVideo(undefined); setCover(undefined); setCustomCover(false); setAudio(undefined); setAudioName(''); setTags([]);
+      await addPost({ text: text.trim(), sport, category, region: findCity(city)?.name ?? city, photos: photos.length ? photos : !video && image ? [image] : [], ...(image ? { image } : {}), ...(video ? { video, ...(cover ? { videoPoster: cover } : {}) } : {}), ...(audio ? { audio, audioName } : {}), tags: [...tags, ...recapTag] });
+      setOpen(false); setText(''); setPhotos([]); setVideo(undefined); setCover(undefined); setCustomCover(false); setAudio(undefined); setAudioName(''); setTags([]); setRecapId('');
     } catch (e) { setError(e instanceof Error ? e.message : t('Could not publish. Please try again.')); }
     finally { setBusy(false); }
   }
@@ -107,6 +115,8 @@ export function CommunityComposer({ open: controlledOpen, onOpenChange, hideTrig
         {!!photos.length && <div className="composer-photos">{photos.map((src, i) => <figure key={src.slice(-40) + i} className={drag.over === i ? 'is-drop-target' : undefined} {...drag.props(i)}><img src={src} alt="" draggable={false} /><Button type="button" variant="ghost" size="icon" aria-label={`${t('Remove photo')} ${i + 1}`} onClick={() => setPhotos(previous => previous.filter((_, j) => i !== j))}><X size={14} /></Button><span className="composer-photo-move">{i > 0 && <button type="button" aria-label={`${zh ? '前移' : 'Move earlier'} ${i + 1}`} onClick={() => movePhoto(i, i - 1)}><ChevronLeft size={14} /></button>}{i < photos.length - 1 && <button type="button" aria-label={`${zh ? '后移' : 'Move later'} ${i + 1}`} onClick={() => movePhoto(i, i + 1)}><ChevronRight size={14} /></button>}</span></figure>)}</div>}
         {video && <div className="composer-media"><video src={video} controls preload="metadata" /><FrameScrubber src={video} onCapture={frame => { setCover(frame); setCustomCover(true); }} /><div className="composer-cover">{cover && <figure><img src={cover} alt="" /><figcaption>{zh ? (customCover ? '自选封面' : '自动封面（第 1 帧）') : (customCover ? 'Your cover' : 'Auto cover (first frame)')}</figcaption></figure>}<label className="composer-cover-pick"><ImagePlus size={16} />{zh ? '选择封面' : 'Choose cover'}<input type="file" accept="image/*" className="sr-only" aria-label={zh ? '选择视频封面' : 'Choose video cover'} disabled={busy} onChange={pickCover} /></label></div><Button type="button" variant="outline" onClick={() => { setVideo(undefined); setCover(undefined); setCustomCover(false); }}>{t('Remove')} {t('Video')}</Button></div>}
         {audio && <div className="composer-media"><audio src={audio} controls preload="metadata" /><Button type="button" variant="outline" onClick={() => { setAudio(undefined); setAudioName(''); }}>{t('Remove')} {t('Music')}</Button></div>}
+        {recapEvent ? <p className="post-editor-label"><CalendarDays size={14} /> {zh ? '活动返图' : 'Event recap'}: <strong>{recapEvent.title}</strong></p>
+          : recapChoices.length > 0 && <label>{zh ? '关联活动（返图）' : 'Link to an event (photo recap)'}<select value={recapId} onChange={e => setRecapId(e.target.value)} aria-label={zh ? '关联活动' : 'Link to an event'}><option value="">{zh ? '不关联' : 'Not linked'}</option>{recapChoices.map(e => <option key={e.id} value={e.id}>{e.title}</option>)}</select></label>}
         <label>{t('Quick tags')}<select value="" onChange={e => { const [kind, id] = e.target.value.split(':'); if (id && (kind === 'merchant' || kind === 'event' || kind === 'product') && !tags.some(tag => tag.id === id)) setTags(previous => [...previous, { kind, id }]); }}><option value="">{t('Choose a tag')}</option>{choices.map(c => <option key={c.key} value={c.key}>{t(c.label)}</option>)}</select></label>
         <div className="post-tags">{tags.map(tag => <Button type="button" variant="outline" key={tag.id} onClick={() => setTags(previous => previous.filter(x => x.id !== tag.id))}>{choices.find(c => c.key === `${tag.kind}:${tag.id}`)?.label}<X size={14} /></Button>)}</div>
         <BgmDrawer open={musicOpen} onOpenChange={setMusicOpen} onPick={(source, name) => { setAudio(source); setAudioName(name); }} />

@@ -2,13 +2,14 @@ import { usePublishAuthor } from '@/lib/publish-as';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { useAccount } from '@/components/account-provider';
-import { listHostedEvents, publishHostedEvent } from '@/lib/hosted-events.functions';
+import { listHostedEvents, listMyMembersOnlyEvents, publishHostedEvent } from '@/lib/hosted-events.functions';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import { clubs } from '@/lib/clubs';
 import { arenaEvents, merchants, regions, sports, type ArenaEvent } from '@/lib/catalog';
 import { programmePhotos } from '@/lib/programme-photos';
 import { useLang } from '@/lib/i18n';
+import { eventStart } from '@/lib/club-schedule';
 
 export type Offer = { id: string; merchantId: string; title: string; description: string; price: number; image?: string | undefined; kind: 'product' | 'programme' | 'membership' | 'event'; date?: string; place?: string; spots?: number };
 export function eventOffer(e: ArenaEvent): Offer {
@@ -42,12 +43,13 @@ export const hostedEventSchema = z.object({
   sport: z.string().refine(s => sports.some(x => x.id === s)),
   region: z.string().trim().min(2, 'Choose a location.').max(80),
   date: z.string().min(1).refine(s => Number.isFinite(Date.parse(s))),
+  endsAt: z.preprocess(v => (v === '' || v === null ? undefined : v), z.string().refine(s => Number.isFinite(Date.parse(s)), 'Enter a valid end time.').optional()),
   place: z.string().trim().min(1).max(160),
   spots: z.coerce.number().int().positive(),
   price: z.coerce.number().finite().nonnegative(),
   description: z.string().trim().min(1).max(1500),
   image: z.string().optional(),
-});
+}).refine(e => !e.endsAt || (eventStart(e.endsAt) ?? 0) > (eventStart(e.date) ?? Infinity), { message: 'The end time must be after the start.', path: ['endsAt'] });
 export function filterArena<T extends { sport: string; region: string }>(items: T[], sport: string, region: string, query = ''): T[] {
   return items.filter(x => (!sport || x.sport === sport) && (!region || x.region === region) && JSON.stringify(x).toLowerCase().includes(query.trim().toLowerCase()));
 }
@@ -59,13 +61,17 @@ export function useArenaEvents() {
   const cache = useQueryClient();
   const hosted = useQuery({ queryKey: ['hosted-events'], queryFn: () => listHostedEvents() });
   const publish = useServerFn(publishHostedEvent);
+  const { user } = useAccount(); const loadMembersOnly = useServerFn(listMyMembersOnlyEvents);
+  // Members-only events for the identity in use. The server checks membership per identity, so other identities and visitors never receive them.
+  const mine = useQuery({ queryKey: ['hosted-events', 'members-only', actor], queryFn: () => loadMembersOnly({ data: { identity: actor } }), enabled: !!user && !!actor, retry: false });
   useEffect(() => { try { const raw: unknown = JSON.parse(localStorage.getItem(EVENT_KEY) ?? '[]'); if (Array.isArray(raw)) setDrafts(raw.filter(x => hostedEventSchema.safeParse(x).success)); } catch { /* empty device store */ } }, []);
   async function addDraft(input: z.input<typeof hostedEventSchema>) {
     if (!actor) throw new Error('Sign in to host an event.');
     await publish({ data: { identity: actor, event: hostedEventSchema.parse(input) } });
     await cache.invalidateQueries({ queryKey: ['hosted-events'] });
   }
-  return { events: [...(hosted.data ?? []), ...drafts, ...arenaEvents, ...programmeEvents], addDraft };
+  const seen = new Set((hosted.data ?? []).map(e => e.id));
+  return { events: [...(hosted.data ?? []), ...(mine.data ?? []).filter(e => !seen.has(e.id)), ...drafts, ...arenaEvents, ...programmeEvents], addDraft };
 }
 export { regions };
 
@@ -73,6 +79,8 @@ const words: Record<string, string> = {
   'Programme': '项目', 'Minus': '减少', 'Plus': '增加',
   'Follow': '关注', 'Following': '已关注', 'Followers': '粉丝', 'Group chat': '社群聊天室', 'Our Community': '我们的社群',
   'Group chat opens in Phase 4.': '社群聊天室将在第四阶段开放。', 'Join this club to read and post in its group chat.': '加入此俱乐部即可查看并参与社群聊天。', 'Join club': '加入俱乐部', 'Leave club': '退出俱乐部', 'members': '位成员', 'No messages yet. Say hello!': '还没有消息，打个招呼吧！', 'Write to the club…': '写给俱乐部成员…', 'Send': '发送', 'Message': '消息', 'Loading…': '加载中…', 'Events': '活动', 'Products': '商品', 'Programmes': '项目', 'About': '关于',
+  'End time (optional)': '结束时间（选填）', 'Leave empty to end at 23:59 that day.': '不填则当天 23:59 结束。', 'Ongoing': '进行中', 'Past': '往期', 'No past events yet.': '还没有往期活动。',
+  'Members only': '仅限成员',
   'View details': '查看详情', 'Buy now': '立即购买', 'Annual membership': '年度会员', 'Club training shirt': '俱乐部训练上衣',
   'VIP badge in the club group, member sessions and community perks.': '社群专属 VIP 徽章、会员聚会及会员福利。',
   'Club training shirt. Size and availability confirmed before purchase.': '俱乐部训练上衣，购买前需确认尺码和库存。',

@@ -11,6 +11,9 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer';
 import { useAccount } from '@/components/account-provider';
 import { QuickProfile } from '@/components/quick-profile';
+import { CommunityComposer } from '@/components/community-composer';
+import { useCommunity } from '@/lib/members';
+import { recapPhotos } from '@/lib/event-recap';
 import { PersonAvatar } from '@/components/person-link';
 import { ClubLevelBadge } from '@/components/club-share-card';
 import { useLang } from '@/lib/i18n';
@@ -40,6 +43,8 @@ export function EventPage({ id, initial, checkin, openTicket }: { id: string; in
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({ name: '', phone: '', note: '', guests: 1 });
   const [scan, setScan] = useState(checkin);
+  const [recapOpen, setRecapOpen] = useState(false);
+  const { posts } = useCommunity(); const recap = recapPhotos(posts, id);
 
   const event = viewer.data?.event ?? pub.data.event;
   const wall = viewer.data?.event ? viewer.data.wall : pub.data.wall;
@@ -58,7 +63,7 @@ export function EventPage({ id, initial, checkin, openTicket }: { id: string; in
     </section>;
   }
 
-  const status: EventStatus = eventStatus(event.date, event.spots, taken, now ?? 0);
+  const status: EventStatus = eventStatus(event.date, event.spots, taken, now ?? 0, event.endsAt);
   const fixedDate = !Number.isNaN(Date.parse(event.date));
   const left = Math.max(0, event.spots - taken);
   const days = now === null ? null : daysUntil(event.date, now);
@@ -128,6 +133,13 @@ export function EventPage({ id, initial, checkin, openTicket }: { id: string; in
         <div className="ev-progress" role="progressbar" aria-valuemin={0} aria-valuemax={event.spots} aria-valuenow={Math.min(taken, event.spots)}><i style={{ width: `${Math.min(100, (taken / event.spots) * 100)}%` }} /></div>
         {wall.length ? <ul className="ev-people">{wall.map(p => <li key={p.key}><QuickProfile id={p.key} name={p.name} avatar={p.avatar} size={48} /><span>{p.name}</span>{p.guests > 1 && <small>+{p.guests - 1}</small>}</li>)}</ul>
           : <p className="text-muted-foreground text-sm">{t('No one has signed up yet. Be the first.', '还没有人报名，来做第一个吧。')}</p>}
+      </section>
+
+      <section className="ev-recap" aria-label={t('Event photos', '活动返图')}>
+        <header><h2>{t('Event photos', '活动返图')}{recap.length > 0 && <small> · {recap.length}</small>}</h2>{!!user && (status === 'ongoing' || status === 'ended') && <Button size="sm" variant="sport" onClick={() => setRecapOpen(true)}>{t('Upload photos', '上传返图')}</Button>}</header>
+        {recap.length ? <ul className="ev-recap-grid">{recap.map(p => <li key={p.src}><Link to="/posts/$id" params={{ id: p.postId }} aria-label={p.caption || t('Open post', '查看贴文')}><img src={p.src} alt="" loading="lazy" /></Link></li>)}</ul>
+          : <p className="text-muted-foreground text-sm">{t('No photos from this event yet.', '还没有这场活动的返图。')}</p>}
+        {recapOpen && <CommunityComposer open onOpenChange={setRecapOpen} hideTrigger recapEvent={{ id, title: event.title }} />}
       </section>
 
       {manage && <section className="ev-roster" aria-label={t('Attendee list for the host', '主办方名单管理')}>

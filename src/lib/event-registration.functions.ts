@@ -72,7 +72,7 @@ export const registerForEvent = createServerFn({ method: 'POST' }).middleware([r
   if (rows.error) throw new Error('Registration is temporarily unavailable.');
   if ((rows.data ?? []).some(r => r.attendee_key === data.identity)) throw new Error('You are already registered for this event.');
   const taken = seatsTaken(rows.data ?? []);
-  const status = eventStatus(event.date, event.spots, taken, Date.now());
+  const status = eventStatus(event.date, event.spots, taken, Date.now(), event.endsAt);
   if (!canRegister(status)) throw new Error(status === 'full' ? 'This event is full.' : 'Registration for this event has closed.');
   if (data.guests > event.spots - taken) throw new Error(`Only ${event.spots - taken} place(s) left.`);
   const r = await admin.from('event_registrations').insert({

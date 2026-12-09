@@ -1,4 +1,8 @@
 import { useState } from 'react';
+import { useNow } from '@/hooks/use-now';
+import { LifecycleToggle } from '@/components/lifecycle-toggle';
+import { eventLifecycle, type Lifecycle } from '@/lib/club-schedule';
+import { useLang } from '@/lib/i18n';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
 import { useQuery } from '@tanstack/react-query';
@@ -35,8 +39,10 @@ export function MerchantProfileView({ merchant: original, club }: { merchant: Me
   const products = useQuery({ queryKey: ['shop-products'], queryFn: () => listShopProducts() });
   const [tab, setTab] = useState('Feed'); const [offer, setOffer] = useState<Offer | null>(null); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [creating, setCreating] = useState('');
   const clubEventsFn = useServerFn(listClubEvents); const memberEvents = useQuery({ queryKey: ['hosted-events', 'club', original.id, actor], queryFn: () => clubEventsFn({ data: { clubId: original.id, identity: actor } }), enabled: !!user && !!actor, retry: false });
-  const feed = posts.filter(p => p.memberId === m.id && !p.archived); const events = [...(memberEvents.data?.events ?? []).filter(e => e.membersOnly), ...allEvents.filter(e => !states.has(e.id) && e.merchantId === m.id && (e.kind === 'activity' || e.kind === 'tournament'))];
+  const feed = posts.filter(p => p.memberId === m.id && !p.archived); const clubEvents = (memberEvents.data?.events ?? []).filter(e => e.membersOnly); const events = [...clubEvents, ...allEvents.filter(e => !states.has(e.id) && e.merchantId === m.id && (e.kind === 'activity' || e.kind === 'tournament') && !clubEvents.some(c => c.id === e.id))];
   const offers = [...merchantOffers.filter(o => o.merchantId === m.id), ...(products.data ?? []).filter(p => p.sellerKey === m.id).map(p => ({ ...productOffer(p), merchantId: m.id }))];
+  const now = useNow(); const [when, setWhen] = useState<Lifecycle>('ongoing'); const zhUi = useLang().lang === 'zh';
+  const shownEvents = events.filter(e => eventLifecycle(e.date, now, e.endsAt) === when);
   const tabs = merchantTabs({ feed: feed.length, events: events.length, products: offers.filter(o => o.kind === 'product').length, programmes: offers.filter(o => o.kind !== 'product').length }); const active = tabs.includes(tab) ? tab : tabs[0];
   const author = findMember(m.id) ?? { id: m.id, name: m.name, handle: '@' + m.id, badge: m.kind, bio: m.bio, clubs: [], avatar: m.image ?? '', sessions: 0, followers: 0, following: 0 };
   async function follow() { if (!requireAccount() || busy) return; setBusy(true); setError(''); try { await social.change('follow', m.id, !social.followed.includes(m.id)); } catch(e) { setError(e instanceof Error ? e.message : 'Could not follow.'); } finally { setBusy(false); } }
@@ -52,7 +58,8 @@ export function MerchantProfileView({ merchant: original, club }: { merchant: Me
     {error && <p role="alert" className="text-destructive">{error}</p>}
     {own && <div className="phase-actions flex-wrap mb-6" aria-label="Publish for this club"><Button variant="sport" onClick={() => create('post')}><Plus />{t('Create post')}</Button><Button variant="outline" onClick={() => create('event')}><CalendarPlus />{t('Host an event')}</Button><Button variant="outline" onClick={() => create('product')}><ShoppingBag />List a product</Button></div>}
     {tabs.length > 0 && <nav className="profile-tabs merchant-tabs">{tabs.map(x => <Button variant="ghost" key={x} className={active === x ? 'is-active' : ''} aria-pressed={active === x} onClick={() => setTab(x)}>{t(x)}</Button>)}</nav>}
-    {active === 'Feed' ? <div className="plaza-feed grid gap-6 max-w-2xl">{feed.map(p => <PostCard key={p.id} post={p} member={{ ...author, name: m.name, avatar: m.image || author.avatar }} manage={own} />)}</div> : active ? <div className="program-grid merchant-offers">{active === 'Events' ? events.map(e => <OfferCard key={e.id} offer={eventOffer(e)} onSelect={o => { if (canOpenEvent(e)) void navigate({ to: '/events/$id', params: { id: e.id } }); else setOffer(o); }} />) : offers.filter(o => active === 'Products' ? o.kind === 'product' : o.kind !== 'product').map(o => <OfferCard key={o.id} offer={o} onSelect={setOffer} />)}</div> : <p className="text-muted-foreground">{t('No posts yet.')}</p>}
+    {active === 'Events' && <LifecycleToggle value={when} onChange={setWhen} zh={zhUi} />}
+    {active === 'Feed' ? <div className="plaza-feed grid gap-6 max-w-2xl">{feed.map(p => <PostCard key={p.id} post={p} member={{ ...author, name: m.name, avatar: m.image || author.avatar }} manage={own} />)}</div> : active ? <div className="program-grid merchant-offers">{active === 'Events' ? shownEvents.map(e => <OfferCard key={e.id} offer={eventOffer(e)} onSelect={o => { if (canOpenEvent(e)) void navigate({ to: '/events/$id', params: { id: e.id } }); else setOffer(o); }} />) : offers.filter(o => active === 'Products' ? o.kind === 'product' : o.kind !== 'product').map(o => <OfferCard key={o.id} offer={o} onSelect={setOffer} />)}</div> : <p className="text-muted-foreground">{t('No posts yet.')}</p>}
     <CommunityComposer hideTrigger open={creating === 'post'} onOpenChange={v => { if (!v) setCreating(''); }} /><HostEvent hideTrigger onSave={addDraft} open={creating === 'event'} onOpenChange={v => { if (!v) setCreating(''); }} /><AddProduct hideTrigger open={creating === 'product'} onOpenChange={v => { if (!v) setCreating(''); }} /><QuickCheckout offer={offer} onClose={() => setOffer(null)} />
   </section>;
 }

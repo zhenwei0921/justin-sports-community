@@ -18,9 +18,11 @@ import { QuickCheckout } from '@/components/quick-checkout';
 import { loadClubForum } from '@/lib/club-chat.functions';
 import { useAccount } from '@/components/account-provider';
 import { PhotoViewer } from '@/components/photo-viewer';
-import { dayKey, dayStrip, daysUntil, eventForPhoto, eventPhase, groupByMonth } from '@/lib/club-schedule';
+import { dayKey, dayStrip, daysUntil, eventPhase, groupByMonth } from '@/lib/club-schedule';
+import { recapPhotos } from '@/lib/event-recap';
+import { useCommunity } from '@/lib/members';
 
-type ClubEvent = ArenaEvent & { membersOnly?: boolean; canEdit?: boolean };
+type ClubEvent = ArenaEvent & { canEdit?: boolean | undefined };
 const isStamp = (d: string) => /^\d{4}-\d{2}-\d{2}T/.test(d);
 
 async function shrinkPhoto(file: File): Promise<string> {
@@ -51,6 +53,7 @@ export function ClubEvents({ clubId, clubName, zh }: { clubId: string; clubName:
   const locale = zh ? 'zh-CN' : 'en-MY';
   const qc = useQueryClient();
   const { identity, hosted, photos } = useClubMedia(clubId);
+  const { posts } = useCommunity();
   const remove = useServerFn(removeClubEvent);
   const [now] = useState(() => Date.now());
   const [detail, setDetail] = useState<ClubEvent | null>(null);
@@ -64,7 +67,7 @@ export function ClubEvents({ clubId, clubName, zh }: { clubId: string; clubName:
   const all: ClubEvent[] = [...(hosted.data?.events ?? []), ...arenaEvents.filter(e => e.merchantId === clubId)];
   const when = (e: ArenaEvent) => Date.parse(e.date);
   const show = (d: string) => isStamp(d) ? new Date(d).toLocaleString(locale, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : d;
-  const phase = (e: ArenaEvent) => eventPhase(e.date, now);
+  const phase = (e: ArenaEvent) => eventPhase(e.date, now, e.endsAt);
   const strip = dayStrip(now);
   const busy = new Set(all.map(e => dayKey(e.date)));
   const live = all.filter(e => phase(e) === 'live');
@@ -92,7 +95,7 @@ export function ClubEvents({ clubId, clubName, zh }: { clubId: string; clubName:
     <span className="grid min-w-0 gap-0.5 text-left"><strong className="block truncate">{e.title}</strong><span className="cc-event-line"><CalendarDays size={13} />{show(e.date)}</span><span className="cc-event-line"><MapPin size={13} /><span className="truncate">{e.place}</span></span><span className="flex flex-wrap gap-1">{chip(e)}{scope(e)}</span></span>
     <span className="cc-event-price">{e.price ? `RM ${e.price}` : t('Free', '免费')}</span>
   </button></li>;
-  const recap = detail ? photos.filter(p => eventForPhoto(p.date, all)?.id === detail.id) : [];
+  const recap = detail ? recapPhotos(posts, detail.id) : [];
   const ended = detail ? phase(detail) === 'past' : false;
   return <div className="grid gap-5">
     <div className="cc-strip" role="group" aria-label={t('Calendar', '日历')}>
@@ -168,6 +171,7 @@ function EventForm({ clubId, clubName, zh, event, onDone }: { clubId: string; cl
     </div>
     <div className="phase-form-row"><label>{t('Type', '类型')}<select name="kind" defaultValue={event?.kind === 'tournament' ? 'tournament' : 'activity'}><option value="activity">{t('Activity', '活动')}</option><option value="tournament">{t('Tournament', '比赛')}</option></select></label><label>{t('Sport', '运动')}<select name="sport" defaultValue={event?.sport ?? sports[0]?.id}>{sports.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label></div>
     <label>{t('Date and time', '日期与时间')}<Input name="date" type="datetime-local" required defaultValue={event && isStamp(event.date) ? event.date.slice(0, 16) : undefined} /></label>
+    <label>{t('End time (optional)', '结束时间（选填）')}<Input name="endsAt" type="datetime-local" defaultValue={event?.endsAt && isStamp(event.endsAt) ? event.endsAt.slice(0, 16) : undefined} /><small className="text-muted-foreground">{t('Leave empty to end at 23:59 that day.', '不填则当天 23:59 结束。')}</small></label>
     <div className="phase-form-row"><label>{t('City', '城市')}<LocationPicker value={region} onChange={setRegion} zh={zh} allowAnywhere={false} citiesOnly label={t('City', '城市')} /></label><label>{t('Venue', '地点')}<Input name="place" required maxLength={160} defaultValue={event?.place} /></label></div>
     <div className="phase-form-row"><label>{t('Capacity', '名额')}<Input name="spots" type="number" min={1} step={1} required defaultValue={event?.spots ?? 20} /></label><label>{t('Price (RM)', '费用 (RM)')}<Input name="price" type="number" min={0} step="0.01" required defaultValue={event?.price ?? 0} /></label></div>
     <label>{t('Description', '活动介绍')}<Textarea name="description" required maxLength={1500} defaultValue={event?.description} /></label>
@@ -184,7 +188,14 @@ export function ClubLibrary({ clubId, zh, canUpload, onAdd }: { clubId: string; 
   const [filter, setFilter] = useState<'all' | 'events' | 'news'>('all');
   const [open, setOpen] = useState<number | null>(null);
   const events = useMemo(() => [...(hosted.data?.events ?? []), ...arenaEvents.filter(e => e.merchantId === clubId)], [hosted.data, clubId]);
-  const tagged = useMemo(() => photos.map(p => ({ ...p, event: eventForPhoto(p.date, events)?.title })), [photos, events]);
+  const { posts } = useCommunity();
+  // Event photos are the ones posted as an explicit recap of one of this club's events; nothing is matched by date.
+  const tagged = useMemo(() => {
+    const titles = new Map(events.map(e => [e.id, e.title]));
+    const recaps: (ClubPhoto & { event?: string | undefined })[] = recapPhotos(posts).filter(r => titles.has(r.eventId)).map(r => ({ src: r.src, caption: r.caption, author: '', avatar: '', date: r.date, announcement: false, event: titles.get(r.eventId) }));
+    const known = new Set(recaps.map(r => r.src));
+    return [...recaps, ...photos.filter(p => !known.has(p.src)).map((p): ClubPhoto & { event?: string | undefined } => ({ ...p }))];
+  }, [photos, events, posts]);
   const months = groupByMonth(tagged.filter(p => filter === 'all' || (filter === 'events' ? !!p.event : p.announcement)));
   const shown = months.flatMap(m => m.items);
   const tabs = [['all', t('All photos', '全部照片')], ['events', t('Event photos', '活动返图')], ['news', t('Announcements', '公告')]] as const;

@@ -1262,3 +1262,13 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .composer-photos figure.is-drop-target, .post-editor-photo.is-drop-target { outline: 2px solid var(--primary); outline-offset: 2px; }
 .composer-photo-move { position: absolute; left: 2px; right: 2px; bottom: 2px; display: flex; justify-content: space-between; pointer-events: none; }
 .composer-photo-move button { pointer-events: auto; min-width: 24px; min-height: 24px; display: grid; place-items: center; border-radius: 999px; background: rgb(0 0 0 / .6); color: var(--background); }
+
+/* Day 23: Ongoing / Past switch */
+.lifecycle-toggle { display: inline-flex; gap: .25rem; padding: .2rem; border: 1px solid var(--border); border-radius: 999px; margin: .5rem 0; }
+.lifecycle-toggle button { padding: .3rem .9rem; border-radius: 999px; font-size: .85rem; font-weight: 600; color: var(--muted-foreground); min-height: 32px; }
+.lifecycle-toggle button.is-active { background: var(--primary); color: var(--primary-foreground); }
+.ev-recap { display: grid; gap: .6rem; margin-top: 1.25rem; }
+.ev-recap header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.ev-recap h2 { font-size: 1.05rem; font-weight: 700; }
+.ev-recap-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.ev-recap-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; }

@@ -11,6 +11,8 @@ import { useAccount } from '@/components/account-provider';
 import { useLang } from '@/lib/i18n';
 import { useCommunity, members, merchantMember, type Member } from '@/lib/members';
 import { merchants, sportName } from '@/lib/catalog';
+import { useNow } from '@/hooks/use-now';
+import { eventLifecycle } from '@/lib/club-schedule';
 import { useHiddenCatalog } from '@/hooks/use-catalog-states';
 import { eventOffer, merchantOffers, useArenaEvents, type Offer } from '@/lib/phase-two';
 import { listMemberClubs } from '@/lib/member-clubs.functions';
@@ -49,6 +51,7 @@ function SearchPage() {
   const { posts, findMember } = useCommunity();
   const { events } = useArenaEvents();
   const hiddenCatalog = useHiddenCatalog();
+  const nowMs = useNow();
   const loadClubs = useServerFn(listMemberClubs); const loadProducts = useServerFn(listShopProducts); const findPeople = useServerFn(searchChatPeople);
   const clubs = useQuery({ queryKey: ['member-clubs'], queryFn: () => loadClubs() });
   const listed = useQuery({ queryKey: ['shop-products'], queryFn: () => loadProducts() });
@@ -73,7 +76,7 @@ function SearchPage() {
     return club ? { id, name: club.name, handle: `@${id}`, badge: 'Club', bio: club.bio ?? '', clubs: [], avatar: club.logo ?? '', sessions: 0, followers: 0, following: 0 } : undefined;
   };
   const foundPosts = q ? posts.flatMap(post => { const member = author(post.memberId); return member && matchesQuery(q, post.text, sportName(post.sport), post.category, post.region, member.name) ? [{ post, member }] : []; }) : [];
-  const foundEvents = q ? events.filter(e => !hiddenCatalog.has(e.id) && matchesQuery(q, e.title, sportName(e.sport), e.region, e.place, e.host, e.description)) : [];
+  const foundEvents = q ? events.filter(e => !hiddenCatalog.has(e.id) && eventLifecycle(e.date, nowMs, e.endsAt) === 'ongoing' && matchesQuery(q, e.title, sportName(e.sport), e.region, e.place, e.host, e.description)) : [];
   const people: Person[] = [];
   const addPerson = (p: Person) => { if (!people.some(x => x.id === p.id)) people.push(p); };
   if (q) {

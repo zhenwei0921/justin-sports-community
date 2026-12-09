@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const postCategories = ['Training', 'Nutrition', 'Gear Review', 'Recovery', 'Lifestyle', 'AI Ambassador'] as const;
-export const postTagSchema = z.object({ kind: z.enum(['product', 'event', 'merchant']), id: z.string().trim().min(1).max(100) });
+export const postTagSchema = z.object({ kind: z.enum(['product', 'event', 'merchant', 'recap']), id: z.string().trim().min(1).max(100) });
 export const cloudPostSchema = z.object({
   identity: z.string().trim().min(1).max(100).optional(),
   video: z.string().max(500).default(''),

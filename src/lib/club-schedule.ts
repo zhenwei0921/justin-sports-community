@@ -3,20 +3,39 @@ export type EventPhase = 'live' | 'upcoming' | 'past' | 'regular';
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
-/** Events have a start time only, so one counts as "happening now" for three hours after it starts. */
-export const LIVE_HOURS = 3;
-/** Photos posted from an event's start until three days later count as photos from that event. */
-export const RECAP_DAYS = 3;
+/** Event times are wall-clock times in Malaysia, Singapore and Hong Kong (UTC+8). Every region on the site shares that offset. */
+const SITE_OFFSET = 8 * HOUR;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const startOfDay = (ms: number) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
 
-export function eventPhase(date: string, now: number): EventPhase {
+/** Start of an event in ms, or null for weekly sessions without a fixed date. A time without a zone is read as UTC+8 so the server and every browser agree. */
+export function eventStart(date: string): number | null {
   const at = Date.parse(date);
-  if (Number.isNaN(at)) return 'regular';
-  if (at > now) return 'upcoming';
-  return now - at <= LIVE_HOURS * HOUR ? 'live' : 'past';
+  if (Number.isNaN(at)) return null;
+  if (/(Z|[+-]\d\d:?\d\d)$/i.test(date.trim())) return at;
+  const d = new Date(at);
+  return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()) - SITE_OFFSET;
 }
+/** When an event ends: the host's end time, or 23:59 on the event's local day when none was set. Null for weekly sessions. */
+export function eventEnd(date: string, endsAt?: string): number | null {
+  const start = eventStart(date);
+  if (start === null) return null;
+  const custom = endsAt ? eventStart(endsAt) : null;
+  if (custom !== null && custom > start) return custom;
+  const local = new Date(start + SITE_OFFSET);
+  return Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(), 23, 59, 59, 999) - SITE_OFFSET;
+}
+/** upcoming: not started. live: started and not over. past: over. regular: a weekly session. */
+export function eventPhase(date: string, now: number, endsAt?: string): EventPhase {
+  const start = eventStart(date); const end = eventEnd(date, endsAt);
+  if (start === null || end === null) return 'regular';
+  if (start > now) return 'upcoming';
+  return now <= end ? 'live' : 'past';
+}
+/** The site-wide split: Ongoing is happening now or still to come (weekly sessions always count); Past is archived. */
+export type Lifecycle = 'ongoing' | 'past';
+export const eventLifecycle = (date: string, now: number, endsAt?: string): Lifecycle => (eventPhase(date, now, endsAt) === 'past' ? 'past' : 'ongoing');
 
 /** Local calendar day, e.g. 2026-12-05; empty for sessions without a fixed date. */
 export function dayKey(date: string | number): string {
@@ -37,15 +56,6 @@ export function daysUntil(date: string, now: number): number | null {
   const at = Date.parse(date);
   if (Number.isNaN(at) || at <= now) return null;
   return Math.round((startOfDay(at) - startOfDay(now)) / DAY);
-}
-
-/** The most recent event a photo belongs to, by when it was posted. */
-export function eventForPhoto<E extends { id: string; date: string }>(postedAt: string, events: E[]): E | undefined {
-  const at = Date.parse(postedAt);
-  if (Number.isNaN(at)) return undefined;
-  return events
-    .filter(e => { const start = Date.parse(e.date); return !Number.isNaN(start) && at >= start && at <= start + RECAP_DAYS * DAY; })
-    .sort((a, b) => Date.parse(b.date) - Date.parse(a.date))[0];
 }
 
 /** Newest month first; items keep their order inside a month. */
