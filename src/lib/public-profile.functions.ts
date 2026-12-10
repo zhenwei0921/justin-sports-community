@@ -6,7 +6,7 @@ import { z } from 'zod';
 export const getPublicProfile = createServerFn({ method: 'GET' })
   .inputValidator((input: { id: string }) => z.object({ id: z.string().max(100) }).parse(input))
   .handler(async ({ data }) => {
-    const managed = data.id === 'justin-sports' || data.id === 'lin-yu';
+    const managed = data.id === 'justin-sports' || data.id === 'lin-yu' || data.id === 'jia-xin';
     if (!managed && !z.string().uuid().safeParse(data.id).success) return null;
     const url = process.env['SUPABASE_URL'];
     const key = process.env['SUPABASE_PUBLISHABLE_KEY'];

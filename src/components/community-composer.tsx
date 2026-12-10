@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { communityCategories, communityPostSchema, useCommunityText, type CommunityCategory, type PostTag } from '@/lib/community';
 import { compressCommunityPhoto, readMedia, textPostCover, videoCover } from '@/lib/community-media';
-import { clubs, type ClubId } from '@/lib/clubs';
+import { sports } from '@/lib/catalog';
 import { arenaEvents, merchants } from '@/lib/catalog';
 import { findCity } from '@/lib/geo';
 import { LocationPicker } from '@/components/location-picker';
@@ -33,7 +33,7 @@ export function CommunityComposer({ open: controlledOpen, onOpenChange, hideTrig
   const open = controlledOpen ?? internalOpen;
   const setOpen = (next: boolean) => { if (controlledOpen === undefined) setInternalOpen(next); onOpenChange?.(next); };
   const [text, setText] = useState('');
-  const [sport, setSport] = useState<ClubId>('running');
+  const [sport, setSport] = useState<string>('running');
   const [category, setCategory] = useState<CommunityCategory>('Lifestyle');
   const author = usePublishAuthor();
   useEffect(() => { if (!canPostInCategory(category, author)) setCategory('Lifestyle'); }, [author, category]);
@@ -102,10 +102,10 @@ export function CommunityComposer({ open: controlledOpen, onOpenChange, hideTrig
     {!hideTrigger && <Button variant="sport" onClick={() => { if (requireAccount()) { setOpen(true); setError(''); } }}><Plus size={18} />{t('Create post')}</Button>}
     <Dialog open={open} onOpenChange={setOpen}><DialogContent className="phase-dialog community-composer">
       <DialogTitle>{t('Create post')}</DialogTitle>
-      <DialogDescription>{identity === 'lin-yu' || identity === 'justin-sports' ? account?.identities.find(i => i.id === identity)?.name : account?.profile.name}</DialogDescription>
+      <DialogDescription>{identity === 'lin-yu' || identity === 'jia-xin' || identity === 'justin-sports' ? account?.identities.find(i => i.id === identity)?.name : account?.profile.name}</DialogDescription>
       <form className="phase-form" onSubmit={submit}><PublishAsSelect />
         <label>{t('Caption')}<Textarea value={text} onChange={e => setText(e.target.value)} maxLength={1500} rows={4} placeholder={t('Share a moment…')} /></label>
-        <div className="phase-form-row"><label>{t('Sport')}<select value={sport} onChange={e => setSport(e.target.value as ClubId)}>{clubs.map(c => <option key={c.id} value={c.id}>{t(c.name)}</option>)}</select></label><label>{t('Category')}<select value={category} onChange={e => setCategory(e.target.value as CommunityCategory)}>{communityCategories.filter(c => c !== 'All' && canPostInCategory(c, author)).map(c => <option key={c} value={c}>{t(c)}</option>)}</select></label></div>
+        <div className="phase-form-row"><label>{t('Sport')}<select value={sport} onChange={e => setSport(e.target.value)}>{sports.map(c => <option key={c.id} value={c.id}>{t(c.name)}</option>)}</select></label><label>{t('Category')}<select value={category} onChange={e => setCategory(e.target.value as CommunityCategory)}>{communityCategories.filter(c => c !== 'All' && canPostInCategory(c, author)).map(c => <option key={c} value={c}>{t(c)}</option>)}</select></label></div>
         <label>{t('City')}<LocationPicker value={city} onChange={setCity} zh={zh} allowAnywhere={false} citiesOnly label={t('City')} /></label>
         <div className="community-upload-tools">
           <label title={t('Photos')}><ImagePlus size={20} /><span>{photos.length}/{MAX_POST_PHOTOS}</span><input type="file" multiple accept="image/*" aria-label={t('Add photos')} disabled={busy || photos.length >= MAX_POST_PHOTOS} onChange={e => upload(e, 'photos')} /></label>

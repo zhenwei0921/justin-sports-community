@@ -3,7 +3,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { postManagementSchema, profileKeySchema, reorderPhotos, resolvePhotoItems } from './profile-management';
-import { validatePostMediaPath, validatePostPhotoPath } from './posts';
+import { isAmbassador, validatePostMediaPath, validatePostPhotoPath } from './posts';
 import { seedPosts } from './seed-posts';
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
@@ -23,7 +23,7 @@ export const managePost = createServerFn({ method: 'POST' }).middleware([require
   const seed = seedPosts.find(p => p.id === data.postId);
   const cloud = seed ? null : await context.supabase.from('posts').select('id,author_id,author_key,photos,video_path').eq('id', data.postId).eq('author_id', context.userId).maybeSingle();
   if (!seed && (!cloud?.data || cloud.error)) throw new Error('You cannot change this post.');
-  const authorKey = seed ? (seed.memberId === 'lin-yu' ? 'lin-yu' : 'justin-sports') : cloud?.data?.author_key || context.userId;
+  const authorKey = seed ? (isAmbassador(seed.memberId) ? seed.memberId : 'justin-sports') : cloud?.data?.author_key || context.userId;
   const allowed = await context.supabase.rpc('can_use_chat_identity', { identity_key: authorKey });
   if (allowed.error || !allowed.data) throw new Error('You cannot change this post.');
   if (seed) {
@@ -58,7 +58,7 @@ export const managePost = createServerFn({ method: 'POST' }).middleware([require
         const check = await context.supabase.storage.from('member-media').createSignedUrls(fresh, 60);
         if (check.error || (check.data ?? []).length !== fresh.length || (check.data ?? []).some(item => item.error)) throw new Error('Upload your new media again.');
       }
-      if (data.category === 'AI Ambassador' && authorKey !== 'lin-yu') throw new Error('This category is reserved for AI Ambassadors.');
+      if (data.category === 'AI Ambassador' && !isAmbassador(authorKey)) throw new Error('This category is reserved for AI Ambassadors.');
       if (!edit.content && !(edit.photos ?? cloud?.data?.photos ?? []).length && !cloud?.data?.video_path) throw new Error('Keep some text, a photo or the video.');
     }
     const result = data.action === 'delete'

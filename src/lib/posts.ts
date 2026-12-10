@@ -32,5 +32,8 @@ export function validatePostMediaPath(path: string, userId: string, kind: 'video
 /** AI Ambassador is reserved for Lin Yu; her posts also list there whatever topic she picked. */
 export const AMBASSADOR_CATEGORY = 'AI Ambassador';
 export const AMBASSADOR_ID = 'lin-yu';
-export const canPostInCategory = (category: string, authorKey: string) => category !== AMBASSADOR_CATEGORY || authorKey === AMBASSADOR_ID;
-export const listedInCategory = (post: { category?: string | undefined; memberId: string }, category: string) => category === 'All' || post.category === category || (category === AMBASSADOR_CATEGORY && post.memberId === AMBASSADOR_ID);
+/** Identities that act as AI Ambassadors; each is otherwise fully separate from the others. */
+export const AMBASSADOR_IDS: readonly string[] = ['lin-yu', 'jia-xin'];
+export const isAmbassador = (key: string | undefined) => !!key && AMBASSADOR_IDS.includes(key);
+export const canPostInCategory = (category: string, authorKey: string) => category !== AMBASSADOR_CATEGORY || isAmbassador(authorKey);
+export const listedInCategory = (post: { category?: string | undefined; memberId: string }, category: string) => category === 'All' || post.category === category || (category === AMBASSADOR_CATEGORY && isAmbassador(post.memberId));

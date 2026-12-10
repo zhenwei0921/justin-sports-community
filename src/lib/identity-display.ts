@@ -31,7 +31,7 @@ export async function resolvePeople(client: SupabaseClient<Database>, keys: stri
   for (const [path, url] of await signProfileAvatars(personal.data ?? [])) urlByPath.set(path, url);
   const out = new Map<string, DisplayPerson>();
   for (const key of unique) {
-    const club = clubs.data?.find(c => c.id === key); const r = rows.get(key); const shop = r ? undefined : findMerchant(key); const seed = r || shop ? undefined : members.find(m => m.id === key); const page = r ? undefined : pageRows.get(key);
+    const club = clubs.data?.find(c => c.id === key); const r = rows.get(key); const shop = r ? undefined : findMerchant(key); const seed = (r?.avatar_path || shop) ? undefined : members.find(m => m.id === key); const page = r ? undefined : pageRows.get(key);
     const name = r?.name || page?.name || shop?.name || club?.name || seed?.name || '';
     const badge = r?.label ?? (page?.headline || (shop ? (shop.kind === 'club' ? 'Club' : 'Academy') : club?.kind ?? seed?.badge ?? ''));
     const avatar = r?.avatar_path ? urlByPath.get(r.avatar_path) ?? '' : (page?.avatar_path ? urlByPath.get(page.avatar_path) : '') || (club?.logo_path ? urlByPath.get(club.logo_path) : '') || shop?.image || seed?.avatar || '';

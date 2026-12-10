@@ -5,7 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { PublishAsSelect, usePublishAuthor } from '@/lib/publish-as';
 import { canPostInCategory } from '@/lib/posts';
-import { clubs, type ClubId } from '@/lib/clubs';
+import { sports } from '@/lib/catalog';
 import { findCity } from '@/lib/geo';
 import { LocationPicker } from '@/components/location-picker';
 import { useCommunity } from '@/lib/members';
@@ -24,7 +24,7 @@ export function ReelPublisher({ open, onOpenChange }: { open: boolean; onOpenCha
   const [duration, setDuration] = useState(0); const [start, setStart] = useState(0); const [end, setEnd] = useState(0);
   const [cover, setCover] = useState<string>(); const [coverAt, setCoverAt] = useState(0);
   const [audio, setAudio] = useState<string>(); const [audioName, setAudioName] = useState('');
-  const [text, setText] = useState(''); const [sport, setSport] = useState<ClubId>('running'); const [city, setCity] = useState('my-kl');
+  const [text, setText] = useState(''); const [sport, setSport] = useState<string>('running'); const [city, setCity] = useState('my-kl');
   const [busy, setBusy] = useState(false); const [progress, setProgress] = useState(0); const [stage, setStage] = useState(''); const [error, setError] = useState('');
   useEffect(() => () => { if (src) URL.revokeObjectURL(src); }, [src]);
   const reset = () => { setFile(undefined); setSrc(''); setDuration(0); setStart(0); setEnd(0); setCover(undefined); setCoverAt(0); setAudio(undefined); setAudioName(''); setText(''); setProgress(0); setStage(''); setError(''); };
@@ -64,7 +64,7 @@ export function ReelPublisher({ open, onOpenChange }: { open: boolean; onOpenCha
       setError(e instanceof Error && e.message === 'unsupported' ? L('This browser cannot trim videos.', '此浏览器不支持裁切。') : e instanceof Error && e.message ? e.message : L('Could not publish. Please try again.', '发布失败，请重试。'));
     } finally { setBusy(false); setStage(''); }
   }
-  const name = identity === 'lin-yu' || identity === 'justin-sports' ? account?.identities.find(i => i.id === identity)?.name : account?.profile.name;
+  const name = identity === 'lin-yu' || identity === 'jia-xin' || identity === 'justin-sports' ? account?.identities.find(i => i.id === identity)?.name : account?.profile.name;
   const trimmed = duration > 0 && needsTrim(start, end, duration);
   return <Dialog open={open} onOpenChange={close}><DialogContent className="phase-dialog community-composer reel-publisher">
     <DialogTitle>{L('Publish a Reel', '发布 Reels')}</DialogTitle>
@@ -82,7 +82,7 @@ export function ReelPublisher({ open, onOpenChange }: { open: boolean; onOpenCha
             <input type="range" min={0} max={duration} step={0.1} value={coverAt} aria-label={L('Cover frame time', '封面时间点')} onChange={e => void grabCover(Number(e.target.value))} /></div></>}
       </>}
       <label>{L('Caption', '文案')}<Textarea value={text} onChange={e => setText(e.target.value)} maxLength={1500} rows={3} placeholder={L('Say something about this clip…', '说点什么…')} /></label>
-      <div className="phase-form-row"><label>{L('Sport', '运动')}<select value={sport} onChange={e => setSport(e.target.value as ClubId)}>{clubs.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+      <div className="phase-form-row"><label>{L('Sport', '运动')}<select value={sport} onChange={e => setSport(e.target.value)}>{sports.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
         <label>{L('Location', '地点')}<LocationPicker value={city} onChange={setCity} zh={zh} allowAnywhere={false} citiesOnly label={L('City', '城市')} /></label></div>
       <div className="community-upload-tools"><label title={L('Music', '音乐')}><Music2 size={20} /><span>{audioName || L('Add music', '添加音乐')}</span><input type="file" accept="audio/*" aria-label={L('Background music', '背景音乐')} disabled={busy} onChange={pickAudio} /></label></div>
       {audio && <div className="composer-media"><audio src={audio} controls preload="metadata" /><Button type="button" variant="outline" onClick={() => { setAudio(undefined); setAudioName(''); }}><X size={14} />{L('Remove music', '移除音乐')}</Button></div>}

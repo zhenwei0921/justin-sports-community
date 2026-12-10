@@ -9,7 +9,7 @@ import { MoreHorizontal, Pencil, Bookmark, Archive, Trash2, RotateCcw, X, Chevro
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from './ui/sheet';
 import { LocationPicker } from './location-picker';
 import { sports } from '@/lib/catalog';
-import { postCategories } from '@/lib/posts';
+import { isAmbassador, postCategories } from '@/lib/posts';
 import { findCity } from '@/lib/geo';
 import { useLang } from '@/lib/i18n';
 import { Button } from './ui/button';
@@ -41,7 +41,7 @@ export function PostSettings({ post, saved, onSave, onChanged }: { post: Post; s
   const drag = useDragReorder((from, to) => setPhotos(current => reorder(current, from, to)));
   const addPhotos = useRef<HTMLInputElement>(null); const replacePhoto = useRef<HTMLInputElement>(null); const replaceAt = useRef<number | null>(null);
   const pickPoster = useRef<HTMLInputElement>(null); const pickAudio = useRef<HTMLInputElement>(null);
-  const authorKey = post.cloud || post.memberId === 'lin-yu' ? post.memberId : 'justin-sports';
+  const authorKey = post.cloud || isAmbassador(post.memberId) ? post.memberId : 'justin-sports';
   // Only the identity in use manages its own posts and the pages it owns; other identities on the account see no controls.
   if (!user || !canManagePost(authorKey, actor, owned.map(p => p.id))) return null;
   // Opened after the menu has closed: opening a sheet from inside an open menu leaves the page unclickable.
@@ -141,7 +141,7 @@ export function PostSettings({ post, saved, onSave, onChanged }: { post: Post; s
           <input ref={pickPoster} className="hidden" type="file" accept="image/jpeg,image/png,image/webp" aria-label={L('Choose video cover', '选择视频封面')} onChange={e => void posterFile(e)} />
         </div>}
         <label className="post-editor-label">{L('Caption', '文案')}<Textarea aria-label="Edit caption" rows={4} maxLength={1500} value={text} onChange={e => setText(e.target.value)} onFocus={e => focusField(e.currentTarget)} /><span className="text-xs text-muted-foreground">{text.length}/1500</span></label>
-        {post.cloud && <><p className="post-editor-label">{L('Category', '分类')}</p><div className="post-editor-pills">{postCategories.filter(c => c !== 'AI Ambassador' || post.memberId === 'lin-yu').map(c => <button type="button" key={c} className={c === category ? 'active' : ''} onClick={() => setCategory(c)}>{t(c)}</button>)}</div>
+        {post.cloud && <><p className="post-editor-label">{L('Category', '分类')}</p><div className="post-editor-pills">{postCategories.filter(c => c !== 'AI Ambassador' || isAmbassador(post.memberId)).map(c => <button type="button" key={c} className={c === category ? 'active' : ''} onClick={() => setCategory(c)}>{t(c)}</button>)}</div>
           <p className="post-editor-label">{L('Sport', '运动')}</p><div className="post-editor-pills">{sports.map(s => <button type="button" key={s.id} className={s.id === sport ? 'active' : ''} onClick={() => setSport(s.id)}>{zh && s.zh ? s.zh : s.name}</button>)}</div>
           <p className="post-editor-label">{L('Location', '地点')}</p><LocationPicker value={region} onChange={setRegion} zh={zh} allowAnywhere={false} citiesOnly />
           <div className="post-editor-media"><div className="post-editor-section-head"><p className="post-editor-label">{L('Background music', '背景音乐')}</p><Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setMusicOpen(true)}><Music2 />{L(audio ? 'Replace music' : 'Add music', audio ? '更换音乐' : '添加音乐')}</Button></div>

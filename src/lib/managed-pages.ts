@@ -3,7 +3,7 @@ import { arenaEvents, merchants } from './catalog';
 import { members } from './members';
 
 /** Identities with their own separate management; never listed as JustIn Sports managed pages. */
-export const SEPARATE_IDENTITIES = ['justin-sports', 'lin-yu', 'zhen-wei'];
+export const SEPARATE_IDENTITIES = ['justin-sports', 'lin-yu', 'jia-xin', 'zhen-wei'];
 
 export type ManagedPage = { id: string; name: string; kind: 'member' | 'club' | 'academy'; image?: string | undefined; detail: string };
 

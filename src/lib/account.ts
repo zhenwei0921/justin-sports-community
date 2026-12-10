@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
 export const accountLabels = ['user', 'coach', 'athlete', 'club', 'academy', 'sports venue', 'merchant'] as const;
-export const managedIdentityIds = ['justin-sports', 'lin-yu'] as const;
-export const editableIdentityIds = ['justin-sports', 'lin-yu'] as const;
+export const managedIdentityIds = ['justin-sports', 'lin-yu', 'jia-xin'] as const;
+export const editableIdentityIds = ['justin-sports', 'lin-yu', 'jia-xin'] as const;
 export const managedProfileSchema = profileSchemaForIdentity();
 function profileSchemaForIdentity() {
   return z.object({ identity_id: z.enum(editableIdentityIds), name: z.string().trim().min(1).max(100), label: z.enum(accountLabels), bio: z.string().trim().max(1500), location: z.string().trim().max(150), avatar_path: z.string().max(500) }).strict();

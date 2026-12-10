@@ -82,7 +82,7 @@ export const updateAbout = createServerFn({ method: 'POST' }).middleware([requir
   const existing = await context.supabase.from('managed_identity_profiles').select('identity_id').eq('identity_id', data.id).maybeSingle();
   const r = existing.data
     ? await context.supabase.from('managed_identity_profiles').update({ bio: data.bio, updated_at: new Date().toISOString() }).eq('identity_id', data.id).select('identity_id').single()
-    : await context.supabase.from('managed_identity_profiles').insert({ identity_id: data.id, name: identity.data.name, label: data.id === 'lin-yu' ? 'athlete' : 'club', bio: data.bio, location: '', avatar_path: '' }).select('identity_id').single();
+    : await context.supabase.from('managed_identity_profiles').insert({ identity_id: data.id, name: identity.data.name, label: data.id === 'lin-yu' || data.id === 'jia-xin' ? 'athlete' : 'club', bio: data.bio, location: '', avatar_path: '' }).select('identity_id').single();
   if (r.error) throw new Error('This About could not be saved.');
   return { success: true };
 });
