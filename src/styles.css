@@ -1361,3 +1361,6 @@ button, a { -webkit-tap-highlight-color: transparent; }
 /* Keep the Lin Yu bubble clear of the event sign-up bar */
 .app-shell:has(.ev-bar) .linyu-floating-chat { bottom:calc(92px + env(safe-area-inset-bottom)); }
 .app-shell.is-app-mode:has(.ev-bar) .linyu-floating-chat { bottom:calc(152px + env(safe-area-inset-bottom)); }
+
+.ev-roster-guests { margin: 2px 0 4px; padding: 0; list-style: none; }
+.ev-roster-guests li { padding-left: 10px; border-left: 2px solid currentColor; opacity: .8; }
