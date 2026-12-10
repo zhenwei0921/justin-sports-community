@@ -13,3 +13,13 @@ describe('Day 21 sports and ambassador rules', () => {
     expect(canPostInCategory('Training', 'zhen-wei')).toBe(true);
   });
 });
+
+import { matchesLocation } from '@/lib/geo';
+describe('Region filter by name or id', () => {
+  it('treats a state name and its city id as the same place', () => {
+    expect(matchesLocation('Selangor', 'Selangor')).toBe(true);
+    expect(matchesLocation('Selangor', 'my-selangor')).toBe(true);
+    expect(matchesLocation('Penang', 'Selangor')).toBe(false);
+    expect(matchesLocation('Kuala Lumpur', 'country:MY')).toBe(true);
+  });
+});

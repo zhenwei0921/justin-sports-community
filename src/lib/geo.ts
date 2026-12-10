@@ -74,7 +74,9 @@ export function matchesLocation(region: string | null | undefined, selected: str
   if (!region) return false;
   const city = findCity(region);
   if (selected.startsWith('country:')) return city?.country === selected.slice(8);
-  return city ? city.id === selected : region.trim().toLowerCase() === selected.trim().toLowerCase();
+  // A chosen place may be a city id or a plain name such as 'Selangor'; both mean the same city.
+  const wanted = findCity(selected)?.id ?? selected;
+  return city ? city.id === wanted : region.trim().toLowerCase() === selected.trim().toLowerCase();
 }
 
 export function locationLabel(selected: string, zh = false): string {

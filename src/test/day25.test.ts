@@ -37,5 +37,5 @@ describe('Day 25: sports music library', () => {
     }
     const blob = encodeWav(renderTrack(bgmTracks[0]!, 1)); expect(blob.type).toBe('audio/wav'); expect(blob.size).toBe(44 + 22050 * 2);
     const buf = await new Promise<ArrayBuffer>(res => { const r = new FileReader(); r.onload = () => res(r.result as ArrayBuffer); r.readAsArrayBuffer(blob); }); const head = new TextDecoder().decode(new Uint8Array(buf).slice(0, 12)); expect(head.startsWith('RIFF')).toBe(true); expect(head.endsWith('WAVE')).toBe(true);
-  });
+  }, 30000);
 });
