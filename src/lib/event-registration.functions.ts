@@ -3,12 +3,13 @@ import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { resolvePeople } from '@/lib/identity-display';
 import { canManageEvent, canRegister, eventIdSchema, eventStatus, eventViewerSchema, registrationSchema, rosterActionSchema, seatsTaken, ticketCode, type EventView, type RosterRow, type Ticket } from '@/lib/event-registration';
+import { checkFields } from '@/lib/event-fields';
 import { loadEvent, loadWall, publicEventClient } from '@/lib/event-registration.server';
 
 const adminClient = async () => (await import('@/integrations/supabase/client.server')).supabaseAdmin;
-type Row = { id: string; ticket_code: string; name: string; phone: string; note: string; guests: number; status: string; checked_in_at: string | null };
-const ticket = (r: Row): Ticket => ({ id: r.id, code: r.ticket_code, name: r.name, phone: r.phone, note: r.note, guests: r.guests, status: r.status, checkedInAt: r.checked_in_at });
-const COLS = 'id,ticket_code,name,phone,note,guests,status,checked_in_at';
+type Row = { id: string; ticket_code: string; name: string; phone: string; note: string; guests: number; status: string; checked_in_at: string | null; custom_fields: unknown };
+const ticket = (r: Row): Ticket => ({ id: r.id, code: r.ticket_code, name: r.name, phone: r.phone, note: r.note, guests: r.guests, status: r.status, checkedInAt: r.checked_in_at, fields: z.record(z.string(), z.string()).catch({}).parse(r.custom_fields) });
+const COLS = 'id,ticket_code,name,phone,note,guests,status,checked_in_at,custom_fields';
 
 /** What any visitor sees: the event (open events only) and its attendee wall. */
 export const getEventPublic = createServerFn({ method: 'GET' }).inputValidator(i => z.object({ id: eventIdSchema }).parse(i)).handler(async ({ data }) => {
@@ -67,6 +68,8 @@ export const getEventViewer = createServerFn({ method: 'POST' }).middleware([req
 export const registerForEvent = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => registrationSchema.parse(i)).handler(async ({ data, context }) => {
   const event = await actingOn(context, data.id, data.identity);
   if (!event) throw new Error('This event is not available.');
+  const extra = checkFields(event.sport, data.fields);
+  if (!extra.ok) throw new Error(`Please complete: ${extra.field.en}.`);
   const admin = await adminClient();
   const rows = await admin.from('event_registrations').select('attendee_key,guests,status').eq('event_id', data.id);
   if (rows.error) throw new Error('Registration is temporarily unavailable.');
@@ -77,7 +80,7 @@ export const registerForEvent = createServerFn({ method: 'POST' }).middleware([r
   if (data.guests > event.spots - taken) throw new Error(`Only ${event.spots - taken} place(s) left.`);
   const r = await admin.from('event_registrations').insert({
     event_id: data.id, attendee_key: data.identity, user_id: context.userId, host_key: event.hosted ? '' : event.hostKey,
-    name: data.name, phone: data.phone, note: data.note, guests: data.guests,
+    name: data.name, phone: data.phone, note: data.note, guests: data.guests, custom_fields: extra.values,
     ticket_code: ticketCode(event.date, Date.now(), crypto.getRandomValues(new Uint8Array(4))),
   }).select(COLS).single();
   if (r.error) throw new Error(r.error.code === '23505' ? 'You are already registered for this event.' : 'Your registration could not be saved. Please try again.');

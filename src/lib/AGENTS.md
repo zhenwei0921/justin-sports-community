@@ -17,3 +17,4 @@
 - LocationPicker stops wheel/touchmove propagation on its popover so it scrolls inside dialogs (the dialog scroll lock otherwise swallows the gesture).
 
 - Public reads of profile details, list privacy and catalogue visibility go through display-only DB functions, and album/product photos are signed server-side after an owner-folder check; open table or storage read policies would expose ownership and private files.
+- Sport-specific sign-up questions live in event-fields.ts and are saved in event_registrations.custom_fields; the register server function re-checks them per the event's sport (checkFields), so unknown or invalid answers never reach the roster.

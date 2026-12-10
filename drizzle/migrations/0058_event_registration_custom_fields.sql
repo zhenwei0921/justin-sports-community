@@ -1,0 +1,1 @@
+ALTER TABLE public.event_registrations ADD COLUMN custom_fields jsonb NOT NULL DEFAULT '{}'::jsonb;

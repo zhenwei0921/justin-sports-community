@@ -16,6 +16,7 @@ export const registrationSchema = eventViewerSchema.extend({
   phone: z.string().trim().regex(/^\+?[0-9][0-9 -]{6,18}$/, 'Enter a valid phone number.'),
   note: z.string().trim().max(300).default(''),
   guests: z.coerce.number().int().min(1).max(MAX_PARTY).default(1),
+  fields: z.record(z.string().max(40), z.string().max(80)).default({}),
 });
 export const rosterActionSchema = eventViewerSchema.extend({
   action: z.enum(['checkin', 'undo_checkin', 'excuse', 'restore', 'remove']),
@@ -60,5 +61,5 @@ export const canOpenEvent = (e: { id: string; kind: string }) => (e.kind === 'ac
 export const findCatalogueEvent = (id: string): ArenaEvent | undefined => arenaEvents.find(e => e.id === id && canOpenEvent(e));
 export type EventView = ArenaEvent & { hostKey: string; clubId?: string; membersOnly: boolean; hosted: boolean };
 export type Attendee = { key: string; name: string; avatar: string; guests: number };
-export type Ticket = { id: string; code: string; name: string; phone: string; note: string; guests: number; status: string; checkedInAt: string | null };
+export type Ticket = { id: string; code: string; name: string; phone: string; note: string; guests: number; status: string; checkedInAt: string | null; fields: Record<string, string> };
 export type RosterRow = Ticket & { key: string; avatar: string };

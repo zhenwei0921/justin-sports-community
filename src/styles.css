@@ -1272,3 +1272,92 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .ev-recap h2 { font-size: 1.05rem; font-weight: 700; }
 .ev-recap-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .ev-recap-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; }
+
+/* Day 18: event page, attendee wall, sign-up sheet and ticket pass */
+.event-page { max-width:760px; margin:0 auto; padding-bottom:calc(96px + env(safe-area-inset-bottom)); }
+.app-shell.is-app-mode .event-page { padding-bottom:calc(170px + env(safe-area-inset-bottom)); }
+.ev-cover { position:relative; aspect-ratio:16/10; max-height:420px; width:100%; overflow:hidden; background:var(--muted); }
+.ev-cover > img { width:100%; height:100%; object-fit:cover; }
+.ev-cover-empty { display:grid; place-items:center; height:100%; font-family:var(--font-display,inherit); font-size:2rem; font-weight:800; text-transform:uppercase; letter-spacing:.08em; color:var(--muted-foreground); }
+.ev-round { position:absolute; top:max(12px,env(safe-area-inset-top)); display:grid; place-items:center; width:44px; height:44px; border-radius:999px; color:var(--foreground); background:color-mix(in oklab,var(--background) 72%,transparent); backdrop-filter:blur(10px); }
+.ev-back { left:12px; } .ev-share { right:12px; }
+.ev-body { display:grid; gap:18px; padding:18px 16px 8px; }
+.ev-body h1 { font-size:clamp(1.5rem,5vw,2.2rem); font-weight:800; line-height:1.15; overflow-wrap:anywhere; }
+.ev-tags { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.ev-tags > span { padding:.15rem .55rem; border:1px solid var(--border); border-radius:999px; font-size:.72rem; font-weight:600; text-transform:capitalize; color:var(--muted-foreground); }
+.ev-tags .ev-lock { display:inline-flex; align-items:center; gap:4px; color:var(--primary); border-color:var(--primary); }
+.ev-status { justify-self:start; padding:.25rem .7rem; border-radius:999px; font-size:.78rem; font-weight:700; background:var(--primary); color:var(--primary-foreground); }
+.ev-status.is-few { background:transparent; color:var(--primary); box-shadow:inset 0 0 0 1.5px var(--primary); }
+.ev-status.is-full, .ev-status.is-ended { background:var(--muted); color:var(--muted-foreground); }
+.ev-host { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:10px; padding:12px; border:1px solid var(--border); border-radius:14px; }
+.ev-host-main { display:flex; align-items:center; gap:10px; min-width:0; }
+.ev-host-main span { display:grid; min-width:0; } .ev-host-main small { font-size:.7rem; color:var(--muted-foreground); } .ev-host-main strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ev-cards { display:grid; gap:10px; }
+.ev-card { display:grid; grid-template-columns:auto minmax(0,1fr); gap:12px; padding:14px; border-radius:14px; background:var(--card); border:1px solid var(--border); }
+.ev-card > svg { margin-top:2px; color:var(--primary); }
+.ev-card > div { display:grid; gap:3px; min-width:0; } .ev-card small { color:var(--muted-foreground); font-size:.82rem; }
+.ev-card .ev-count { color:var(--primary); font-weight:600; }
+.ev-card-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.ev-desc { white-space:pre-wrap; line-height:1.6; overflow-wrap:anywhere; }
+.ev-wall, .ev-roster { display:grid; gap:12px; }
+.ev-wall header, .ev-roster header { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:6px; }
+.ev-wall h2, .ev-roster h2 { display:inline-flex; align-items:center; gap:6px; font-size:1.05rem; font-weight:700; }
+.ev-wall header span, .ev-roster header span { font-size:.82rem; color:var(--muted-foreground); }
+.ev-progress { height:8px; border-radius:999px; background:var(--muted); overflow:hidden; }
+.ev-progress > i { display:block; height:100%; border-radius:999px; background:var(--primary); transition:width .3s ease; }
+.ev-people { display:grid; grid-template-columns:repeat(auto-fill,minmax(68px,1fr)); gap:14px 8px; }
+.ev-people li { display:grid; justify-items:center; gap:4px; min-width:0; text-align:center; }
+.ev-people li > span { max-width:100%; font-size:.72rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ev-people li > small { font-size:.68rem; color:var(--primary); font-weight:700; }
+.ev-roster { padding:14px; border:1px solid var(--primary); border-radius:14px; }
+.ev-roster ul { display:grid; gap:12px; }
+.ev-roster li { display:grid; grid-template-columns:auto minmax(0,1fr); gap:10px; padding-top:12px; border-top:1px solid var(--border); }
+.ev-roster li.is-excused .ev-roster-info { opacity:.55; }
+.ev-roster-info { display:grid; gap:2px; min-width:0; } .ev-roster-info a { display:inline-flex; align-items:center; gap:5px; color:var(--primary); font-size:.88rem; } .ev-roster-info small { color:var(--muted-foreground); font-size:.76rem; overflow-wrap:anywhere; }
+.ev-roster-actions { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:6px; }
+.ev-scan { display:grid; gap:8px; padding:12px; border-radius:12px; background:color-mix(in oklab,var(--primary) 14%,transparent); } .ev-scan > div { display:flex; gap:8px; } .ev-scan strong { overflow-wrap:anywhere; }
+.ev-bar { position:fixed; left:50%; bottom:0; z-index:40; transform:translateX(-50%); display:grid; grid-template-columns:minmax(0,auto) minmax(0,1fr); align-items:center; gap:14px; width:min(100%,760px); padding:12px 16px max(12px,env(safe-area-inset-bottom)); border-top:1px solid var(--border); background:color-mix(in oklab,var(--background) 94%,transparent); backdrop-filter:blur(16px); }
+.app-shell.is-app-mode .ev-bar { bottom:66px; padding-bottom:12px; width:min(100%,480px); }
+.ev-bar > div { display:grid; min-width:0; } .ev-bar strong { font-size:1.15rem; } .ev-bar small { font-size:.7rem; color:var(--muted-foreground); }
+.ev-bar > button { min-height:48px; justify-self:stretch; white-space:normal; }
+.ev-toast { position:fixed; left:50%; bottom:calc(150px + env(safe-area-inset-bottom)); z-index:60; transform:translateX(-50%); padding:.6rem 1rem; border-radius:999px; background:var(--primary); color:var(--primary-foreground); font-size:.85rem; font-weight:700; white-space:nowrap; }
+.ev-sheet { padding:0 16px max(20px,env(safe-area-inset-bottom)); gap:6px; }
+.ev-form { display:grid; gap:14px; margin-top:10px; } .ev-form label { display:grid; gap:6px; font-size:.85rem; font-weight:600; }
+.ev-form input, .ev-form textarea { font-size:16px; }
+.ev-form > button { min-height:50px; }
+.ev-party { display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:.85rem; font-weight:600; }
+.ev-party > div { display:flex; gap:6px; }
+.ev-party button { width:44px; height:44px; border-radius:12px; border:1px solid var(--border); font-weight:700; }
+.ev-party button[aria-pressed="true"] { background:var(--primary); color:var(--primary-foreground); border-color:var(--primary); }
+.ev-ticket-dialog { max-width:380px; max-height:92dvh; overflow-y:auto; }
+.ev-ticket { display:grid; gap:14px; }
+.ev-ticket header { display:grid; gap:4px; padding-bottom:12px; border-bottom:2px dashed var(--border); }
+.ev-ticket header small { font-size:.7rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--primary); }
+.ev-ticket dl { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.ev-ticket dt { font-size:.68rem; text-transform:uppercase; letter-spacing:.08em; color:var(--muted-foreground); } .ev-ticket dd { font-weight:600; overflow-wrap:anywhere; }
+.ev-code { font-family:ui-monospace,monospace; font-size:.82rem; }
+.ev-qr { display:grid; justify-items:center; gap:8px; padding-top:14px; border-top:2px dashed var(--border); min-height:200px; }
+.ev-qr svg { border-radius:10px; } .ev-qr p { display:inline-flex; align-items:center; gap:5px; font-size:.82rem; color:var(--muted-foreground); }
+.ev-qr .ev-checked { color:var(--primary); font-weight:700; }
+.ev-missing { display:grid; gap:14px; }
+.ev-joined { color:var(--primary); font-weight:600; }
+
+/* Day 19: sport-specific sign-up details */
+.ev-fields { display:grid; gap:14px; padding:14px; border:1px solid var(--border); border-radius:14px; }
+.ev-fields > strong { font-size:.8rem; letter-spacing:.06em; text-transform:uppercase; color:var(--primary); }
+.ev-field { display:grid; gap:8px; font-size:.85rem; font-weight:600; }
+.ev-field > div { display:flex; flex-wrap:wrap; gap:6px; }
+.ev-field button { min-height:44px; padding:0 .9rem; border-radius:12px; border:1px solid var(--border); font-size:.85rem; font-weight:600; }
+.ev-field button[aria-pressed="true"] { background:var(--primary); color:var(--primary-foreground); border-color:var(--primary); }
+.ev-form label.ev-check { grid-template-columns:auto minmax(0,1fr); align-items:start; gap:10px; font-weight:500; line-height:1.4; }
+.ev-check input { width:22px; height:22px; margin-top:1px; accent-color:var(--primary); }
+.ev-sheet { max-height:92dvh; }
+.ev-form { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding-bottom:4px; }
+.ev-form > * { flex-shrink:0; }
+.ev-extra { display:flex; flex-wrap:wrap; gap:4px; margin:2px 0; }
+.ev-extra li { display:inline-flex; gap:4px; padding:.12rem .5rem; border-radius:999px; background:var(--muted); font-size:.72rem; border:0; }
+.ev-extra li b { font-weight:500; color:var(--muted-foreground); }
+.ev-ticket .ev-extra { justify-content:center; }
+/* Keep the Lin Yu bubble clear of the event sign-up bar */
+.app-shell:has(.ev-bar) .linyu-floating-chat { bottom:calc(92px + env(safe-area-inset-bottom)); }
+.app-shell.is-app-mode:has(.ev-bar) .linyu-floating-chat { bottom:calc(152px + env(safe-area-inset-bottom)); }

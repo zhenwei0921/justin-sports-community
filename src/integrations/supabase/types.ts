@@ -570,6 +570,7 @@ export type Database = {
           attendee_key: string
           checked_in_at: string | null
           created_at: string
+          custom_fields: NonNullable<Json>
           event_id: string
           guests: number
           host_key: string
@@ -587,6 +588,7 @@ export type Database = {
           attendee_key: string
           checked_in_at?: string | null
           created_at?: string
+          custom_fields?: NonNullable<Json>
           event_id: string
           guests?: number
           host_key?: string
@@ -603,6 +605,7 @@ export type Database = {
           attendee_key?: string
           checked_in_at?: string | null
           created_at?: string
+          custom_fields?: NonNullable<Json>
           event_id?: string
           guests?: number
           host_key?: string
