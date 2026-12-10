@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { resolvePeople } from '@/lib/identity-display';
-import { canManageEvent, canRegister, eventIdSchema, eventStatus, eventViewerSchema, guestKey, registrationSchema, rosterActionSchema, seatsTaken, ticketCode, type EventView, type RosterRow, type Ticket } from '@/lib/event-registration';
+import { canManageEvent, canRegister, eventIdSchema, eventStatus, eventViewerSchema, registrationSchema, rosterActionSchema, seatsTaken, ticketCode, type EventView, type RosterRow, type Ticket } from '@/lib/event-registration';
 import { checkFields } from '@/lib/event-fields';
 import { loadEvent, loadWall, publicEventClient } from '@/lib/event-registration.server';
 
@@ -46,14 +46,15 @@ async function managerOf(context: Ctx, event: EventView, actor: string) {
 /** The event as the acting identity sees it: its own ticket, and the roster when that identity runs the event. */
 export const getEventViewer = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => eventViewerSchema.parse(i)).handler(async ({ data, context }) => {
   const event = await actingOn(context, data.id, data.identity);
-  if (!event) return { event: null, wall: [], taken: 0, mine: null, manage: false, roster: [] as RosterRow[], prefill: { name: '', phone: '' } };
+  if (!event) return { event: null, wall: [], taken: 0, mine: null, partners: [] as string[], manage: false, roster: [] as RosterRow[], prefill: { name: '', phone: '' } };
   const admin = await adminClient();
-  const [wall, mine, manage, me, last] = await Promise.all([
+  const [wall, mine, manage, me, last, partnerRows] = await Promise.all([
     loadWall(admin, data.id),
     admin.from('event_registrations').select(COLS).eq('event_id', data.id).eq('attendee_key', data.identity).eq('user_id', context.userId).maybeSingle(),
     managerOf(context, event, data.identity),
     resolvePeople(context.supabase, [data.identity]),
     admin.from('event_registrations').select('phone').eq('attendee_key', data.identity).eq('user_id', context.userId).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+    admin.from('event_registrations').select('name').eq('event_id', data.id).eq('user_id', context.userId).eq('custom_fields->>party', data.identity).order('created_at', { ascending: true }),
   ]);
   let roster: RosterRow[] = [];
   if (manage) {
@@ -61,7 +62,7 @@ export const getEventViewer = createServerFn({ method: 'POST' }).middleware([req
     const people = await resolvePeople(admin, (r.data ?? []).map(x => x.attendee_key));
     roster = (r.data ?? []).map(x => ({ ...ticket(x), key: x.attendee_key, avatar: people.get(x.attendee_key)?.avatar || '' }));
   }
-  return { event, ...wall, mine: mine.data ? ticket(mine.data) : null, manage, roster, prefill: { name: me.get(data.identity)?.name ?? '', phone: last.data?.phone ?? '' } };
+  return { event, ...wall, mine: mine.data ? ticket(mine.data) : null, partners: (partnerRows.data ?? []).map(x => x.name), manage, roster, prefill: { name: me.get(data.identity)?.name ?? '', phone: last.data?.phone ?? '' } };
 });
 
 /** Sign up as the acting identity. Places and timing are re-checked here; the browser's view is never trusted. */
@@ -77,14 +78,32 @@ export const registerForEvent = createServerFn({ method: 'POST' }).middleware([r
   const taken = seatsTaken(rows.data ?? []);
   const status = eventStatus(event.date, event.spots, taken, Date.now(), event.endsAt);
   if (!canRegister(status)) throw new Error(status === 'full' ? 'This event is full.' : 'Registration for this event has closed.');
-  if (data.guests > event.spots - taken) throw new Error(`Only ${event.spots - taken} place(s) left.`);
-  const r = await admin.from('event_registrations').insert({
-    event_id: data.id, attendee_key: data.identity, user_id: context.userId, host_key: event.hosted ? '' : event.hostKey,
-    name: data.name, phone: data.phone, note: data.note, guests: data.guests, custom_fields: { ...extra.values, ...Object.fromEntries(data.guestNames.slice(0, data.guests - 1).map((n, i) => [guestKey(i + 2), n]).filter(([, n]) => n)) },
-    ticket_code: ticketCode(event.date, Date.now(), crypto.getRandomValues(new Uint8Array(4))),
-  }).select(COLS).single();
-  if (r.error) throw new Error(r.error.code === '23505' ? 'You are already registered for this event.' : 'Your registration could not be saved. Please try again.');
-  return ticket(r.data);
+  const places = 1 + data.partners.length;
+  if (places > event.spots - taken) throw new Error(`Only ${event.spots - taken} place(s) left.`);
+  const picked = data.partners.flatMap(p => p.userKey ? [p.userKey] : []);
+  if (picked.includes(data.identity) || new Set(picked).size !== picked.length) throw new Error('Each person can only be added once.');
+  if (picked.some(k => (rows.data ?? []).some(r => r.attendee_key === k))) throw new Error('A member you added is already registered for this event.');
+  const known = picked.length ? await resolvePeople(admin, picked) : new Map<string, { name: string }>();
+  if (picked.some(k => !known.get(k)?.name)) throw new Error('A member you added could not be found.');
+  const stamp = Date.now();
+  const code = () => ticketCode(event.date, stamp, crypto.getRandomValues(new Uint8Array(4)));
+  const hostKey = event.hosted ? '' : event.hostKey;
+  const partnerRows = data.partners.map((p, i) => {
+    const mine = checkFields(event.sport, p.fields, true);
+    return {
+      event_id: data.id, attendee_key: p.userKey ?? `${data.identity}#p${i + 1}`, user_id: context.userId, host_key: hostKey,
+      name: p.name || (p.userKey ? known.get(p.userKey)?.name : '') || `${data.name} +${i + 1}`, phone: p.phone, note: '', guests: 1,
+      custom_fields: { ...(mine.ok ? mine.values : {}), party: data.identity }, ticket_code: code(),
+    };
+  });
+  const r = await admin.from('event_registrations').insert([{
+    event_id: data.id, attendee_key: data.identity, user_id: context.userId, host_key: hostKey,
+    name: data.name, phone: data.phone, note: data.note, guests: 1, custom_fields: extra.values, ticket_code: code(),
+  }, ...partnerRows]).select('id,ticket_code,name,phone,note,guests,status,checked_in_at,custom_fields,attendee_key');
+  if (r.error) throw new Error(r.error.code === '23505' ? 'You or someone you added is already registered for this event.' : 'Your registration could not be saved. Please try again.');
+  const main = r.data.find(x => x.attendee_key === data.identity);
+  if (!main) throw new Error('Your registration could not be saved. Please try again.');
+  return ticket(main);
 });
 
 export const cancelRegistration = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => eventViewerSchema.parse(i)).handler(async ({ data, context }) => {
@@ -92,6 +111,7 @@ export const cancelRegistration = createServerFn({ method: 'POST' }).middleware(
   const admin = await adminClient();
   const r = await admin.from('event_registrations').delete().eq('event_id', data.id).eq('attendee_key', data.identity).eq('user_id', context.userId).select('id');
   if (r.error || !r.data.length) throw new Error('Your registration could not be cancelled.');
+  await admin.from('event_registrations').delete().eq('event_id', data.id).eq('user_id', context.userId).eq('custom_fields->>party', data.identity);
   return { success: true };
 });
 

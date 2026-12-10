@@ -1364,3 +1364,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 .ev-roster-guests { margin: 2px 0 4px; padding: 0; list-style: none; }
 .ev-roster-guests li { padding-left: 10px; border-left: 2px solid currentColor; opacity: .8; }
+
+.ev-partner-search ul { margin: 4px 0; padding: 0; list-style: none; max-height: 180px; overflow: auto; }
+.ev-partner-search button, .ev-partner-picked { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 0; text-align: left; }
+.ev-partner-picked button { width: auto; margin-left: auto; }
+.ev-partner-details summary { cursor: pointer; padding: 6px 0; }
+.ev-roster li.is-partner { margin-left: 18px; }

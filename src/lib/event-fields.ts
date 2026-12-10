@@ -52,14 +52,14 @@ export const visibleFields = (sport: string, values: FieldValues) => eventFields
 
 const PHONE = /^\+?[0-9][0-9 -]{6,18}$/;
 /** Keeps only this sport's answers, in their allowed values; returns the first problem instead when a required answer is missing. */
-export function checkFields(sport: string, input: FieldValues): { ok: true; values: FieldValues } | { ok: false; field: EventField } {
+export function checkFields(sport: string, input: FieldValues, lenient = false): { ok: true; values: FieldValues } | { ok: false; field: EventField } {
   const values: FieldValues = {};
   for (const f of eventFields(sport)) {
     if (!visible(f, values)) continue;
     const raw = (input[f.key] ?? '').trim().slice(0, 80);
     const good = f.type === 'choice' ? !!f.options?.some(o => o[0] === raw) : f.type === 'check' ? raw === 'yes' : f.type === 'tel' ? PHONE.test(raw) : raw.length > 0;
     if (good) values[f.key] = raw;
-    else if (f.required || (raw && f.type === 'tel')) return { ok: false, field: f };
+    else if (!lenient && (f.required || (raw && f.type === 'tel'))) return { ok: false, field: f };
   }
   return { ok: true, values };
 }

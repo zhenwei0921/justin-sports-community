@@ -18,13 +18,16 @@ import { PersonAvatar } from '@/components/person-link';
 import { ClubLevelBadge } from '@/components/club-share-card';
 import { useLang } from '@/lib/i18n';
 import { sports } from '@/lib/catalog';
+import { PartnerFields, emptyPartner, type PartnerDraft } from '@/components/event-partners';
 import { checkFields, describeFields, visibleFields, type FieldValues } from '@/lib/event-fields';
 import { daysUntil } from '@/lib/club-schedule';
-import { MAX_PARTY, canRegister, guestNamesOf, eventStatus, registrationSchema, type Attendee, type EventStatus, type EventView, type RosterRow, type Ticket } from '@/lib/event-registration';
+import { MAX_PARTY, canRegister, guestNamesOf, partyOf, eventStatus, registrationSchema, type Attendee, type EventStatus, type EventView, type RosterRow, type Ticket } from '@/lib/event-registration';
 import { cancelRegistration, getEventPublic, getEventViewer, manageRegistration, registerForEvent } from '@/lib/event-registration.functions';
 
 type PublicData = { event: EventView | null; wall: Attendee[]; taken: number };
 
+/** Registrants first, each followed by the people they signed up with. */
+const groupRoster = (rows: RosterRow[]): RosterRow[] => rows.filter(r => !partyOf(r.fields)).flatMap(r => [r, ...rows.filter(x => partyOf(x.fields) === r.key)]).concat(rows.filter(x => partyOf(x.fields) && !rows.some(r => r.key === partyOf(x.fields))));
 export function EventPage({ id, initial, checkin, openTicket }: { id: string; initial: PublicData; checkin: string; openTicket: boolean }) {
   const { lang } = useLang();
   const t = (en: string, zh: string) => lang === 'zh' ? zh : en;
@@ -43,7 +46,7 @@ export function EventPage({ id, initial, checkin, openTicket }: { id: string; in
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({ name: '', phone: '', note: '', guests: 1 });
-  const [guestNames, setGuestNames] = useState<string[]>([]);
+  const [partners, setPartners] = useState<PartnerDraft[]>([]);
   const [fields, setFields] = useState<FieldValues>({});
   const [scan, setScan] = useState(checkin);
   const [recapOpen, setRecapOpen] = useState(false);
@@ -90,10 +93,10 @@ export function EventPage({ id, initial, checkin, openTicket }: { id: string; in
     e.preventDefault(); setError('');
     const extra = checkFields(event?.sport ?? '', fields);
     if (!extra.ok) { setError(t(`Please complete: ${extra.field.en}`, `请填写：${extra.field.zh}`)); return; }
-    const parsed = registrationSchema.safeParse({ id, identity: actor, ...form, fields: extra.values, guestNames: guestNames.slice(0, form.guests - 1) });
+    const parsed = registrationSchema.safeParse({ id, identity: actor, ...form, fields: extra.values, partners: partners.slice(0, form.guests - 1).map(p => ({ name: p.name, phone: p.phone, fields: p.fields, ...(p.userKey ? { userKey: p.userKey } : {}) })) });
     if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? ''); return; }
     setBusy(true);
-    try { await signUp({ data: parsed.data }); await refresh(); setFormOpen(false); setTicketOpen(true); } catch (err) { fail(err); } finally { setBusy(false); }
+    try { await signUp({ data: parsed.data }); await refresh(); setFormOpen(false); setPartners([]); setForm(f => ({ ...f, guests: 1 })); setTicketOpen(true); } catch (err) { fail(err); } finally { setBusy(false); }
   }
   async function cancelMine() {
     if (!window.confirm(t('Cancel your place at this event?', '确定取消报名？'))) return;
@@ -152,9 +155,9 @@ export function EventPage({ id, initial, checkin, openTicket }: { id: string; in
         <header><h2>{t('Manage attendees', '名单管理')}</h2><span>{(viewer.data?.roster ?? []).filter(r => r.checkedInAt).length} {t('checked in', '已签到')}</span></header>
         {scan && <div className="ev-scan"><p>{t('Check in ticket', '核销电子票')} <strong>{scan}</strong>?</p><div><Button variant="sport" size="sm" onClick={() => { void act('checkin', { code: scan }).then(ok => { if (ok) setScan(''); }); }}>{t('Confirm check-in', '确认签到')}</Button><Button variant="ghost" size="sm" onClick={() => setScan('')}>{t('Dismiss', '忽略')}</Button></div></div>}
         {(viewer.data?.roster ?? []).length === 0 && <p className="text-muted-foreground text-sm">{t('Sign-ups will appear here with their contact details.', '报名者及其联系方式会显示在这里。')}</p>}
-        <ul>{(viewer.data?.roster ?? []).map((r: RosterRow) => <li key={r.id} className={r.status === 'excused' ? 'is-excused' : ''}>
+        <ul>{groupRoster(viewer.data?.roster ?? []).map((r: RosterRow) => <li key={r.id} className={`${r.status === 'excused' ? 'is-excused' : ''}${partyOf(r.fields) ? ' is-partner' : ''}`}>
           <PersonAvatar name={r.name} avatar={r.avatar} size={40} />
-          <div className="ev-roster-info"><strong>{r.name}</strong>{r.guests > 1 && <ul className="ev-roster-guests">{guestNamesOf(r.fields, r.guests).map((n, i) => <li key={i}><small>+{i + 1} · {n || `${r.name} +${i + 1}`}</small></li>)}</ul>}<a href={`tel:${r.phone.replace(/[^+0-9]/g, '')}`}><Phone size={13} />{r.phone}</a><FieldChips sport={event.sport} values={r.fields} zh={lang === 'zh'} />{r.note && <small>{r.note}</small>}<small>{r.code}{r.status === 'excused' ? ` · ${t('On leave', '已请假')}` : r.checkedInAt ? ` · ${t('Checked in', '已签到')}` : ''}</small></div>
+          <div className="ev-roster-info"><strong>{r.name}</strong>{partyOf(r.fields) && <small>{t('Partner of', '同行于')} {(viewer.data?.roster ?? []).find((x: RosterRow) => x.key === partyOf(r.fields))?.name ?? ''}</small>}{r.guests > 1 && <ul className="ev-roster-guests">{guestNamesOf(r.fields, r.guests).map((n, i) => <li key={i}><small>+{i + 1} · {n || `${r.name} +${i + 1}`}</small></li>)}</ul>}<a href={`tel:${r.phone.replace(/[^+0-9]/g, '')}`}><Phone size={13} />{r.phone}</a><FieldChips sport={event.sport} values={r.fields} zh={lang === 'zh'} />{r.note && <small>{r.note}</small>}<small>{r.code}{r.status === 'excused' ? ` · ${t('On leave', '已请假')}` : r.checkedInAt ? ` · ${t('Checked in', '已签到')}` : ''}</small></div>
           <div className="ev-roster-actions">
             {r.status === 'going' && <Button size="sm" variant={r.checkedInAt ? 'outline' : 'sport'} onClick={() => void act(r.checkedInAt ? 'undo_checkin' : 'checkin', { registrationId: r.id })}>{r.checkedInAt ? t('Undo', '撤销签到') : t('Check in', '签到')}</Button>}
             <Button size="sm" variant="ghost" onClick={() => void act(r.status === 'excused' ? 'restore' : 'excuse', { registrationId: r.id })}>{r.status === 'excused' ? t('Restore', '恢复') : t('Mark leave', '标记请假')}</Button>
@@ -178,8 +181,8 @@ export function EventPage({ id, initial, checkin, openTicket }: { id: string; in
       <form onSubmit={e => void submit(e)} className="ev-form">
         <label>{t('Name', '姓名')}<Input value={form.name} maxLength={80} autoComplete="name" onChange={e => setForm({ ...form, name: e.target.value })} required /></label>
         <label>{t('Phone number', '联系电话')}<Input value={form.phone} type="tel" inputMode="tel" autoComplete="tel" placeholder="+60 12-345 6789" onChange={e => setForm({ ...form, phone: e.target.value })} required /></label>
-        <div className="ev-party"><span>{t('Places', '人数')}</span><div role="group" aria-label={t('Places', '人数')}>{Array.from({ length: Math.min(MAX_PARTY, Math.max(1, left)) }, (_, i) => i + 1).map(n => <button type="button" key={n} aria-pressed={form.guests === n} onClick={() => setForm({ ...form, guests: n })}>{n}</button>)}</div></div>
-        {form.guests > 1 && <fieldset className="ev-fields"><strong>{t('Who is coming with you?', '同行的人')}</strong>{Array.from({ length: form.guests - 1 }, (_, i) => <label key={i}>{t(`Guest ${i + 1} name`, `同行 ${i + 1} 姓名`)} ({t('optional', '选填')})<Input value={guestNames[i] ?? ''} maxLength={80} onChange={e => setGuestNames(prev => { const next = [...prev]; next[i] = e.target.value; return next; })} /></label>)}</fieldset>}
+        <div className="ev-party"><span>{t('Places', '人数')}</span><div role="group" aria-label={t('Places', '人数')}>{Array.from({ length: Math.min(MAX_PARTY, Math.max(1, left)) }, (_, i) => i + 1).map(n => <button type="button" key={n} aria-pressed={form.guests === n} onClick={() => { setForm({ ...form, guests: n }); setPartners(prev => Array.from({ length: n - 1 }, (_, i) => prev[i] ?? emptyPartner())); }}>{n}</button>)}</div></div>
+        {partners.slice(0, form.guests - 1).map((p, i) => <PartnerFields key={i} index={i} value={p} sport={event.sport} identity={actor} zh={lang === 'zh'} taken={partners.flatMap(x => x.userKey ? [x.userKey] : [])} onChange={v => setPartners(prev => prev.map((x, k) => k === i ? v : x))} />)}
         {extraFields.length > 0 && <fieldset className="ev-fields"><strong>{sportName} · {t('Sign-up details', '报名信息')}</strong>
           {extraFields.map(f => f.type === 'choice' ? <div key={f.key} className="ev-field"><span>{t(f.en, f.zh)}{!f.required && ` (${t('optional', '选填')})`}</span><div role="group" aria-label={t(f.en, f.zh)}>{(f.options ?? []).map(o => <button type="button" key={o[0]} aria-pressed={fields[f.key] === o[0]} onClick={() => setFields({ ...fields, [f.key]: fields[f.key] === o[0] && !f.required ? '' : o[0] })}>{t(o[1], o[2])}</button>)}</div></div>
             : f.type === 'check' ? <label key={f.key} className="ev-check"><input type="checkbox" checked={fields[f.key] === 'yes'} onChange={e => setFields({ ...fields, [f.key]: e.target.checked ? 'yes' : '' })} /><span>{t(f.en, f.zh)}</span></label>
@@ -192,7 +195,7 @@ export function EventPage({ id, initial, checkin, openTicket }: { id: string; in
     </DrawerContent></Drawer>
 
     <Dialog open={ticketOpen && !!mine} onOpenChange={setTicketOpen}><DialogContent className="ev-ticket-dialog">
-      {mine && <TicketCard ticket={mine} event={event} zh={lang === 'zh'} locale={locale} fixedDate={fixedDate} />}
+      {mine && <TicketCard ticket={mine} partners={viewer.data?.partners ?? []} event={event} zh={lang === 'zh'} locale={locale} fixedDate={fixedDate} />}
       {mine && <FieldChips sport={event.sport} values={mine.fields} zh={lang === 'zh'} />}
       {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
       {mine && !mine.checkedInAt && status !== 'ended' && <Button variant="ghost" className="text-destructive" disabled={busy} onClick={() => void cancelMine()}>{t('Cancel my registration', '取消报名')}</Button>}
@@ -205,14 +208,14 @@ function FieldChips({ sport, values, zh }: { sport: string; values: FieldValues;
   return items.length ? <ul className="ev-extra">{items.map(i => <li key={i.key}><b>{i.label}</b>{i.value}</li>)}</ul> : null;
 }
 
-function TicketCard({ ticket, event, zh, locale, fixedDate }: { ticket: Ticket; event: EventView; zh: boolean; locale: string; fixedDate: boolean }) {
+function TicketCard({ ticket, partners, event, zh, locale, fixedDate }: { ticket: Ticket; partners: string[]; event: EventView; zh: boolean; locale: string; fixedDate: boolean }) {
   const t = (en: string, cn: string) => zh ? cn : en;
   const [origin, setOrigin] = useState('');
   useEffect(() => setOrigin(window.location.origin), []);
   return <article className="ev-ticket">
     <header><small>JustIn Sports · {t('Event pass', '电子票')}</small><DialogTitle>{event.title}</DialogTitle><DialogDescription>{t('Show this code to the host at the venue.', '到场时向主办方出示此二维码。')}</DialogDescription></header>
     <dl>
-      <div><dt>{t('Holder', '持票人')}</dt><dd>{ticket.name}{ticket.guests > 1 ? ` +${ticket.guests - 1}` : ''}{ticket.guests > 1 && <small className="block">{guestNamesOf(ticket.fields, ticket.guests).map((n, i) => n || `+${i + 1}`).join(', ')}</small>}</dd></div>
+      <div><dt>{t('Holder', '持票人')}</dt><dd>{ticket.name}{ticket.guests > 1 ? ` +${ticket.guests - 1}` : ''}{partners.map((n, i) => <small key={i} className="block">+{i + 1} · {n}</small>)}</dd></div>
       <div><dt>{t('When', '时间')}</dt><dd>{fixedDate ? new Date(event.date).toLocaleString(locale, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : event.date}</dd></div>
       <div><dt>{t('Venue', '场地')}</dt><dd>{event.place}</dd></div>
       <div><dt>{t('Ticket no.', '票号')}</dt><dd className="ev-code">{ticket.code}</dd></div>

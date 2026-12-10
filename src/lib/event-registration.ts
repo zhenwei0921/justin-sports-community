@@ -11,14 +11,21 @@ export const MAX_PARTY = 4;
 export const eventIdSchema = z.string().min(1).max(60).regex(/^[A-Za-z0-9_-]+$/);
 const identity = z.string().trim().min(1).max(100);
 export const eventViewerSchema = z.object({ id: eventIdSchema, identity });
+const partnerSchema = z.object({
+  name: z.string().trim().max(80).default(''),
+  phone: z.string().trim().max(30).refine(v => v === '' || /^\+?[0-9][0-9 -]{6,18}$/.test(v), 'Enter a valid phone number for your partner.').default(''),
+  userKey: z.string().uuid().optional(),
+  fields: z.record(z.string().max(40), z.string().max(80)).default({}),
+});
+export type PartnerInput = z.input<typeof partnerSchema>;
 export const registrationSchema = eventViewerSchema.extend({
   name: z.string().trim().min(1, 'Enter your name.').max(80),
   phone: z.string().trim().regex(/^\+?[0-9][0-9 -]{6,18}$/, 'Enter a valid phone number.'),
   note: z.string().trim().max(300).default(''),
   guests: z.coerce.number().int().min(1).max(MAX_PARTY).default(1),
   fields: z.record(z.string().max(40), z.string().max(80)).default({}),
-  /** Names of the extra people (places 2, 3 …), in order; blank ones show as the registrant's guest. */
-  guestNames: z.array(z.string().trim().max(80)).max(MAX_PARTY - 1).default([]),
+  /** Each extra place is its own attendee: a name (or a chosen member), optional phone and optional sign-up details. */
+  partners: z.array(partnerSchema).max(MAX_PARTY - 1).default([]),
 });
 export const rosterActionSchema = eventViewerSchema.extend({
   action: z.enum(['checkin', 'undo_checkin', 'excuse', 'restore', 'remove']),
@@ -64,6 +71,8 @@ export const findCatalogueEvent = (id: string): ArenaEvent | undefined => arenaE
 export type EventView = ArenaEvent & { hostKey: string; clubId?: string; membersOnly: boolean; hosted: boolean };
 export type Attendee = { key: string; name: string; avatar: string; guests: number; guest?: boolean };
 /** Guest names live in the ticket's saved answers as guest_2, guest_3 … so no extra column is needed. */
+/** Which registrant a partner's place belongs to (saved with the partner's own answers). */
+export const partyOf = (fields: Record<string, string>) => fields['party'] ?? '';
 export const guestKey = (place: number) => `guest_${place}`;
 export const guestNamesOf = (fields: Record<string, string>, guests: number): string[] => Array.from({ length: Math.max(0, guests - 1) }, (_, i) => (fields[guestKey(i + 2)] ?? '').trim());
 export type Ticket = { id: string; code: string; name: string; phone: string; note: string; guests: number; status: string; checkedInAt: string | null; fields: Record<string, string> };

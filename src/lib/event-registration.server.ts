@@ -42,9 +42,16 @@ export async function loadEvent(client: Db, id: string): Promise<EventView | nul
 
 /** Public attendee wall: display name and photo only, in sign-up order. Phone numbers and notes never leave the roster. */
 export async function loadWall(admin: Db, id: string): Promise<{ wall: Attendee[]; taken: number }> {
-  const r = await admin.from('event_registrations').select('attendee_key,guests,status,custom_fields').eq('event_id', id).order('created_at', { ascending: true });
+  const r = await admin.from('event_registrations').select('attendee_key,name,guests,status,custom_fields').eq('event_id', id).order('created_at', { ascending: true });
   if (r.error) throw new Error('Attendees could not be loaded.');
   const going = (r.data ?? []).filter(x => x.status === 'going');
   const people = await resolvePeople(admin, going.map(x => x.attendee_key));
-  return { taken: seatsTaken(going), wall: going.flatMap(x => { const owner = people.get(x.attendee_key)?.name || 'Member'; const saved = typeof x.custom_fields === 'object' && x.custom_fields ? x.custom_fields as Record<string, unknown> : {}; const guests = Array.from({ length: Math.max(0, x.guests - 1) }, (_, i) => { const n = saved[guestKey(i + 2)]; return { key: `${x.attendee_key}#${i + 2}`, name: typeof n === 'string' && n.trim() ? n.trim() : `${owner} +${i + 1}`, avatar: '', guests: 1, guest: true }; }); return [{ key: x.attendee_key, name: owner, avatar: people.get(x.attendee_key)?.avatar || '', guests: 1 }, ...guests]; }) };
+  return { taken: seatsTaken(going), wall: going.flatMap(x => {
+    const synthetic = x.attendee_key.includes('#');
+    const owner = synthetic ? x.name : people.get(x.attendee_key)?.name || x.name || 'Member';
+    const saved = typeof x.custom_fields === 'object' && x.custom_fields ? x.custom_fields as Record<string, unknown> : {};
+    // Older sign-ups saved extra places as a count (and maybe names); each still shows as its own person.
+    const legacy = Array.from({ length: Math.max(0, x.guests - 1) }, (_, i) => { const n = saved[guestKey(i + 2)]; return { key: `${x.attendee_key}#${i + 2}`, name: typeof n === 'string' && n.trim() ? n.trim() : `${owner} +${i + 1}`, avatar: '', guests: 1, guest: true }; });
+    return [{ key: x.attendee_key, name: owner, avatar: synthetic ? '' : people.get(x.attendee_key)?.avatar || '', guests: 1, ...(synthetic ? { guest: true } : {}) }, ...legacy];
+  }) };
 }
