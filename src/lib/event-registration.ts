@@ -17,6 +17,8 @@ export const registrationSchema = eventViewerSchema.extend({
   note: z.string().trim().max(300).default(''),
   guests: z.coerce.number().int().min(1).max(MAX_PARTY).default(1),
   fields: z.record(z.string().max(40), z.string().max(80)).default({}),
+  /** Names of the extra people (places 2, 3 …), in order; blank ones show as the registrant's guest. */
+  guestNames: z.array(z.string().trim().max(80)).max(MAX_PARTY - 1).default([]),
 });
 export const rosterActionSchema = eventViewerSchema.extend({
   action: z.enum(['checkin', 'undo_checkin', 'excuse', 'restore', 'remove']),
@@ -60,6 +62,9 @@ export function canManageEvent(v: { actor: string; hostKey: string; hosted: bool
 export const canOpenEvent = (e: { id: string; kind: string }) => (e.kind === 'activity' || e.kind === 'tournament') && !e.id.startsWith('draft-') && (e.id.startsWith('hosted-') || arenaEvents.some(x => x.id === e.id));
 export const findCatalogueEvent = (id: string): ArenaEvent | undefined => arenaEvents.find(e => e.id === id && canOpenEvent(e));
 export type EventView = ArenaEvent & { hostKey: string; clubId?: string; membersOnly: boolean; hosted: boolean };
-export type Attendee = { key: string; name: string; avatar: string; guests: number };
+export type Attendee = { key: string; name: string; avatar: string; guests: number; guest?: boolean };
+/** Guest names live in the ticket's saved answers as guest_2, guest_3 … so no extra column is needed. */
+export const guestKey = (place: number) => `guest_${place}`;
+export const guestNamesOf = (fields: Record<string, string>, guests: number): string[] => Array.from({ length: Math.max(0, guests - 1) }, (_, i) => (fields[guestKey(i + 2)] ?? '').trim());
 export type Ticket = { id: string; code: string; name: string; phone: string; note: string; guests: number; status: string; checkedInAt: string | null; fields: Record<string, string> };
 export type RosterRow = Ticket & { key: string; avatar: string };

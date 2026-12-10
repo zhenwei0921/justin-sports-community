@@ -20,7 +20,7 @@ import { useLang } from '@/lib/i18n';
 import { sports } from '@/lib/catalog';
 import { checkFields, describeFields, visibleFields, type FieldValues } from '@/lib/event-fields';
 import { daysUntil } from '@/lib/club-schedule';
-import { MAX_PARTY, canRegister, eventStatus, registrationSchema, type Attendee, type EventStatus, type EventView, type RosterRow, type Ticket } from '@/lib/event-registration';
+import { MAX_PARTY, canRegister, guestNamesOf, eventStatus, registrationSchema, type Attendee, type EventStatus, type EventView, type RosterRow, type Ticket } from '@/lib/event-registration';
 import { cancelRegistration, getEventPublic, getEventViewer, manageRegistration, registerForEvent } from '@/lib/event-registration.functions';
 
 type PublicData = { event: EventView | null; wall: Attendee[]; taken: number };
@@ -43,6 +43,7 @@ export function EventPage({ id, initial, checkin, openTicket }: { id: string; in
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({ name: '', phone: '', note: '', guests: 1 });
+  const [guestNames, setGuestNames] = useState<string[]>([]);
   const [fields, setFields] = useState<FieldValues>({});
   const [scan, setScan] = useState(checkin);
   const [recapOpen, setRecapOpen] = useState(false);
@@ -89,7 +90,7 @@ export function EventPage({ id, initial, checkin, openTicket }: { id: string; in
     e.preventDefault(); setError('');
     const extra = checkFields(event?.sport ?? '', fields);
     if (!extra.ok) { setError(t(`Please complete: ${extra.field.en}`, `请填写：${extra.field.zh}`)); return; }
-    const parsed = registrationSchema.safeParse({ id, identity: actor, ...form, fields: extra.values });
+    const parsed = registrationSchema.safeParse({ id, identity: actor, ...form, fields: extra.values, guestNames: guestNames.slice(0, form.guests - 1) });
     if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? ''); return; }
     setBusy(true);
     try { await signUp({ data: parsed.data }); await refresh(); setFormOpen(false); setTicketOpen(true); } catch (err) { fail(err); } finally { setBusy(false); }
@@ -136,7 +137,7 @@ export function EventPage({ id, initial, checkin, openTicket }: { id: string; in
       <section className="ev-wall" aria-label={t('Attendees', '参加名单')}>
         <header><h2><Users size={17} />{t('Who is going', '参加名单')}</h2><span>{taken} / {event.spots} {t('joined', '人已报名')}{left > 0 && status !== 'ended' ? ` · ${t(`${left} left`, `仅剩 ${left} 席`)}` : ''}</span></header>
         <div className="ev-progress" role="progressbar" aria-valuemin={0} aria-valuemax={event.spots} aria-valuenow={Math.min(taken, event.spots)}><i style={{ width: `${Math.min(100, (taken / event.spots) * 100)}%` }} /></div>
-        {wall.length ? <ul className="ev-people">{wall.map(p => <li key={p.key}><QuickProfile id={p.key} name={p.name} avatar={p.avatar} size={48} /><span>{p.name}</span>{p.guests > 1 && <small>+{p.guests - 1}</small>}</li>)}</ul>
+        {wall.length ? <ul className="ev-people">{wall.map(p => <li key={p.key}>{p.guest ? <PersonAvatar name={p.name} avatar={p.avatar} size={48} /> : <QuickProfile id={p.key} name={p.name} avatar={p.avatar} size={48} />}<span>{p.name}</span></li>)}</ul>
           : <p className="text-muted-foreground text-sm">{t('No one has signed up yet. Be the first.', '还没有人报名，来做第一个吧。')}</p>}
       </section>
 
@@ -153,7 +154,7 @@ export function EventPage({ id, initial, checkin, openTicket }: { id: string; in
         {(viewer.data?.roster ?? []).length === 0 && <p className="text-muted-foreground text-sm">{t('Sign-ups will appear here with their contact details.', '报名者及其联系方式会显示在这里。')}</p>}
         <ul>{(viewer.data?.roster ?? []).map((r: RosterRow) => <li key={r.id} className={r.status === 'excused' ? 'is-excused' : ''}>
           <PersonAvatar name={r.name} avatar={r.avatar} size={40} />
-          <div className="ev-roster-info"><strong>{r.name}{r.guests > 1 ? ` +${r.guests - 1}` : ''}</strong><a href={`tel:${r.phone.replace(/[^+0-9]/g, '')}`}><Phone size={13} />{r.phone}</a><FieldChips sport={event.sport} values={r.fields} zh={lang === 'zh'} />{r.note && <small>{r.note}</small>}<small>{r.code}{r.status === 'excused' ? ` · ${t('On leave', '已请假')}` : r.checkedInAt ? ` · ${t('Checked in', '已签到')}` : ''}</small></div>
+          <div className="ev-roster-info"><strong>{r.name}{r.guests > 1 ? ` +${r.guests - 1}` : ''}</strong>{r.guests > 1 && <small>{guestNamesOf(r.fields, r.guests).map((n, i) => n || `+${i + 1}`).join(', ')}</small>}<a href={`tel:${r.phone.replace(/[^+0-9]/g, '')}`}><Phone size={13} />{r.phone}</a><FieldChips sport={event.sport} values={r.fields} zh={lang === 'zh'} />{r.note && <small>{r.note}</small>}<small>{r.code}{r.status === 'excused' ? ` · ${t('On leave', '已请假')}` : r.checkedInAt ? ` · ${t('Checked in', '已签到')}` : ''}</small></div>
           <div className="ev-roster-actions">
             {r.status === 'going' && <Button size="sm" variant={r.checkedInAt ? 'outline' : 'sport'} onClick={() => void act(r.checkedInAt ? 'undo_checkin' : 'checkin', { registrationId: r.id })}>{r.checkedInAt ? t('Undo', '撤销签到') : t('Check in', '签到')}</Button>}
             <Button size="sm" variant="ghost" onClick={() => void act(r.status === 'excused' ? 'restore' : 'excuse', { registrationId: r.id })}>{r.status === 'excused' ? t('Restore', '恢复') : t('Mark leave', '标记请假')}</Button>
@@ -178,6 +179,7 @@ export function EventPage({ id, initial, checkin, openTicket }: { id: string; in
         <label>{t('Name', '姓名')}<Input value={form.name} maxLength={80} autoComplete="name" onChange={e => setForm({ ...form, name: e.target.value })} required /></label>
         <label>{t('Phone number', '联系电话')}<Input value={form.phone} type="tel" inputMode="tel" autoComplete="tel" placeholder="+60 12-345 6789" onChange={e => setForm({ ...form, phone: e.target.value })} required /></label>
         <div className="ev-party"><span>{t('Places', '人数')}</span><div role="group" aria-label={t('Places', '人数')}>{Array.from({ length: Math.min(MAX_PARTY, Math.max(1, left)) }, (_, i) => i + 1).map(n => <button type="button" key={n} aria-pressed={form.guests === n} onClick={() => setForm({ ...form, guests: n })}>{n}</button>)}</div></div>
+        {form.guests > 1 && <fieldset className="ev-fields"><strong>{t('Who is coming with you?', '同行的人')}</strong>{Array.from({ length: form.guests - 1 }, (_, i) => <label key={i}>{t(`Guest ${i + 1} name`, `同行 ${i + 1} 姓名`)} ({t('optional', '选填')})<Input value={guestNames[i] ?? ''} maxLength={80} onChange={e => setGuestNames(prev => { const next = [...prev]; next[i] = e.target.value; return next; })} /></label>)}</fieldset>}
         {extraFields.length > 0 && <fieldset className="ev-fields"><strong>{sportName} · {t('Sign-up details', '报名信息')}</strong>
           {extraFields.map(f => f.type === 'choice' ? <div key={f.key} className="ev-field"><span>{t(f.en, f.zh)}{!f.required && ` (${t('optional', '选填')})`}</span><div role="group" aria-label={t(f.en, f.zh)}>{(f.options ?? []).map(o => <button type="button" key={o[0]} aria-pressed={fields[f.key] === o[0]} onClick={() => setFields({ ...fields, [f.key]: fields[f.key] === o[0] && !f.required ? '' : o[0] })}>{t(o[1], o[2])}</button>)}</div></div>
             : f.type === 'check' ? <label key={f.key} className="ev-check"><input type="checkbox" checked={fields[f.key] === 'yes'} onChange={e => setFields({ ...fields, [f.key]: e.target.checked ? 'yes' : '' })} /><span>{t(f.en, f.zh)}</span></label>
@@ -210,7 +212,7 @@ function TicketCard({ ticket, event, zh, locale, fixedDate }: { ticket: Ticket; 
   return <article className="ev-ticket">
     <header><small>JustIn Sports · {t('Event pass', '电子票')}</small><DialogTitle>{event.title}</DialogTitle><DialogDescription>{t('Show this code to the host at the venue.', '到场时向主办方出示此二维码。')}</DialogDescription></header>
     <dl>
-      <div><dt>{t('Holder', '持票人')}</dt><dd>{ticket.name}{ticket.guests > 1 ? ` +${ticket.guests - 1}` : ''}</dd></div>
+      <div><dt>{t('Holder', '持票人')}</dt><dd>{ticket.name}{ticket.guests > 1 ? ` +${ticket.guests - 1}` : ''}{ticket.guests > 1 && <small className="block">{guestNamesOf(ticket.fields, ticket.guests).map((n, i) => n || `+${i + 1}`).join(', ')}</small>}</dd></div>
       <div><dt>{t('When', '时间')}</dt><dd>{fixedDate ? new Date(event.date).toLocaleString(locale, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : event.date}</dd></div>
       <div><dt>{t('Venue', '场地')}</dt><dd>{event.place}</dd></div>
       <div><dt>{t('Ticket no.', '票号')}</dt><dd className="ev-code">{ticket.code}</dd></div>

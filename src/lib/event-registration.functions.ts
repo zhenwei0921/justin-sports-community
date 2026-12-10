@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { resolvePeople } from '@/lib/identity-display';
-import { canManageEvent, canRegister, eventIdSchema, eventStatus, eventViewerSchema, registrationSchema, rosterActionSchema, seatsTaken, ticketCode, type EventView, type RosterRow, type Ticket } from '@/lib/event-registration';
+import { canManageEvent, canRegister, eventIdSchema, eventStatus, eventViewerSchema, guestKey, registrationSchema, rosterActionSchema, seatsTaken, ticketCode, type EventView, type RosterRow, type Ticket } from '@/lib/event-registration';
 import { checkFields } from '@/lib/event-fields';
 import { loadEvent, loadWall, publicEventClient } from '@/lib/event-registration.server';
 
@@ -80,7 +80,7 @@ export const registerForEvent = createServerFn({ method: 'POST' }).middleware([r
   if (data.guests > event.spots - taken) throw new Error(`Only ${event.spots - taken} place(s) left.`);
   const r = await admin.from('event_registrations').insert({
     event_id: data.id, attendee_key: data.identity, user_id: context.userId, host_key: event.hosted ? '' : event.hostKey,
-    name: data.name, phone: data.phone, note: data.note, guests: data.guests, custom_fields: extra.values,
+    name: data.name, phone: data.phone, note: data.note, guests: data.guests, custom_fields: { ...extra.values, ...Object.fromEntries(data.guestNames.slice(0, data.guests - 1).map((n, i) => [guestKey(i + 2), n]).filter(([, n]) => n)) },
     ticket_code: ticketCode(event.date, Date.now(), crypto.getRandomValues(new Uint8Array(4))),
   }).select(COLS).single();
   if (r.error) throw new Error(r.error.code === '23505' ? 'You are already registered for this event.' : 'Your registration could not be saved. Please try again.');
