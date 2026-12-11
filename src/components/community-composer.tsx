@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { communityCategories, communityPostSchema, useCommunityText, type CommunityCategory, type PostTag } from '@/lib/community';
+import { postBackgrounds } from '@/lib/post-backgrounds';
 import { compressCommunityPhoto, readMedia, textPostCover, videoCover } from '@/lib/community-media';
 import { sports } from '@/lib/catalog';
 import { arenaEvents, merchants } from '@/lib/catalog';
@@ -45,6 +46,7 @@ export function CommunityComposer({ open: controlledOpen, onOpenChange, hideTrig
   const [audio, setAudio] = useState<string>();
   const [audioName, setAudioName] = useState('');
   const [tags, setTags] = useState<PostTag[]>([]);
+  const [background, setBackground] = useState<string>('photo');
   const [recapId, setRecapId] = useState('');
   const { events: allEvents } = useArenaEvents(); const nowMs = useNow();
   // Event recap (photo return): an explicit choice of one event that has already started. Nothing is matched by date.
@@ -91,7 +93,7 @@ export function CommunityComposer({ open: controlledOpen, onOpenChange, hideTrig
     if (!communityPostSchema.safeParse({ text, photos, video }).success) { setError(t('Add text, photos or a video.')); return; }
     setBusy(true);
     try {
-      const image = photos[0] ?? cover ?? (!video ? await textPostCover(text.trim(), category) : undefined);
+      const image = photos[0] ?? cover ?? (!video ? await textPostCover(text.trim(), category, { background, sport }) : undefined);
       // The video cover is metadata, not an extra photo: one selected photo + one video always makes two slides.
       await addPost({ text: text.trim(), sport, category, region: findCity(city)?.name ?? city, photos: photos.length ? photos : !video && image ? [image] : [], ...(image ? { image } : {}), ...(video ? { video, ...(cover ? { videoPoster: cover } : {}) } : {}), ...(audio ? { audio, audioName } : {}), tags: [...tags, ...recapTag] });
       setOpen(false); setText(''); setPhotos([]); setVideo(undefined); setCover(undefined); setCustomCover(false); setAudio(undefined); setAudioName(''); setTags([]); setRecapId('');
@@ -105,6 +107,7 @@ export function CommunityComposer({ open: controlledOpen, onOpenChange, hideTrig
       <DialogDescription>{identity === 'lin-yu' || identity === 'jia-xin' || identity === 'justin-sports' ? account?.identities.find(i => i.id === identity)?.name : account?.profile.name}</DialogDescription>
       <form className="phase-form" onSubmit={submit}><PublishAsSelect />
         <label>{t('Caption')}<Textarea value={text} onChange={e => setText(e.target.value)} maxLength={1500} rows={4} placeholder={t('Share a moment…')} /></label>
+        {!photos.length && !video && <div className="composer-backgrounds" role="radiogroup" aria-label={zh ? '文字背景' : 'Text background'}><span>{zh ? '文字背景（没有照片时使用）' : 'Background (used when there is no photo)'}</span><div>{postBackgrounds.map(b => <button type="button" key={b.id} role="radio" aria-checked={background === b.id} aria-label={zh ? b.zh : b.en} className={background === b.id ? 'is-active' : ''} style={{ backgroundImage: b.id === 'photo' && sports.find(s => s.id === sport)?.image ? `linear-gradient(160deg, rgb(8 16 12 / 45%), rgb(8 16 12 / 70%)), url(${sports.find(s => s.id === sport)?.image})` : `linear-gradient(150deg, ${b.colors[0]}, ${b.colors[1]})` }} onClick={() => setBackground(b.id)}><small>{zh ? b.zh : b.en}</small></button>)}</div></div>}
         <div className="phase-form-row"><label>{t('Sport')}<select value={sport} onChange={e => setSport(e.target.value)}>{sports.map(c => <option key={c.id} value={c.id}>{t(c.name)}</option>)}</select></label><label>{t('Category')}<select value={category} onChange={e => setCategory(e.target.value as CommunityCategory)}>{communityCategories.filter(c => c !== 'All' && canPostInCategory(c, author)).map(c => <option key={c} value={c}>{t(c)}</option>)}</select></label></div>
         <label>{t('City')}<LocationPicker value={city} onChange={setCity} zh={zh} allowAnywhere={false} citiesOnly label={t('City')} /></label>
         <div className="community-upload-tools">

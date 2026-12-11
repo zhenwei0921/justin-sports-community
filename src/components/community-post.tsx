@@ -1,5 +1,6 @@
 import { PostVideoCover, PostVideoPlayer } from '@/components/post-video';
 import { isReel } from '@/lib/reels';
+import { autoTone } from '@/lib/post-backgrounds';
 import { useSocial } from '@/lib/social';
 import { useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
@@ -47,7 +48,7 @@ function PostCarousel({ post, photos, onPhoto }: { post: Post; photos: string[];
 }
 /** `manage` offers post settings; PostSettings itself shows them only to the identity that owns the post or its page. */
 /** Posts without a picture get a generated cover: the sport's photo (or a colour wash) behind the text, always the same shape as a photo. */
-const coverTone = (sport: string) => String([...sport].reduce((n, c) => n + c.charCodeAt(0), 0) % 6);
+const coverTone = autoTone;
 const coverImage = (sport: string): React.CSSProperties | undefined => { const image = sports.find(s => s.id === sport)?.image; return image ? { backgroundImage: `linear-gradient(160deg, oklch(0.12 0.02 140 / 62%), oklch(0.12 0.02 140 / 88%)), url(${image})` } : undefined; };
 
 export function PostCard({ post, member, compact = false, onChanged, manage = false, detail = false, reelScope = false }: { post: Post; member: Member; compact?: boolean; onChanged?: () => void; manage?: boolean; detail?: boolean; reelScope?: boolean }) {
@@ -99,14 +100,24 @@ export function PostCard({ post, member, compact = false, onChanged, manage = fa
     : post.video && !mixed ? <PostVideoPlayer src={post.video} poster={videoPoster} alt={post.text} />
     : mixed || (!compact && photos.length > 1) ? <PostCarousel post={post} photos={photos} onPhoto={setOpenPhoto} />
     : photos[0] ? <Button variant="ghost" className="plaza-media" onClick={() => compact ? setDetails(true) : setOpenPhoto(0)} aria-label={post.text || t('Open photo')}><img src={photos[0]} alt={post.text} loading="lazy" />{photos.length > 1 && <span className="plaza-photo-count">{photos.length}</span>}</Button> : <Button variant="ghost" className="plaza-text-cover" data-tone={coverTone(post.sport)} style={coverImage(post.sport)} onClick={() => setDetails(true)}><span>{t(post.category ?? 'Lifestyle')}</span><strong>{t(post.text)}</strong><small>{sportName(post.sport).toUpperCase()} · JUSTIN SPORTS</small></Button>;
+  // One post page everywhere (Community, profiles and /posts/$id): author, media, text, actions, then the comments below.
+  if (detail) return <div className="post-detail-view" id={post.id}>
+    <PostAuthor member={member} />
+    {post.video && <PostVideoPlayer src={post.video} poster={videoPoster} alt={post.text} />}
+    {photos.length > 0 && <div className="post-detail-photos">{photos.map((src, i) => <Button key={i} variant="ghost" onClick={() => setOpenPhoto(i)} aria-label={`${t('Open photo')} ${i + 1}`}><img src={src} alt={post.text} /></Button>)}</div>}
+    <p className="post-detail-text">{t(post.text)}</p>{tags}{music}{actions}{actionError && <small role="alert">{actionError}</small>}
+    <PostComments post={post} member={member} open inline onOpenChange={() => {}} />
+    <SharePostSheet post={post} open={shareOpen} onOpenChange={setShareOpen} />
+    <PhotoViewer photos={photos.map(src => ({ src, caption: post.text }))} index={openPhoto} onChange={setOpenPhoto} />
+  </div>;
   return <article className={`plaza-card ${compact ? '' : 'plaza-card-full'}`} id={post.id}>
     {media}
     <div className="plaza-card-body"><div className="plaza-card-meta"><span>{t(post.category ?? 'Training')}</span>{post.club && <Link to="/communities/$id" params={{ id: post.memberId }} className="plaza-club-tag">{post.club}</Link>}<small>{post.cloud ? new Date(post.createdAt ?? 0).toLocaleDateString() : t(post.local ? 'Local preview' : 'Example post')}</small></div>
       <Button variant="ghost" className="plaza-caption" onClick={() => setDetails(true)}>{t(post.text)}</Button>
       {tags}<div className="plaza-author-row"><PostAuthor member={member} />{compact && settings}</div>{music}{actions}{actionError && <small role="alert">{actionError}</small>}
     </div>
-    <Dialog open={details} onOpenChange={setDetails}><DialogContent className="phase-dialog post-detail"><DialogTitle>{member.name}</DialogTitle><DialogDescription>{t(post.category ?? 'Training')} · {t(post.region ?? '')}</DialogDescription><PostAuthor member={member} />{post.video && <PostVideoPlayer src={post.video} poster={videoPoster} alt={post.text} />}{photos.length > 0 && <div className="post-detail-photos">{photos.map((src, i) => <Button key={i} variant="ghost" onClick={() => setOpenPhoto(i)} aria-label={`${t('Open photo')} ${i + 1}`}><img src={src} alt={post.text} /></Button>)}</div>}<p>{t(post.text)}</p>{tags}{music}{actions}</DialogContent></Dialog>
-    {detail ? <PostComments post={post} member={member} open inline onOpenChange={() => {}} /> : <PostComments post={post} member={member} open={commentsOpen} onOpenChange={setCommentsOpen} />}
+    <Dialog open={details} onOpenChange={setDetails}><DialogContent className="phase-dialog post-detail"><DialogTitle>{member.name}</DialogTitle><DialogDescription>{t(post.category ?? 'Training')} · {t(post.region ?? '')}</DialogDescription><PostCard post={post} member={member} detail manage={manage} onChanged={() => { setDetails(false); onChanged?.(); }} /></DialogContent></Dialog>
+    <PostComments post={post} member={member} open={commentsOpen} onOpenChange={setCommentsOpen} />
     <SharePostSheet post={post} open={shareOpen} onOpenChange={setShareOpen} />
     <PhotoViewer photos={photos.map(src => ({ src, caption: post.text }))} index={openPhoto} onChange={setOpenPhoto} />
     <QuickCheckout offer={offer} onClose={() => setOffer(null)} />

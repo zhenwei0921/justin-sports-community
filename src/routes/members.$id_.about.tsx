@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { ArrowLeft, ArrowRight, Pencil, Check, Loader2 } from 'lucide-react';
+import { ArrowRight, Pencil, Check, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { useRouter } from '@tanstack/react-router';
 import { useServerFn } from '@tanstack/react-start';
@@ -31,7 +31,7 @@ function MemberAbout() {
   const publicMember=Route.useLoaderData();const example=findMember(id);
   const member = publicMember ? { ...publicMember, ...(example ? {clubs:example.clubs,avatar:publicMember.avatar || example.avatar}: {}) } : example;
   if (!member) return <section className="section site-container"><h1>{t('MEMBER NOT FOUND.')}</h1></section>;
-  return <section className="section site-container member-about"><Button variant="outline" asChild><Link to="/members/$id" params={{ id }}><ArrowLeft />{member.name}</Link></Button><p className="section-label">{t('Details')}</p><h1 className="section-heading">{member.name}</h1><AboutBlock id={id} bio={member.bio} /><DetailsSection id={id} label={member.badge} />{id === 'lin-yu' && <video className="member-about-cover" src={brandVideo.url} poster={albumGroups[0]?.slides[0]?.src} controls playsInline preload="none" />}{id === 'lin-yu' && <Link to="/lin-yu" className="amb-album-btn mt-6">{t('Open the official album')} <ArrowRight size={18} /></Link>}<ProfileAlbumEditor key={id} member={member} posts={posts.filter(p => p.memberId === id)} /></section>;
+  return <section className="section site-container member-about"><p className="section-label">{t('Details')}</p><h1 className="section-heading">{member.name}</h1><AboutBlock id={id} bio={member.bio} /><DetailsSection id={id} label={member.badge} />{id === 'lin-yu' && <video className="member-about-cover" src={brandVideo.url} poster={albumGroups[0]?.slides[0]?.src} controls playsInline preload="none" />}{id === 'lin-yu' && <Link to="/lin-yu" className="amb-album-btn mt-6">{t('Open the official album')} <ArrowRight size={18} /></Link>}<ProfileAlbumEditor key={id} member={member} posts={posts.filter(p => p.memberId === id)} /></section>;
 }
 
 function AboutBlock({ id, bio }: { id: string; bio: string }) {

@@ -1,3 +1,4 @@
+import { RouteBack } from '@/components/route-back';
 import { SportSurvey } from '@/components/sport-survey';
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -142,7 +143,7 @@ function RootComponent() {
         <AppExperienceProvider>
         <LinYuChatProvider>
         <Header />
-        <main><Outlet /></main>
+        <main><RouteBack /><Outlet /></main>
         <Footer />
         <SportSurvey />
         </LinYuChatProvider>

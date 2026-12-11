@@ -9,7 +9,7 @@ export const communityCategories = ['All', 'Training', 'Nutrition', 'Gear Review
 export type CommunityCategory = typeof communityCategories[number];
 export type CommunityTab = 'Explore' | 'Following' | 'Clubs' | 'Nearby';
 export const DEFAULT_COMMUNITY_TAB: CommunityTab = 'Explore';
-export type PostTag = { kind: 'product' | 'event' | 'merchant' | 'recap' | 'reel'; id: string };
+export type PostTag = { kind: 'product' | 'event' | 'merchant' | 'recap' | 'reel' | 'bg'; id: string };
 export type CommunityPreferences = { interests: string[]; city: string; category: string; sport: string; sort: 'interests' | 'popular' | 'latest'; clubIds?: string[] };
 export function selectCommunityPosts(posts: Post[], tab: CommunityTab, followed: string[], preferences: CommunityPreferences) {
   const filtered = posts.filter(p => (tab !== 'Following' || followed.includes(p.memberId)) &&

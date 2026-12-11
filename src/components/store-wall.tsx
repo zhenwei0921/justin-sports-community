@@ -10,6 +10,7 @@ import { findMerchant } from '@/lib/catalog';
 import { listShopProducts } from '@/lib/shop-products.functions';
 import { productOffer } from '@/lib/shop-products';
 import { useCommunityText } from '@/lib/community';
+import { autoTone } from '@/lib/post-backgrounds';
 
 type Item = { offer: Offer; seller: { to: '/merchants/$id' | '/members/$id'; id: string; name: string } | null };
 
@@ -25,7 +26,9 @@ export function StoreWall() {
   ];
   return <>
     <div className="plaza-matrix" role="tabpanel" aria-label={t('Store')}>{[0, 1].map(column => <div className="plaza-column" key={column}>{items.filter((_, i) => i % 2 === column).map(({ offer: o, seller }) => <article className="plaza-card" key={o.id}>
-      {o.image && <button type="button" className="plaza-media" aria-label={t(o.title)} onClick={() => setOffer(o)}><img src={o.image} alt={t(o.title)} loading="lazy" /></button>}
+      {o.image
+        ? <button type="button" className="plaza-media" aria-label={t(o.title)} onClick={() => setOffer(o)}><img src={o.image} alt={t(o.title)} loading="lazy" /></button>
+        : <Button variant="ghost" className="plaza-text-cover" data-tone={autoTone(o.id)} aria-label={t(o.title)} onClick={() => setOffer(o)}><span>{t(o.kind === 'membership' ? 'Membership' : 'Products')}</span><strong>{t(o.title)}</strong><small>{o.price ? `RM ${o.price}` : t('Free')} · JUSTIN STORE</small></Button>}
       <div className="plaza-card-body">
         <div className="plaza-card-meta"><span>{t(o.kind === 'membership' ? 'Membership' : 'Products')}</span>{seller && <Link to={seller.to} params={{ id: seller.id }} className="plaza-club-tag">{seller.name}<ArrowUpRight size={12} /></Link>}</div>
         <Button variant="ghost" className="plaza-caption" onClick={() => setOffer(o)}>{t(o.title)}</Button>

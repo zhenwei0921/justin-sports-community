@@ -1,3 +1,5 @@
+import { postBackgrounds, autoTone } from '@/lib/post-backgrounds';
+import { sportName, sports } from '@/lib/catalog';
 export function readMedia(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -22,18 +24,30 @@ export async function compressCommunityPhoto(file: File): Promise<string> {
     return canvas.toDataURL('image/jpeg', .8);
   } finally { URL.revokeObjectURL(url); }
 }
-export async function textPostCover(text: string, category: string): Promise<string> {
+const loadImage = (src: string) => new Promise<HTMLImageElement | null>(resolve => { const image = new Image(); image.onload = () => resolve(image); image.onerror = () => resolve(null); image.src = src; });
+
+/** Draws the cover for a text-only post: the chosen background (sport photo or colour wash) with the text on top. */
+export async function textPostCover(text: string, category: string, o: { background?: string | undefined; sport?: string | undefined } = {}): Promise<string> {
   await document.fonts.ready;
   const canvas = document.createElement('canvas');
   canvas.width = 900; canvas.height = 1100;
   const context = canvas.getContext('2d');
   if (!context) throw new Error('Image processing unavailable');
-  const styles = getComputedStyle(document.documentElement);
-  const primary = styles.getPropertyValue('--primary').trim();
-  const background = styles.getPropertyValue('--background').trim();
-  const foreground = styles.getPropertyValue('--foreground').trim();
-  context.fillStyle = background; context.fillRect(0, 0, 900, 1100);
+  const choice = postBackgrounds.find(b => b.id === o.background) ?? postBackgrounds.find(b => b.id === autoTone(o.sport ?? '')) ?? postBackgrounds[1];
+  const [from, to] = choice.colors;
+  const wash = context.createLinearGradient(0, 0, 900, 1100); wash.addColorStop(0, from); wash.addColorStop(1, to);
+  context.fillStyle = wash; context.fillRect(0, 0, 900, 1100);
+  const photo = choice.id === 'photo' ? sports.find(s => s.id === o.sport)?.image : undefined;
+  const picture = photo ? await loadImage(photo) : null;
+  if (picture) {
+    const scale = Math.max(900 / picture.width, 1100 / picture.height);
+    context.drawImage(picture, (900 - picture.width * scale) / 2, (1100 - picture.height * scale) / 2, picture.width * scale, picture.height * scale);
+    const shade = context.createLinearGradient(0, 0, 0, 1100); shade.addColorStop(0, 'rgba(8,16,12,.62)'); shade.addColorStop(1, 'rgba(8,16,12,.88)');
+    context.fillStyle = shade; context.fillRect(0, 0, 900, 1100);
+  }
+  const primary = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
   context.fillStyle = primary; context.fillRect(60, 72, 60, 8);
+  context.fillStyle = '#ffffff';
   context.font = '600 28px "DM Sans", sans-serif'; context.fillText(category.toUpperCase(), 60, 132);
   let size = 64;
   const wrap = () => {
@@ -48,10 +62,9 @@ export async function textPostCover(text: string, category: string): Promise<str
   };
   let lines = wrap();
   while (lines.length * size * 1.4 > 710 && size > 22) { size -= 2; lines = wrap(); }
-  context.fillStyle = foreground;
   lines.forEach((line, i) => context.fillText(line, 60, 245 + i * size * 1.4));
   context.font = '600 30px "Barlow Condensed", sans-serif'; context.fillStyle = primary;
-  context.fillText('JUSTIN SPORTS / COMMUNITY', 60, 1040);
+  context.fillText(`${sportName(o.sport ?? '').toUpperCase()} / JUSTIN SPORTS`, 60, 1040);
   return canvas.toDataURL('image/png');
 }
 export function videoCover(file: File): Promise<string | undefined> {

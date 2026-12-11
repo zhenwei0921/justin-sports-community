@@ -1383,3 +1383,17 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 .store-wall-head { display: flex; justify-content: flex-end; margin: 8px 0; }
 .plaza-card-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+
+.composer-backgrounds { display:grid; gap:6px; }
+.composer-backgrounds > span { font-size:13px; color:var(--muted-foreground); }
+.composer-backgrounds > div { display:flex; gap:8px; overflow-x:auto; padding-bottom:2px; }
+.composer-backgrounds button { flex:0 0 64px; height:80px; border-radius:10px; border:2px solid transparent; background-size:cover; background-position:center; color:#fff; display:flex; align-items:flex-end; justify-content:center; padding:4px; }
+.composer-backgrounds button small { font-size:10px; text-shadow:0 1px 4px rgb(0 0 0 / 60%); }
+.composer-backgrounds button.is-active { border-color:var(--primary); }
+.route-back { position:sticky; top:0; z-index:30; padding:10px 16px 0; pointer-events:none; }
+.route-back button { pointer-events:auto; display:inline-flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:50%; background:var(--photo-shade); color:var(--photo-foreground); backdrop-filter:blur(6px); }
+
+.post-detail-view { display:grid; gap:1rem; min-width:0; }
+.post-detail-view > .post-detail-text { line-height:1.75; overflow-wrap:anywhere; }
+.post-detail-page { max-width:32rem; margin-inline:auto; }
+.post-detail-page .post-detail-view { padding:1rem; border:1px solid var(--border); border-radius:var(--radius); background:var(--card); }
