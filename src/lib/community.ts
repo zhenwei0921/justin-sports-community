@@ -55,7 +55,7 @@ const words: Record<string, string> = {
   'Create post': '发布动态', 'Create a local preview': '创建本地预览', 'Preview saved': '预览已保存',
   'Saved on this device only. Shared publishing starts with member login in Phase 4.': '仅保存在此设备。第四阶段会员登录开放后才能公开发布。',
   'Display name': '显示名称', 'Caption': '文字内容', 'Share a moment…': '分享运动生活…', 'Category': '分类', 'City': '城市',
-  'Video': '视频', 'Background music': '背景音乐', 'Quick tags': '快捷标签', 'Save preview': '保存预览',
+  'Video': '视频', 'Back': '返回', 'Background music': '背景音乐', 'Quick tags': '快捷标签', 'Save preview': '保存预览',
   'Add text, photos or a video.': '请添加文字、照片或视频。', 'Could not save. Your device storage may be full.': '无法保存，设备存储可能已满。',
   'Processing…': '处理中…', 'Comments': '评论', 'Write a comment…': '写下评论…', 'Add comment': '发送评论',
   'No comments yet.': '还没有评论。', 'No posts here yet.': '这里暂时没有动态。', 'Find people': '发现伙伴',

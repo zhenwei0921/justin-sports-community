@@ -5,7 +5,6 @@ import { useServerFn } from '@tanstack/react-start';
 import { ArrowUpRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { QuickCheckout } from '@/components/quick-checkout';
-import { AddProduct } from '@/components/add-product';
 import { merchantOffers, type Offer } from '@/lib/phase-two';
 import { findMerchant } from '@/lib/catalog';
 import { listShopProducts } from '@/lib/shop-products.functions';
@@ -25,7 +24,6 @@ export function StoreWall() {
     ...merchantOffers.filter(o => o.kind === 'product' || o.kind === 'membership').map(o => { const m = findMerchant(o.merchantId); return { offer: o, seller: m ? { to: '/merchants/$id' as const, id: m.id, name: m.name } : null }; }),
   ];
   return <>
-    <div className="store-wall-head"><AddProduct /></div>
     <div className="plaza-matrix" role="tabpanel" aria-label={t('Store')}>{[0, 1].map(column => <div className="plaza-column" key={column}>{items.filter((_, i) => i % 2 === column).map(({ offer: o, seller }) => <article className="plaza-card" key={o.id}>
       {o.image && <button type="button" className="plaza-media" aria-label={t(o.title)} onClick={() => setOffer(o)}><img src={o.image} alt={t(o.title)} loading="lazy" /></button>}
       <div className="plaza-card-body">

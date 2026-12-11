@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { PhotoViewer } from '@/components/photo-viewer';
 import { QuickCheckout } from '@/components/quick-checkout';
-import { arenaEvents, findMerchant } from '@/lib/catalog';
+import { arenaEvents, findMerchant, sportName, sports } from '@/lib/catalog';
 import { eventOffer, merchantOffers, type Offer } from '@/lib/phase-two';
 import { useCommunityText } from '@/lib/community';
 import { useAccount } from '@/components/account-provider';
@@ -46,6 +46,10 @@ function PostCarousel({ post, photos, onPhoto }: { post: Post; photos: string[];
   </div>;
 }
 /** `manage` offers post settings; PostSettings itself shows them only to the identity that owns the post or its page. */
+/** Posts without a picture get a generated cover: the sport's photo (or a colour wash) behind the text, always the same shape as a photo. */
+const coverTone = (sport: string) => String([...sport].reduce((n, c) => n + c.charCodeAt(0), 0) % 6);
+const coverImage = (sport: string): React.CSSProperties | undefined => { const image = sports.find(s => s.id === sport)?.image; return image ? { backgroundImage: `linear-gradient(160deg, oklch(0.12 0.02 140 / 62%), oklch(0.12 0.02 140 / 88%)), url(${image})` } : undefined; };
+
 export function PostCard({ post, member, compact = false, onChanged, manage = false, detail = false, reelScope = false }: { post: Post; member: Member; compact?: boolean; onChanged?: () => void; manage?: boolean; detail?: boolean; reelScope?: boolean }) {
   const t = useCommunityText();
   const { requireAccount } = useAccount();
@@ -94,7 +98,7 @@ export function PostCard({ post, member, compact = false, onChanged, manage = fa
   const media = post.video && !detail ? <PostVideoCover id={post.id} src={post.video} poster={videoPoster} alt={post.text} count={mixed ? photos.length + 1 : undefined} reel={isReel(post)} author={reelScope ? post.memberId : undefined} />
     : post.video && !mixed ? <PostVideoPlayer src={post.video} poster={videoPoster} alt={post.text} />
     : mixed || (!compact && photos.length > 1) ? <PostCarousel post={post} photos={photos} onPhoto={setOpenPhoto} />
-    : photos[0] ? <Button variant="ghost" className="plaza-media" onClick={() => compact ? setDetails(true) : setOpenPhoto(0)} aria-label={post.text || t('Open photo')}><img src={photos[0]} alt={post.text} loading="lazy" />{photos.length > 1 && <span className="plaza-photo-count">{photos.length}</span>}</Button> : <Button variant="ghost" className="plaza-text-cover" onClick={() => setDetails(true)}><span>{t(post.category ?? 'Lifestyle')}</span><strong>{t(post.text)}</strong><small>JUSTIN SPORTS</small></Button>;
+    : photos[0] ? <Button variant="ghost" className="plaza-media" onClick={() => compact ? setDetails(true) : setOpenPhoto(0)} aria-label={post.text || t('Open photo')}><img src={photos[0]} alt={post.text} loading="lazy" />{photos.length > 1 && <span className="plaza-photo-count">{photos.length}</span>}</Button> : <Button variant="ghost" className="plaza-text-cover" data-tone={coverTone(post.sport)} style={coverImage(post.sport)} onClick={() => setDetails(true)}><span>{t(post.category ?? 'Lifestyle')}</span><strong>{t(post.text)}</strong><small>{sportName(post.sport).toUpperCase()} · JUSTIN SPORTS</small></Button>;
   return <article className={`plaza-card ${compact ? '' : 'plaza-card-full'}`} id={post.id}>
     {media}
     <div className="plaza-card-body"><div className="plaza-card-meta"><span>{t(post.category ?? 'Training')}</span>{post.club && <Link to="/communities/$id" params={{ id: post.memberId }} className="plaza-club-tag">{post.club}</Link>}<small>{post.cloud ? new Date(post.createdAt ?? 0).toLocaleDateString() : t(post.local ? 'Local preview' : 'Example post')}</small></div>

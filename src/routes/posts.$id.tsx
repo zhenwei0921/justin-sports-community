@@ -1,3 +1,4 @@
+import { useGoBack } from '@/hooks/use-go-back';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -18,6 +19,7 @@ export const Route = createFileRoute('/posts/$id')({
 });
 
 function PostPage() {
+  const goBack = useGoBack();
   const { id } = Route.useParams();
   const t = useCommunityText();
   const { posts, findMember } = useCommunity();
@@ -25,7 +27,7 @@ function PostPage() {
   const merchant = post ? merchants.find(m => m.id === post.memberId) : undefined;
   const member = post ? findMember(post.memberId) ?? (merchant ? { id: merchant.id, name: merchant.name, handle: `@${merchant.id}`, badge: 'Academy', bio: merchant.bio, clubs: [], avatar: merchant.image ?? '', sessions: 0, followers: merchant.followers, following: 0 } : undefined) : undefined;
   return <section className="site-container section max-w-2xl">
-    <Button asChild variant="ghost" className="mb-4"><Link to="/community"><ArrowLeft size={18} />{t('Back to community')}</Link></Button>
+    <Button variant="ghost" className="mb-4" onClick={goBack}><ArrowLeft size={18} />{t('Back')}</Button>
     {post && member ? <PostCard post={post} member={member} manage detail /> : <p className="text-muted-foreground py-8">{t('Loading…')}</p>}
   </section>;
 }

@@ -1,4 +1,5 @@
 import { isReel } from '@/lib/reels';
+import { useGoBack } from '@/hooks/use-go-back';
 import { useCatalogStates } from '@/hooks/use-catalog-states';
 import { HostedEventActions } from '@/components/manage-actions';
 import { usePageOverrides, EditManagedPageButton } from '@/components/managed-page-editor';
@@ -53,6 +54,7 @@ function MemberPage() {
   return <MemberProfile key={id} id={id} />;
 }
 function MemberProfile({ id }: { id: string }) {
+  const goBack = useGoBack();
   const navigate=useNavigate();
   const t = useCommunityText(); const pt = usePhaseTwoText();
   const { findMember, posts } = useCommunity();
@@ -89,7 +91,7 @@ function MemberProfile({ id }: { id: string }) {
   const loadArchive = useServerFn(listArchivedPosts);
   const archive = useQuery({ queryKey: ['archived-posts', user?.id, id], queryFn: () => loadArchive({ data: { profileKey: id } }), enabled: !!user && ownProfile && view === 'archive' });
   const archivedPosts = (archive.data ?? []) as Post[];
-  const back = <Button variant="sportOutline" asChild><Link to="/community"><ArrowLeft />{t('Back to community')}</Link></Button>;
+  const back = <Button variant="sportOutline" onClick={goBack}><ArrowLeft />{t('Back')}</Button>;
   if (!member) return <section className="section site-container profile-page"><h1 className="section-heading">{t('MEMBER NOT FOUND.')}</h1>{back}</section>;
   const mine = posts.filter(p => p.memberId === member.id);
   // Read the open post from live data so likes and comments refresh while it is open.
