@@ -414,6 +414,13 @@
       "when": 1796885095630,
       "tag": "0058_event_registration_custom_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1796970525323,
+      "tag": "0059_day20_waitlist_event_chat",
+      "breakpoints": true
     }
   ]
 }

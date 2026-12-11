@@ -737,6 +737,7 @@ export type Database = {
           created_at: string
           created_by_key: string
           created_by_user: string
+          event_id: string | null
           id: string
           title: string
           updated_at: string
@@ -747,6 +748,7 @@ export type Database = {
           created_at?: string
           created_by_key: string
           created_by_user: string
+          event_id?: string | null
           id?: string
           title: string
           updated_at?: string
@@ -756,6 +758,7 @@ export type Database = {
           created_at?: string
           created_by_key?: string
           created_by_user?: string
+          event_id?: string | null
           id?: string
           title?: string
           updated_at?: string
@@ -1463,6 +1466,10 @@ export type Database = {
         Returns: string
       }
       ensure_club_channels: { Args: { _club: string }; Returns: undefined }
+      ensure_event_chat: {
+        Args: { _event: string; _title: string }
+        Returns: string
+      }
       group_role_as: { Args: { _chat: string; _key: string }; Returns: string }
       has_role: {
         Args: {
@@ -1569,6 +1576,10 @@ export type Database = {
           following: string
           sessions: string
         }[]
+      }
+      promote_event_waitlist: {
+        Args: { _event: string; _spots: number }
+        Returns: number
       }
       public_catalog_states: {
         Args: Record<PropertyKey, never>
