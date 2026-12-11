@@ -1,21 +1,6 @@
-import { createFileRoute, Link } from '@tanstack/react-router';
-import { ArrowLeft, Film } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { useCommunity } from '@/lib/members';
-import { VideoCard } from '@/components/video-card';
-import { useCommunityText } from '@/lib/community';
+import { createFileRoute, redirect } from '@tanstack/react-router';
+
+// Videos now live in place under Community → Video, so the old separate list page just goes there.
 export const Route = createFileRoute('/community_/videos')({
-  validateSearch: (search: Record<string, unknown>): { post?: string } => typeof search['post'] === 'string' ? { post: search['post'] } : {},
-  head: () => ({ meta: [
-    { title: 'Community Videos | JustIn Sports' },
-    { name: 'description', content: 'Watch sports lifestyle videos from the JustIn Sports community.' },
-    { property: 'og:title', content: 'Community Videos | JustIn Sports' },
-    { property: 'og:description', content: 'Movement, training and community moments in video.' },
-    { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary_large_image' },
-  ] }), component: VideosPage,
+  beforeLoad: () => { throw redirect({ to: '/community' }); },
 });
-function VideosPage() {
-  const t = useCommunityText(); const { posts } = useCommunity(); const { post } = Route.useSearch();
-  const videos = posts.filter(p => p.video).sort((a, b) => Number(b.id === post) - Number(a.id === post));
-  return <section className="site-container video-page"><Button variant="outline" asChild><Link to="/community"><ArrowLeft />{t('Back to community')}</Link></Button><h1 className="section-heading">{t('Videos')}</h1>{videos.length ? <div className="community-video-track">{videos.map(p => <article className="community-video" key={p.id}><VideoCard id={p.id} src={p.video ?? ''} poster={p.photos?.[0] ?? p.image} alt={p.text} /><p>{p.text}</p>{p.audio && <audio src={p.audio} controls preload="none" />}</article>)}</div> : <div className="arena-empty"><Film size={42} /><h2>{t('No videos yet.')}</h2></div>}</section>;
-}

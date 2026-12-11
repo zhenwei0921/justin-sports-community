@@ -1,3 +1,4 @@
+import { isReel } from '@/lib/reels';
 import { useCatalogStates } from '@/hooks/use-catalog-states';
 import { HostedEventActions } from '@/components/manage-actions';
 import { usePageOverrides, EditManagedPageButton } from '@/components/managed-page-editor';
@@ -104,7 +105,7 @@ function MemberProfile({ id }: { id: string }) {
   const events = [...myHosted, ...(isBrand ? officialEvents : arenaEvents.filter(e => taggedEvents.includes(e.id) || e.host === member.name))].filter(e => !catalogStates.has(e.id));
   const hostIds = new Set([...myHosted.map(e => e.id), ...events.filter(e => e.host === member.name || (isBrand && officialEvents.some(o => o.id === e.id))).map(e => e.id)]);
   const entityCard = (c: ProfileClub) => <article className="program-item" key={c.id}>{c.image && <img className="program-photo" src={c.image} alt={c.name} loading="lazy" />}<h3>{c.name}</h3>{c.title && <MemberTitle title={c.title} />}<p>{t(clubs.find(s => s.id === c.sport)?.name ?? c.sport)} · {t(c.region)}</p><Button variant="outline" asChild><Link to="/merchants/$id" params={{ id: c.id }}>{pt('View details')}</Link></Button></article>;
-  const entertainment = mine.filter(p => p.video || p.audio || p.category === 'AI Ambassador');
+  const entertainment = mine.filter(p => isReel(p) || p.audio || p.category === 'AI Ambassador');
   const tabs = [{ id: 'feed', label: 'Feed', Icon: Rows3 }, { id: 'event', label: 'Event', Icon: CalendarDays }, { id: 'clubs', label: 'Clubs', Icon: Users }, ...(isBrand ? [{ id: 'academies', label: 'Academies', Icon: GraduationCap }] as const : []), { id: 'products', label: 'Products', Icon: ShoppingBag }, { id: 'entertainment', label: 'Entertainment', Icon: Film }] as const;
   return <section className="section site-container profile-page">
     {back}
@@ -136,7 +137,7 @@ function MemberProfile({ id }: { id: string }) {
       {view === 'academies' && (officialAcademies.length ? <div className="program-grid">{officialAcademies.map(entityCard)}</div> : <p>{t('No academies yet.')}</p>)}
       {view === 'products' && (myProducts.length ? <div className="program-grid">{myProducts.map(p => <div key={p.id}><OfferCard offer={productOffer(p)} onSelect={setOffer} /><ProductPhotos product={p} />{ownProfile && <ManageProduct product={p} />}</div>)}</div> : <p className="text-muted-foreground">{t('No products yet.')}</p>)}
       {view === 'entertainment' && id === LIN_YU_MUSIC_MEMBER_ID && <MemberMusic />}
-      {view === 'entertainment' && (entertainment.length ? <div className="plaza-matrix">{entertainment.map(p => <PostCard key={p.id} post={p} member={member} compact manage={ownProfile || adminView} />)}</div> : <p className="text-muted-foreground">{t('No entertainment yet.')}</p>)}
+      {view === 'entertainment' && (entertainment.length ? <div className="plaza-matrix">{entertainment.map(p => <PostCard key={p.id} post={p} member={member} compact manage={ownProfile || adminView} reelScope />)}</div> : <p className="text-muted-foreground">{t('No entertainment yet.')}</p>)}
     </div>
     <Dialog open={!!openPost} onOpenChange={open => { if (!open) setOpenPostId(null); }}><DialogContent className="phase-dialog profile-post-dialog"><DialogTitle>{member.name}</DialogTitle><DialogDescription>{t('Feed')}</DialogDescription>{openPost && <PostCard post={openPost} member={member} detail manage={ownProfile || adminView} onChanged={() => setOpenPostId(null)} />}</DialogContent></Dialog>
     <ProfileStatList kind={statList} profileKey={id} name={member.name} clubs={myClubs} events={events} hostIds={hostIds} owner={ownProfile || adminView} onClose={() => setStatList(null)} onEvent={e => setOffer(eventOffer(e))} />

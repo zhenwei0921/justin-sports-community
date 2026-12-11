@@ -4,7 +4,7 @@ import { clampTrim, needsTrim, MAX_REEL_SECONDS } from '@/lib/reel-edit';
 import { matchesLocation } from '@/lib/geo';
 import type { Post } from '@/lib/members';
 
-const p = (id: string, over: Partial<Post> = {}): Post => ({ id, memberId: 'm', sport: 'running', text: '', time: '', likes: 0, video: 'v.mp4', region: 'Kuala Lumpur', ...over } as Post);
+const p = (id: string, over: Partial<Post> = {}): Post => ({ id, memberId: 'm', sport: 'running', text: '', time: '', likes: 0, video: 'v.mp4', tags: [{ kind: 'reel', id: 'reel' }], region: 'Kuala Lumpur', ...over } as Post);
 const base = { city: '', followed: [] as string[], near: matchesLocation };
 
 describe('Reels feed', () => {

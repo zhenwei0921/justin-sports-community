@@ -58,7 +58,7 @@ export function ReelPublisher({ open, onOpenChange }: { open: boolean; onOpenCha
       const video = trim ? await trimVideo(file, start, end, setProgress) : await readMedia(file);
       setStage(L('Publishing…', '发布中…')); setProgress(1);
       const category = canPostInCategory('Lifestyle', author) ? 'Lifestyle' : 'Training';
-      await addPost({ text: text.trim(), sport, category, region: findCity(city)?.name ?? city, photos: [], ...(cover ? { image: cover, videoPoster: cover } : {}), video, ...(audio ? { audio, audioName } : {}), tags: [] });
+      await addPost({ text: text.trim(), sport, category, region: findCity(city)?.name ?? city, photos: [], ...(cover ? { image: cover, videoPoster: cover } : {}), video, ...(audio ? { audio, audioName } : {}), tags: [{ kind: 'reel', id: 'reel' }] });
       reset(); onOpenChange(false);
     } catch (e) {
       setError(e instanceof Error && e.message === 'unsupported' ? L('This browser cannot trim videos.', '此浏览器不支持裁切。') : e instanceof Error && e.message ? e.message : L('Could not publish. Please try again.', '发布失败，请重试。'));

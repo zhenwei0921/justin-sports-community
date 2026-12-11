@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from '@tanstack/react-router';
+import { createFileRoute, Link, useRouter } from '@tanstack/react-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
@@ -17,6 +17,7 @@ import { listComments } from '@/lib/posts.functions';
 import { reelFeed, type ReelMode } from '@/lib/reels';
 
 export const Route = createFileRoute('/videos/$id')({
+  validateSearch: (search: Record<string, unknown>): { author?: string } => typeof search['author'] === 'string' && search['author'] ? { author: search['author'] } : {},
   head: () => ({ meta: [
     { title: 'Watch Video | JustIn Sports' },
     { name: 'description', content: 'Swipe through full-screen sports videos shared in the JustIn Sports community.' },
@@ -29,7 +30,7 @@ export const Route = createFileRoute('/videos/$id')({
 
 /** Vertical snap feed: the opened video first, then every other community video; swipe up for the next. */
 function VideoPage() {
-  const { id } = Route.useParams();
+  const { id } = Route.useParams(); const { author } = Route.useSearch(); const router = useRouter();
   const t = useCommunityText();
   const { posts, findMember } = useCommunity();
   const { followed } = useSocial();
@@ -37,10 +38,10 @@ function VideoPage() {
   const [mode, setMode] = useState<ReelMode>('foryou');
   const [danmaku, setDanmaku] = useDeviceState<boolean>('justin-reel-danmaku', true);
   const root = useRef<HTMLElement>(null);
-  const videos = useMemo(() => reelFeed(posts, { mode, openId: id, city, followed, near: matchesLocation }), [posts, mode, id, city, followed]);
+  const videos = useMemo(() => reelFeed(posts, { mode, openId: id, city, followed, near: matchesLocation, author }), [posts, mode, id, city, followed, author]);
   useEffect(() => { root.current?.scrollTo({ top: 0 }); }, [mode]);
   return <section className="reels" aria-label={t('Videos')} ref={root}>
-    <Button variant="outline" size="icon" className="reel-back" asChild><Link to="/community/videos" search={{ post: id }} aria-label="Back"><ArrowLeft /></Link></Button>
+    <Button variant="outline" size="icon" className="reel-back" aria-label="Back" onClick={() => { if (window.history.length > 1) router.history.back(); else void router.navigate({ to: '/community' }); }}><ArrowLeft /></Button>
     <div className="reel-tabs" role="tablist">
       {(['foryou', 'nearby'] as const).map(m => <button key={m} type="button" role="tab" aria-selected={mode === m} className={mode === m ? 'is-active' : ''} onClick={() => setMode(m)}>{m === 'foryou' ? t('For you') : t('Nearby')}</button>)}
     </div>

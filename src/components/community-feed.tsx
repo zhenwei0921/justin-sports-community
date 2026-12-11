@@ -1,7 +1,7 @@
 import { LocationPicker } from '@/components/location-picker';
 import { Link } from '@tanstack/react-router';
 import { useSocial } from '@/lib/social';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { AmbassadorStrip } from '@/components/ambassador-strip';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
@@ -18,6 +18,8 @@ import { useCommunity, type Member } from '@/lib/members';
 import { useAccount } from '@/components/account-provider';
 import { loadClubAnnouncements, loadMyClubs } from '@/lib/club-chat.functions';
 import { DEFAULT_COMMUNITY_TAB, communityCategories, selectCommunityPosts, useCommunityText, useDeviceState, type CommunityTab, type CommunityPreferences } from '@/lib/community';
+import { isReel } from '@/lib/reels';
+import { StoreWall } from '@/components/store-wall';
 export { Avatar, PostCard, postPhotos } from '@/components/community-post';
 
 export function CommunityFeed({ selectedPost }: { selectedPost?: string }) {
@@ -30,6 +32,8 @@ export function CommunityFeed({ selectedPost }: { selectedPost?: string }) {
   const { lang } = useLang();
   const [city, setCity] = useDeviceState<string>('justin-community-city', '');
   const [category, setCategory] = useState('All');
+  const [videoOnly, setVideoOnly] = useState(false);
+  const [storeOpen, setStoreOpen] = useState(false);
   const [sport, setSport] = useState('');
   const [sort, setSort] = useState<CommunityPreferences['sort']>('interests');
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -48,6 +52,8 @@ export function CommunityFeed({ selectedPost }: { selectedPost?: string }) {
   const items: FeedItem[] = tab === 'Clubs'
     ? [...shown.map(post => ({ kind: 'post' as const, at: post.createdAt ?? 0, post })), ...announcements.map(forum => ({ kind: 'forum' as const, at: Date.parse(forum.createdAt), forum }))].sort((a, b) => b.at - a.at)
     : shown.map(post => ({ kind: 'post' as const, at: 0, post }));
+  // The Video sub tab shows reels only, in the same two-column wall; normal video posts stay in the ordinary feed.
+  const feed = videoOnly ? items.filter(item => item.kind === 'post' && isReel(item.post)) : items;
   useEffect(() => { if (selectedPost && posts.some(p => p.id === selectedPost)) document.getElementById(selectedPost)?.scrollIntoView({ block: 'center' }); }, [selectedPost, posts.length]);
   const touch = useRef<{ x: number; y: number } | null>(null);
   // Sideways swipe on the feed moves to the neighbouring topic, like a native tab pager.
@@ -67,16 +73,18 @@ export function CommunityFeed({ selectedPost }: { selectedPost?: string }) {
   }
   return <section id="feed" className="site-container plaza-page">
     <header className="plaza-heading"><div><p className="section-label">JustIn Sports</p><h1>{t('Community')}<span>.</span></h1></div><CommunityComposer /></header>
-    <div className="plaza-sticky"><div className="plaza-topbar"><div className="plaza-tabs" role="tablist" aria-label={t('Community')}>{(['Explore', 'Following', 'Clubs', 'Nearby'] as const).map(value => <Button key={value} variant="ghost" role="tab" aria-selected={tab === value} className={tab === value ? 'is-active' : ''} onClick={() => setTab(value)}>{t(value)}</Button>)}<Link to="/community/videos" className="plaza-store-tab">{t('Videos')}</Link><Link to="/store" className="plaza-store-tab">{t('Store')}</Link></div><div className="plaza-city"><Link to="/search" className="plaza-search" aria-label={lang === 'zh' ? '搜索' : 'Search'}><Search size={19} /></Link><LocationPicker value={city} onChange={setCity} zh={lang === 'zh'} label={t('City')} /></div></div>
-    <div className="plaza-interest-row"><div className="plaza-categories">{communityCategories.map(c => <Button variant="ghost" key={c} aria-pressed={category === c} className={category === c ? 'is-active' : ''} onClick={() => setCategory(c)}>{t(c)}</Button>)}</div><Button variant="outline" size="icon" title={t('Edit interests')} aria-label={t('Edit interests')} onClick={() => { setDraftInterests(interests); setEdit(true); }}><SlidersHorizontal size={18} /></Button></div></div>
+    <div className="plaza-sticky"><div className="plaza-topbar"><div className="plaza-tabs" role="tablist" aria-label={t('Community')}>{(['Explore', 'Following', 'Clubs', 'Nearby'] as const).map(value => <Button key={value} variant="ghost" role="tab" aria-selected={tab === value && !storeOpen} className={tab === value && !storeOpen ? 'is-active' : ''} onClick={() => { setTab(value); setStoreOpen(false); }}>{t(value)}</Button>)}<Button variant="ghost" role="tab" aria-selected={storeOpen} className={`plaza-store-tab${storeOpen ? ' is-active' : ''}`} onClick={() => setStoreOpen(open => !open)}>{t('Store')}</Button></div><div className="plaza-city"><Link to="/search" className="plaza-search" aria-label={lang === 'zh' ? '搜索' : 'Search'}><Search size={19} /></Link><LocationPicker value={city} onChange={setCity} zh={lang === 'zh'} label={t('City')} /></div></div>
+    {!storeOpen && <div className="plaza-interest-row"><div className="plaza-categories">{communityCategories.map(c => <Fragment key={c}><Button variant="ghost" aria-pressed={category === c && !videoOnly} className={category === c && !videoOnly ? 'is-active' : ''} onClick={() => { setCategory(c); setVideoOnly(false); }}>{t(c)}</Button>{c === 'All' && <Button variant="ghost" aria-pressed={videoOnly} className={videoOnly ? 'is-active' : ''} onClick={() => { setCategory('All'); setVideoOnly(true); }}>{t('Video')}</Button>}</Fragment>)}</div><Button variant="outline" size="icon" title={t('Edit interests')} aria-label={t('Edit interests')} onClick={() => { setDraftInterests(interests); setEdit(true); }}><SlidersHorizontal size={18} /></Button></div>}</div>
+    {storeOpen ? <StoreWall /> : <>
     <Button variant="ghost" className={`plaza-compact-filter${filtersOpen ? ' is-open' : ''}`} aria-expanded={filtersOpen} onClick={() => setFiltersOpen(value => !value)}><Sparkles size={15} /><span>{t(category)} · {sport ? t(sports.find(item => item.id === sport)?.name ?? sport) : t('All sports')}</span><ChevronDown size={16} /></Button>
     <div className={`plaza-filter-row${filtersOpen ? ' is-open' : ''}`}><span><Sparkles size={15} />{t('Interest sorting preview · AI in Phase 4')}</span><div><select aria-label={t('Sport')} value={sport} onChange={e => setSport(e.target.value)}><option value="">{t('All sports')}</option>{sports.map(c => <option key={c.id} value={c.id}>{t(c.name)}</option>)}</select><select aria-label={t('Sort posts')} value={sort} onChange={e => setSort(e.target.value as CommunityPreferences['sort'])}><option value="interests">{t('Interest-based')}</option><option value="popular">{t('Popular')}</option><option value="latest">{t('Latest')}</option></select></div></div>
     {category === 'AI Ambassador' && <AmbassadorStrip zh={lang === 'zh'} />}
     {error && <p role="alert">{error}</p>}
     {tab === 'Clubs' && !user && <div className="arena-empty"><h2>{t('Sign in to see your clubs')}</h2><Button asChild variant="sportOutline"><Link to="/auth" search={{ mode: 'signin', redirect: '/community' }}>{t('Sign in')}</Link></Button></div>}
     {tab === 'Clubs' && user && announcementsQuery.isFetching && <p role="status">{t('Loading…')}</p>}
-    <div className="plaza-matrix" role="tabpanel" aria-label={t(tab)} onTouchStart={e => { const p = e.touches[0]; touch.current = p ? { x: p.clientX, y: p.clientY } : null; }} onTouchEnd={e => { const p = e.changedTouches[0]; if (p) swipe(p.clientX, p.clientY); }}>{[0, 1].map(column => <div className="plaza-column" key={column}>{items.filter((_, i) => i % 2 === column).map(item => { if (item.kind === 'forum') return <ClubAnnouncementCard key={item.forum.id} item={item.forum} identity={actor} />; const member = author(item.post.memberId); return member ? <PostCard key={item.post.id} post={item.post} member={member} compact manage /> : null; })}</div>)}</div>
-    {!shown.length && !(tab === 'Clubs' && announcements.length) && <div className="arena-empty"><h2>{tab === 'Clubs' ? (user ? t('No club posts yet.') : t('Sign in to see your clubs')) : t('No posts here yet.')}</h2>{tab === 'Clubs' ? <Button asChild variant="outline"><Link to="/arena">{t('Find clubs')}</Link></Button> : null}{tab === 'Following' && <Button variant="outline" onClick={() => { setTab('Explore'); setCategory('All'); setSport(''); }}>{t('Find people')}</Button>}</div>}
+    <div className="plaza-matrix" role="tabpanel" aria-label={t(tab)} onTouchStart={e => { const p = e.touches[0]; touch.current = p ? { x: p.clientX, y: p.clientY } : null; }} onTouchEnd={e => { const p = e.changedTouches[0]; if (p) swipe(p.clientX, p.clientY); }}>{[0, 1].map(column => <div className="plaza-column" key={column}>{feed.filter((_, i) => i % 2 === column).map(item => { if (item.kind === 'forum') return <ClubAnnouncementCard key={item.forum.id} item={item.forum} identity={actor} />; const member = author(item.post.memberId); return member ? <PostCard key={item.post.id} post={item.post} member={member} compact manage /> : null; })}</div>)}</div>
+    {!feed.length && !(tab === 'Clubs' && !videoOnly && announcements.length) && <div className="arena-empty"><h2>{videoOnly ? t('No videos yet.') : tab === 'Clubs' ? (user ? t('No club posts yet.') : t('Sign in to see your clubs')) : t('No posts here yet.')}</h2>{tab === 'Clubs' ? <Button asChild variant="outline"><Link to="/arena">{t('Find clubs')}</Link></Button> : null}{tab === 'Following' && <Button variant="outline" onClick={() => { setTab('Explore'); setCategory('All'); setSport(''); }}>{t('Find people')}</Button>}</div>}
+    </>}
     <Dialog open={edit} onOpenChange={setEdit}><DialogContent className="phase-dialog"><DialogTitle>{t('Your interests')}</DialogTitle><DialogDescription>{t('Interest sorting preview · AI in Phase 4')}</DialogDescription><div className="interest-choices">{[...clubs.map(c => c.id), ...communityCategories.filter(c => c !== 'All')].map(interest => <label key={interest}><input type="checkbox" checked={draftInterests.includes(interest)} onChange={e => setDraftInterests(previous => e.target.checked ? [...previous, interest] : previous.filter(x => x !== interest))} />{t(clubs.find(c => c.id === interest)?.name ?? interest)}</label>)}</div><Button onClick={() => { setInterests(draftInterests); setEdit(false); }}>{t('Apply')}</Button></DialogContent></Dialog>
   </section>;
 }

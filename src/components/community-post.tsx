@@ -1,4 +1,5 @@
 import { PostVideoCover, PostVideoPlayer } from '@/components/post-video';
+import { isReel } from '@/lib/reels';
 import { useSocial } from '@/lib/social';
 import { useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
@@ -45,7 +46,7 @@ function PostCarousel({ post, photos, onPhoto }: { post: Post; photos: string[];
   </div>;
 }
 /** `manage` offers post settings; PostSettings itself shows them only to the identity that owns the post or its page. */
-export function PostCard({ post, member, compact = false, onChanged, manage = false, detail = false }: { post: Post; member: Member; compact?: boolean; onChanged?: () => void; manage?: boolean; detail?: boolean }) {
+export function PostCard({ post, member, compact = false, onChanged, manage = false, detail = false, reelScope = false }: { post: Post; member: Member; compact?: boolean; onChanged?: () => void; manage?: boolean; detail?: boolean; reelScope?: boolean }) {
   const t = useCommunityText();
   const { requireAccount } = useAccount();
   const [commentsOpen, setCommentsOpen] = useState(false);
@@ -78,6 +79,7 @@ export function PostCard({ post, member, compact = false, onChanged, manage = fa
     {!compact && settings}
   </div>;
   const tags = <div className="post-tags">{post.tags?.map(tag => {
+    if (tag.kind === 'reel') return null;
     if (tag.kind === 'recap') return <Button key={`recap-${tag.id}`} variant="link" asChild><Link to="/events/$id" params={{ id: tag.id }}>{t('Event recap')}<ArrowUpRight size={14} /></Link></Button>;
     if (tag.kind === 'merchant') { const merchant = findMerchant(tag.id); return merchant ? <Button key={tag.id} variant="link" asChild><Link to="/merchants/$id" params={{ id: tag.id }}>{merchant.name}<ArrowUpRight size={14} /></Link></Button> : null; }
     const selected = tag.kind === 'product' ? merchantOffers.find(o => o.id === tag.id) : arenaEvents.find(e => e.id === tag.id);
@@ -89,7 +91,7 @@ export function PostCard({ post, member, compact = false, onChanged, manage = fa
   // Plaza and profile cards show a still cover with a small video badge that opens the post page.
   // Only the post page (detail) plays the video, in place; a photo + video post gives the video and each photo its own page.
   const videoPoster = post.videoPoster || photos[0] || post.image;
-  const media = post.video && !detail ? <PostVideoCover id={post.id} src={post.video} poster={videoPoster} alt={post.text} count={mixed ? photos.length + 1 : undefined} />
+  const media = post.video && !detail ? <PostVideoCover id={post.id} src={post.video} poster={videoPoster} alt={post.text} count={mixed ? photos.length + 1 : undefined} reel={isReel(post)} author={reelScope ? post.memberId : undefined} />
     : post.video && !mixed ? <PostVideoPlayer src={post.video} poster={videoPoster} alt={post.text} />
     : mixed || (!compact && photos.length > 1) ? <PostCarousel post={post} photos={photos} onPhoto={setOpenPhoto} />
     : photos[0] ? <Button variant="ghost" className="plaza-media" onClick={() => compact ? setDetails(true) : setOpenPhoto(0)} aria-label={post.text || t('Open photo')}><img src={photos[0]} alt={post.text} loading="lazy" />{photos.length > 1 && <span className="plaza-photo-count">{photos.length}</span>}</Button> : <Button variant="ghost" className="plaza-text-cover" onClick={() => setDetails(true)}><span>{t(post.category ?? 'Lifestyle')}</span><strong>{t(post.text)}</strong><small>JUSTIN SPORTS</small></Button>;

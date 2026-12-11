@@ -18,9 +18,13 @@ const extra: [string, string, string][] = [
   ['skateboarding', 'Skateboarding', '滑板'], ['triathlon', 'Triathlon', '铁人三项'],
 ];
 
+// Real-life cover photo for each added sport (src/assets/sports-covers/<sport id>.jpg).
+const coverFiles = import.meta.glob<string>('/src/assets/sports-covers/*.jpg', { eager: true, import: 'default' });
+const sportCovers: Record<string, string> = Object.fromEntries(Object.entries(coverFiles).map(([path, url]) => [path.split('/').pop()?.replace(/\.jpg$/, '') ?? path, url]));
+
 export const sports: Sport[] = [
   ...clubs.map(c => ({ id: c.id, name: c.name, zh: '', image: c.image, featured: c.id as ClubId })),
-  ...extra.map(([id, name, zh]) => ({ id, name, zh })),
+  ...extra.map(([id, name, zh]) => ({ id, name, zh, ...(sportCovers[id] ? { image: sportCovers[id] } : {}) })),
 ];
 /** Sports with a JustIn wordmark image in /wordmarks. */
 export const sportWordmarks = ['taekwondo', 'badminton', 'cycling', 'fitness', 'running', 'pickleball'];

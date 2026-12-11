@@ -1370,3 +1370,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .ev-partner-picked button { width: auto; margin-left: auto; }
 .ev-partner-details summary { cursor: pointer; padding: 6px 0; }
 .ev-roster li.is-partner { margin-left: 18px; }
+
+.plaza-reel-badge { position:absolute; top:12px; right:12px; display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:999px; background:var(--photo-shade); color:var(--photo-foreground); font-size:11px; font-weight:600; }
+
+.store-wall-head { display: flex; justify-content: flex-end; margin: 8px 0; }
+.plaza-card-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
