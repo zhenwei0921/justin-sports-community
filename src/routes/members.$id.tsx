@@ -32,6 +32,7 @@ import { ProfileStatList, type StatKind } from '@/components/profile-stat-list';
 import { getProfileClubs, type ProfileClub } from '@/lib/follow-list.functions';
 import { MemberTitle } from '@/components/member-title';
 import { listHostedEvents, listMyHostedEvents } from '@/lib/hosted-events.functions';
+import { listProfileSessions } from '@/lib/event-registration.functions';
 import { listShopProducts } from '@/lib/shop-products.functions';
 import { productOffer } from '@/lib/shop-products';
 import { OfferCard } from '@/components/quick-checkout';
@@ -78,6 +79,8 @@ function MemberProfile({ id }: { id: string }) {
   const listed = useQuery({ queryKey: ['shop-products'], queryFn: () => loadProducts() });
   const myProducts = (listed.data ?? []).filter(p => p.sellerKey === id);
   const hosted = useQuery({ queryKey: ['hosted-events'], queryFn: () => loadHosted() });
+  const loadJoined = useServerFn(listProfileSessions);
+  const registered = useQuery({ queryKey: ['profile-sessions', id, user?.id ?? 'visitor'], queryFn: () => loadJoined({ data: { profileKey: id } }), enabled: !!user });
   const example = findMember(id);
   const overrides = usePageOverrides();
   const baseMember = publicMember ? { ...publicMember, ...(example ? { clubs:example.clubs, handle:example.handle, sessions:example.sessions, followers:example.followers, following:example.following, avatar:publicMember.avatar || example.avatar } : {}) } : example;
@@ -100,7 +103,12 @@ function MemberProfile({ id }: { id: string }) {
   const myClubs: ProfileClub[] = isBrand ? [...officialClubs, ...joinedClubs.filter(c => !officialClubs.some(o => o.id === c.id))].filter(c => !catalogStates.has(c.id)) : joinedClubs;
   const taggedEvents = mine.flatMap(p => p.tags?.filter(tag => tag.kind === 'event').map(tag => tag.id) ?? []);
   const myHosted = (hosted.data ?? []).filter(e => e.hostKey === id);
-  const events = [...myHosted, ...(isBrand ? officialEvents : arenaEvents.filter(e => taggedEvents.includes(e.id) || e.host === member.name))].filter(e => !catalogStates.has(e.id));
+  const joinedIds = new Set(registered.data ?? []);
+  // Sessions = events this profile hosts or is tagged in, plus every event it actually registered for (real registration data, newest first; the server applies the Sessions privacy setting).
+  const base = [...myHosted, ...(isBrand ? officialEvents : arenaEvents.filter(e => taggedEvents.includes(e.id) || e.host === member.name))];
+  const known = [...(hosted.data ?? []), ...arenaEvents, ...officialEvents];
+  const attended = (registered.data ?? []).map(eid => known.find(e => e.id === eid)).filter((e): e is NonNullable<typeof e> => !!e);
+  const events = [...base, ...attended].filter((e, i, all) => all.findIndex(x => x.id === e.id) === i).filter(e => !catalogStates.has(e.id));
   const hostIds = new Set([...myHosted.map(e => e.id), ...events.filter(e => e.host === member.name || (isBrand && officialEvents.some(o => o.id === e.id))).map(e => e.id)]);
   const entityCard = (c: ProfileClub) => <article className="program-item" key={c.id}>{c.image && <img className="program-photo" src={c.image} alt={c.name} loading="lazy" />}<h3>{c.name}</h3>{c.title && <MemberTitle title={c.title} />}<p>{t(clubs.find(s => s.id === c.sport)?.name ?? c.sport)} · {t(c.region)}</p><Button variant="outline" asChild><Link to="/merchants/$id" params={{ id: c.id }}>{pt('View details')}</Link></Button></article>;
   const entertainment = mine.filter(p => isReel(p) || p.audio || p.category === 'AI Ambassador');
@@ -138,7 +146,7 @@ function MemberProfile({ id }: { id: string }) {
       {view === 'entertainment' && (entertainment.length ? <div className="plaza-matrix">{entertainment.map(p => <PostCard key={p.id} post={p} member={member} compact manage={ownProfile || adminView} reelScope />)}</div> : <p className="text-muted-foreground">{t('No entertainment yet.')}</p>)}
     </div>
 
-    <ProfileStatList kind={statList} profileKey={id} name={member.name} clubs={myClubs} events={events} hostIds={hostIds} owner={ownProfile || adminView} onClose={() => setStatList(null)} onEvent={e => setOffer(eventOffer(e))} />
+    <ProfileStatList kind={statList} profileKey={id} name={member.name} clubs={myClubs} events={events} hostIds={hostIds} joinedIds={joinedIds} owner={ownProfile || adminView} onClose={() => setStatList(null)} onEvent={e => setOffer(eventOffer(e))} />
     <QuickCheckout offer={offer} onClose={() => setOffer(null)} />
   </section>;
 }

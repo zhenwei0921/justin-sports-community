@@ -19,13 +19,14 @@ export const setPrivacySchema = z.object({
   level: z.enum(PRIVACY_LEVELS),
 });
 
-export const SESSION_FILTERS = ['all', 'host', 'activity', 'class', 'tournament'] as const;
+export const SESSION_FILTERS = ['all', 'host', 'joined', 'activity', 'class', 'tournament'] as const;
 export type SessionFilter = (typeof SESSION_FILTERS)[number];
 
-/** Sessions filter: Host = events this profile hosts; programmes count as classes. */
-export function matchesSession(event: ArenaEvent, filter: SessionFilter, hostIds: ReadonlySet<string>): boolean {
+/** Sessions filter: Host = events this profile hosts; Joined = events it registered for; programmes count as classes. */
+export function matchesSession(event: ArenaEvent, filter: SessionFilter, hostIds: ReadonlySet<string>, joinedIds: ReadonlySet<string> = new Set()): boolean {
   if (filter === 'all') return true;
   if (filter === 'host') return hostIds.has(event.id);
+  if (filter === 'joined') return joinedIds.has(event.id);
   if (filter === 'class') return event.kind === 'class' || event.kind === 'programme';
   return event.kind === filter;
 }

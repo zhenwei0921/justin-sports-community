@@ -20,7 +20,7 @@ import { getFollowList, type FollowPerson, type ProfileClub } from '@/lib/follow
 export type StatKind = 'followers' | 'following' | 'clubs' | 'sessions';
 const titles: Record<StatKind, string> = { followers: 'Followers', following: 'Following', clubs: 'Clubs', sessions: 'Sessions' };
 
-export function ProfileStatList({ kind, profileKey, name, clubs, events, hostIds, owner, onClose, onEvent }: { kind: StatKind | null; profileKey: string; name: string; clubs: ProfileClub[]; events: ArenaEvent[]; hostIds: ReadonlySet<string>; owner: boolean; onClose: () => void; onEvent: (e: ArenaEvent) => void }) {
+export function ProfileStatList({ kind, profileKey, name, clubs, events, hostIds, joinedIds, owner, onClose, onEvent }: { kind: StatKind | null; profileKey: string; name: string; clubs: ProfileClub[]; events: ArenaEvent[]; hostIds: ReadonlySet<string>; joinedIds: ReadonlySet<string>; owner: boolean; onClose: () => void; onEvent: (e: ArenaEvent) => void }) {
   const t = useCommunityText(); const { lang } = useLang(); const tr = (en: string, zh: string) => lang === 'zh' ? zh : en;
   const { user } = useAccount(); const qc = useQueryClient();
   const loadAccess = useServerFn(getProfileListAccess); const save = useServerFn(setProfileListPrivacy);
@@ -41,7 +41,7 @@ export function ProfileStatList({ kind, profileKey, name, clubs, events, hostIds
       {kind && (access.isPending ? <p role="status">{t('Loading…')}</p> : access.error ? <p role="alert" className="text-destructive">{access.error.message}</p> : !current?.allowed ? <p className="flex items-center gap-2 text-muted-foreground"><Lock size={16} />{current?.level === 'followers' ? tr(`Only followers of ${name} can see this list.`, `只有 ${name} 的粉丝可以查看此列表。`) : tr(`${name} keeps this list private.`, `${name} 已将此列表设为私密。`)}</p> : <>
         {(kind === 'followers' || kind === 'following') && <PeopleList profileKey={profileKey} direction={kind} onClose={onClose} />}
         {kind === 'clubs' && <ClubList clubs={clubs} onClose={onClose} />}
-        {kind === 'sessions' && <EventList events={events} hostIds={hostIds} onEvent={e => { onClose(); onEvent(e); }} />}
+        {kind === 'sessions' && <EventList events={events} hostIds={hostIds} joinedIds={joinedIds} onEvent={e => { onClose(); onEvent(e); }} />}
       </>)}
     </DialogContent>
   </Dialog>;
@@ -70,13 +70,13 @@ function ClubList({ clubs, onClose }: { clubs: ProfileClub[]; onClose: () => voi
   return <ul className="stat-list">{clubs.map(c => <li key={c.id}><Link to="/merchants/$id" params={{ id: c.id }} onClick={onClose}>{c.image ? <img src={c.image} alt="" className="feed-avatar" style={{ width: 44, height: 44 }} /> : <span className="feed-avatar feed-avatar-initial" style={{ width: 44, height: 44 }}>{c.name.charAt(0)}</span>}<span><strong>{c.name}</strong><small>{t(c.kind === 'academy' ? 'Academy' : 'Club')} · {t(c.region)}</small></span></Link></li>)}</ul>;
 }
 
-const sessionLabels: Record<SessionFilter, [string, string]> = { all: ['All', '全部'], host: ['Host', '主办'], activity: ['Activity', '活动'], class: ['Class', '课程'], tournament: ['Tournament', '赛事'] };
+const sessionLabels: Record<SessionFilter, [string, string]> = { all: ['All', '全部'], host: ['Host', '主办'], joined: ['Joined', '已报名'], activity: ['Activity', '活动'], class: ['Class', '课程'], tournament: ['Tournament', '赛事'] };
 
-function EventList({ events, hostIds, onEvent }: { events: ArenaEvent[]; hostIds: ReadonlySet<string>; onEvent: (e: ArenaEvent) => void }) {
+function EventList({ events, hostIds, joinedIds, onEvent }: { events: ArenaEvent[]; hostIds: ReadonlySet<string>; joinedIds: ReadonlySet<string>; onEvent: (e: ArenaEvent) => void }) {
   const t = useCommunityText(); const pt = usePhaseTwoText(); const { lang } = useLang();
   const [filter, setFilter] = useState<SessionFilter>('all');
-  const shown = events.filter(e => matchesSession(e, filter, hostIds));
-  const tabs = <div className="flex flex-wrap gap-2" role="tablist" aria-label="Sessions">{SESSION_FILTERS.map(f => <Button key={f} type="button" size="sm" role="tab" aria-selected={filter === f} variant={filter === f ? 'default' : 'outline'} onClick={() => setFilter(f)}>{sessionLabels[f][lang === 'zh' ? 1 : 0]} ({events.filter(e => matchesSession(e, f, hostIds)).length})</Button>)}</div>;
+  const shown = events.filter(e => matchesSession(e, filter, hostIds, joinedIds));
+  const tabs = <div className="flex flex-wrap gap-2" role="tablist" aria-label="Sessions">{SESSION_FILTERS.map(f => <Button key={f} type="button" size="sm" role="tab" aria-selected={filter === f} variant={filter === f ? 'default' : 'outline'} onClick={() => setFilter(f)}>{sessionLabels[f][lang === 'zh' ? 1 : 0]} ({events.filter(e => matchesSession(e, f, hostIds, joinedIds)).length})</Button>)}</div>;
   if (!shown.length) return <>{tabs}<p className="text-muted-foreground">{t('No events yet.')}</p></>;
   return <>{tabs}<ul className="stat-list">{shown.map(e => <li key={e.id}><Button variant="ghost" onClick={() => onEvent(e)}>{e.image ? <img src={e.image} alt="" className="feed-avatar" style={{ width: 44, height: 44 }} /> : <CalendarDays size={28} />}<span><strong>{pt(e.title)}</strong><small>{e.date} · {e.place}</small></span></Button></li>)}</ul></>;
 }

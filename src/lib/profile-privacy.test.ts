@@ -12,6 +12,7 @@ describe('Sessions filter', () => {
   it('Host shows only sessions this profile hosts', () => expect(pick('host')).toEqual(['t']));
   it('Activity shows activities only', () => expect(pick('activity')).toEqual(['a']));
   it('Class includes coached programmes', () => expect(pick('class')).toEqual(['c', 'p']));
+  it('Joined shows only events the profile registered for', () => expect(events.filter(e => matchesSession(e, 'joined', hosts, new Set(['c', 'a']))).map(e => e.id)).toEqual(['a', 'c']));
   it('Tournament shows tournaments only', () => expect(pick('tournament')).toEqual(['t']));
 });
 
