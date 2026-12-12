@@ -53,7 +53,15 @@ export function CommunityFeed({ selectedPost }: { selectedPost?: string }) {
     ? [...shown.map(post => ({ kind: 'post' as const, at: post.createdAt ?? 0, post })), ...announcements.map(forum => ({ kind: 'forum' as const, at: Date.parse(forum.createdAt), forum }))].sort((a, b) => b.at - a.at)
     : shown.map(post => ({ kind: 'post' as const, at: 0, post }));
   // The Video sub tab shows reels only, in the same two-column wall; normal video posts stay in the ordinary feed.
-  const feed = videoOnly ? items.filter(item => item.kind === 'post' && isReel(item.post)) : items;
+  const sorted = videoOnly ? items.filter(item => item.kind === 'post' && isReel(item.post)) : items;
+  // Liking, saving or commenting refetches the posts and changes their counts; the wall keeps its order for the same filters so nothing moves under the thumb. Brand-new posts still land on top.
+  const view = [tab, category, videoOnly, sport, sort, city, interests.join(','), joined.size].join('|');
+  const order = useRef<{ view: string; rank: Map<string, number> }>({ view: '', rank: new Map() });
+  const keyOf = (item: FeedItem) => item.kind === 'post' ? item.post.id : `forum:${item.forum.id}`;
+  const feed = order.current.view === view
+    ? (() => { const rank = order.current.rank; const known = sorted.filter(i => rank.has(keyOf(i))).sort((a, b) => rank.get(keyOf(a))! - rank.get(keyOf(b))!); return [...sorted.filter(i => !rank.has(keyOf(i))), ...known]; })()
+    : sorted;
+  if (feed.length || order.current.view !== view) order.current = { view, rank: new Map(feed.map((item, i) => [keyOf(item), i])) };
   useEffect(() => { if (selectedPost && posts.some(p => p.id === selectedPost)) document.getElementById(selectedPost)?.scrollIntoView({ block: 'center' }); }, [selectedPost, posts.length]);
   const touch = useRef<{ x: number; y: number } | null>(null);
   // Sideways swipe on the feed moves to the neighbouring topic, like a native tab pager.
