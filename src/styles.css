@@ -1419,3 +1419,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .ev-poster-ratio button[aria-pressed="true"] { border-color:var(--primary); background:var(--primary); color:var(--primary-foreground); }
 .ev-poster-view { display:grid; place-items:center; min-height:240px; } .ev-poster-view img { width:100%; max-height:58dvh; object-fit:contain; border-radius:12px; -webkit-touch-callout:default; user-select:auto; }
 .ev-poster-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+
+.post-detail-single { height:auto; padding:0; }
+.post-detail-single img { width:100%; max-height:70dvh; object-fit:contain; border-radius:var(--radius); }
+.post-detail-view .post-carousel { border-radius:var(--radius); overflow:hidden; }

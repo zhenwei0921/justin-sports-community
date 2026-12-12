@@ -2,8 +2,8 @@ import { PostVideoCover, PostVideoPlayer } from '@/components/post-video';
 import { isReel } from '@/lib/reels';
 import { autoTone } from '@/lib/post-backgrounds';
 import { useSocial } from '@/lib/social';
-import { useRef, useState } from 'react';
-import { Link } from '@tanstack/react-router';
+import { useRef, useState, type ReactNode } from 'react';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { Heart, Bookmark, MessageCircle, Share2, ArrowUpRight, Music2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -21,6 +21,8 @@ import { PostComments } from './post-comments';
 import { SharePostSheet } from '@/components/post-share';
 
 export function postPhotos(post: Post) { return post.photos?.length ? post.photos : post.image ? [post.image] : []; }
+/** The picture that stands for a post in grids: first photo, else the video's cover, so video posts never fall back to a text tile. */
+export function postCover(post: Post) { return postPhotos(post)[0] || post.videoPoster || post.image || ''; }
 export function Avatar({ member, size = 44 }: { member: Member; size?: number }) {
   return member.avatar ? <img src={member.avatar} alt={member.name} width={size} height={size} className="feed-avatar" style={{ width: size, height: size }} /> : <span className="feed-avatar feed-avatar-initial" style={{ width: size, height: size }}>{member.name.charAt(0).toUpperCase()}</span>;
 }
@@ -30,14 +32,14 @@ export function PostAuthor({ member }: { member: Member }) {
   return merchant ? <Link className="plaza-author" to="/merchants/$id" params={{ id: member.id }}>{content}</Link> : <Link className="plaza-author" to="/members/$id" params={{ id: member.id }}>{content}</Link>;
 }
 /** Every selected photo gets its own slide. A separate poster covers the video without consuming a photo. */
-function PostCarousel({ post, photos, onPhoto }: { post: Post; photos: string[]; onPhoto: (index: number) => void }) {
+function PostCarousel({ post, photos, onPhoto, videoLink }: { post: Post; photos: string[]; onPhoto: (index: number) => void; videoLink?: ReactNode }) {
   const [at, setAt] = useState(0); const track = useRef<HTMLDivElement>(null);
   const shown = photos; const total = shown.length + (post.video ? 1 : 0);
   const go = (to: number) => track.current?.scrollTo({ left: to * track.current.clientWidth, behavior: 'smooth' });
   const stop = (e: { stopPropagation: () => void }) => e.stopPropagation();
   return <div className="post-carousel">
     <div className="post-carousel-track" ref={track} onTouchStart={stop} onTouchEnd={stop} onScroll={e => setAt(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))}>
-      {post.video && <div className="post-carousel-slide"><PostVideoPlayer src={post.video} poster={post.videoPoster || photos[0]} alt={post.text} /></div>}
+      {post.video && <div className="post-carousel-slide">{videoLink ?? <PostVideoPlayer src={post.video} poster={post.videoPoster || photos[0]} alt={post.text} />}</div>}
       {shown.map((src, i) => <button type="button" key={i} className="post-carousel-slide" aria-label={`Open photo ${i + 1}`} onClick={() => onPhoto(i)}><img src={src} alt={post.text} loading="lazy" /></button>)}
     </div>
     <span className="plaza-photo-count">{at + 1}/{total}</span>
@@ -61,6 +63,9 @@ export function PostCard({ post, member, compact = false, onChanged, manage = fa
   const saved = social.saved.includes(post.id);
   const [openPhoto, setOpenPhoto] = useState<number | null>(null);
   const [details, setDetails] = useState(false);
+  const navigate = useNavigate();
+  // Every live post opens the same post page; archived posts have no page, so they keep the small viewer.
+  const openDetails = () => { if (post.archived) setDetails(true); else void navigate({ to: '/posts/$id', params: { id: post.id } }); };
   const [shareOpen, setShareOpen] = useState(false);
   const [offer, setOffer] = useState<Offer | null>(null);
   const [audioError, setAudioError] = useState(false);
@@ -96,15 +101,18 @@ export function PostCard({ post, member, compact = false, onChanged, manage = fa
   // Plaza and profile cards show a still cover with a small video badge that opens the post page.
   // Only the post page (detail) plays the video, in place; a photo + video post gives the video and each photo its own page.
   const videoPoster = post.videoPoster || photos[0] || post.image;
-  const media = post.video && !detail ? <PostVideoCover id={post.id} src={post.video} poster={videoPoster} alt={post.text} count={mixed ? photos.length + 1 : undefined} reel={isReel(post)} author={reelScope ? post.memberId : undefined} />
+  const videoCover = post.video ? <PostVideoCover id={post.id} src={post.video} poster={videoPoster} alt={post.text} reel={isReel(post)} author={reelScope ? post.memberId : undefined} /> : null;
+  const media = post.video && !detail && mixed ? <PostCarousel post={post} photos={photos} onPhoto={() => openDetails()} videoLink={videoCover} />
+    : post.video && !detail ? <PostVideoCover id={post.id} src={post.video} poster={videoPoster} alt={post.text} count={mixed ? photos.length + 1 : undefined} reel={isReel(post)} author={reelScope ? post.memberId : undefined} />
     : post.video && !mixed ? <PostVideoPlayer src={post.video} poster={videoPoster} alt={post.text} />
     : mixed || (!compact && photos.length > 1) ? <PostCarousel post={post} photos={photos} onPhoto={setOpenPhoto} />
-    : photos[0] ? <Button variant="ghost" className="plaza-media" onClick={() => compact ? setDetails(true) : setOpenPhoto(0)} aria-label={post.text || t('Open photo')}><img src={photos[0]} alt={post.text} loading="lazy" />{photos.length > 1 && <span className="plaza-photo-count">{photos.length}</span>}</Button> : <Button variant="ghost" className="plaza-text-cover" data-tone={coverTone(post.sport)} style={coverImage(post.sport)} onClick={() => setDetails(true)}><span>{t(post.category ?? 'Lifestyle')}</span><strong>{t(post.text)}</strong><small>{sportName(post.sport).toUpperCase()} · JUSTIN SPORTS</small></Button>;
+    : photos[0] ? <Button variant="ghost" className="plaza-media" onClick={() => compact ? openDetails() : setOpenPhoto(0)} aria-label={post.text || t('Open photo')}><img src={photos[0]} alt={post.text} loading="lazy" />{photos.length > 1 && <span className="plaza-photo-count">{photos.length}</span>}</Button> : <Button variant="ghost" className="plaza-text-cover" data-tone={coverTone(post.sport)} style={coverImage(post.sport)} onClick={() => openDetails()}><span>{t(post.category ?? 'Lifestyle')}</span><strong>{t(post.text)}</strong><small>{sportName(post.sport).toUpperCase()} · JUSTIN SPORTS</small></Button>;
   // One post page everywhere (Community, profiles and /posts/$id): author, media, text, actions, then the comments below.
   if (detail) return <div className="post-detail-view" id={post.id}>
     <PostAuthor member={member} />
-    {post.video && <PostVideoPlayer src={post.video} poster={videoPoster} alt={post.text} />}
-    {photos.length > 0 && <div className="post-detail-photos">{photos.map((src, i) => <Button key={i} variant="ghost" onClick={() => setOpenPhoto(i)} aria-label={`${t('Open photo')} ${i + 1}`}><img src={src} alt={post.text} /></Button>)}</div>}
+    {mixed || photos.length > 1 ? <PostCarousel post={post} photos={photos} onPhoto={setOpenPhoto} />
+      : post.video ? <PostVideoPlayer src={post.video} poster={videoPoster} alt={post.text} />
+      : photos[0] ? <Button variant="ghost" className="post-detail-single" onClick={() => setOpenPhoto(0)} aria-label={`${t('Open photo')} 1`}><img src={photos[0]} alt={post.text} /></Button> : null}
     <p className="post-detail-text">{t(post.text)}</p>{tags}{music}{actions}{actionError && <small role="alert">{actionError}</small>}
     <PostComments post={post} member={member} open inline onOpenChange={() => {}} />
     <SharePostSheet post={post} open={shareOpen} onOpenChange={setShareOpen} />
@@ -113,7 +121,7 @@ export function PostCard({ post, member, compact = false, onChanged, manage = fa
   return <article className={`plaza-card ${compact ? '' : 'plaza-card-full'}`} id={post.id}>
     {media}
     <div className="plaza-card-body"><div className="plaza-card-meta"><span>{t(post.category ?? 'Training')}</span>{post.club && <Link to="/communities/$id" params={{ id: post.memberId }} className="plaza-club-tag">{post.club}</Link>}<small>{post.cloud ? new Date(post.createdAt ?? 0).toLocaleDateString() : t(post.local ? 'Local preview' : 'Example post')}</small></div>
-      <Button variant="ghost" className="plaza-caption" onClick={() => setDetails(true)}>{t(post.text)}</Button>
+      <Button variant="ghost" className="plaza-caption" onClick={() => openDetails()}>{t(post.text)}</Button>
       {tags}<div className="plaza-author-row"><PostAuthor member={member} />{compact && settings}</div>{music}{actions}{actionError && <small role="alert">{actionError}</small>}
     </div>
     <Dialog open={details} onOpenChange={setDetails}><DialogContent className="phase-dialog post-detail"><DialogTitle>{member.name}</DialogTitle><DialogDescription>{t(post.category ?? 'Training')} · {t(post.region ?? '')}</DialogDescription><PostCard post={post} member={member} detail manage={manage} onChanged={() => { setDetails(false); onChanged?.(); }} /></DialogContent></Dialog>
