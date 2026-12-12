@@ -41,12 +41,12 @@ export async function loadEvent(client: Db, id: string): Promise<EventView | nul
 }
 
 /** Public attendee wall: display name and photo only, in sign-up order. Phone numbers and notes never leave the roster. */
-export async function loadWall(admin: Db, id: string): Promise<{ wall: Attendee[]; taken: number }> {
+export async function loadWall(admin: Db, id: string): Promise<{ wall: Attendee[]; taken: number; waiting: number }> {
   const r = await admin.from('event_registrations').select('attendee_key,name,guests,status,custom_fields').eq('event_id', id).order('created_at', { ascending: true });
   if (r.error) throw new Error('Attendees could not be loaded.');
   const going = (r.data ?? []).filter(x => x.status === 'going');
   const people = await resolvePeople(admin, going.map(x => x.attendee_key));
-  return { taken: seatsTaken(going), wall: going.flatMap(x => {
+  return { taken: seatsTaken(going), waiting: (r.data ?? []).filter(x => x.status === 'waitlist').length, wall: going.flatMap(x => {
     const synthetic = x.attendee_key.includes('#');
     const owner = synthetic ? x.name : people.get(x.attendee_key)?.name || x.name || 'Member';
     const saved = typeof x.custom_fields === 'object' && x.custom_fields ? x.custom_fields as Record<string, unknown> : {};

@@ -48,6 +48,7 @@ function noticeText(kind:string,target:string,txt:(en:string,zh:string)=>string)
   if(kind==='join_approved')return txt('approved your request to join. Welcome!','已通过你的加入申请，欢迎！');
   if(kind==='join_declined')return txt('declined your request to join.','未通过你的加入申请。');
   if(kind==='event_ticket')return txt('confirmed your place. Tap to open your ticket.','已确认你的名额，点击查看电子票。');
+  if(kind==='event_promoted')return txt('A place opened up and it is yours. Tap to open your ticket.','有名额空出，你已从候补递补成功，点击查看电子票。');
   if(kind==='event_signup')return txt('signed up for your event.','报名了你的活动。');
   if(kind==='enquiry')return txt('sent a team enquiry via Lin Yu AI.','通过林雨 AI 提交了合作咨询。');
   return txt('followed you.','关注了你。');

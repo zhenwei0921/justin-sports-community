@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { resolvePeople } from '@/lib/identity-display';
-import { canManageEvent, canRegister, eventIdSchema, eventStatus, eventViewerSchema, registrationSchema, rosterActionSchema, seatsTaken, ticketCode, type EventView, type RosterRow, type Ticket } from '@/lib/event-registration';
+import { canManageEvent, canRegister, canWaitlist, parseTicketInput, waitlistPosition, eventIdSchema, eventStatus, eventViewerSchema, registrationSchema, rosterActionSchema, seatsTaken, ticketCode, type EventView, type RosterRow, type Ticket } from '@/lib/event-registration';
 import { checkFields } from '@/lib/event-fields';
 import { loadEvent, loadWall, publicEventClient } from '@/lib/event-registration.server';
 
@@ -14,7 +14,7 @@ const COLS = 'id,ticket_code,name,phone,note,guests,status,checked_in_at,custom_
 /** What any visitor sees: the event (open events only) and its attendee wall. */
 export const getEventPublic = createServerFn({ method: 'GET' }).inputValidator(i => z.object({ id: eventIdSchema }).parse(i)).handler(async ({ data }) => {
   const event = await loadEvent(publicEventClient(), data.id);
-  if (!event) return { event: null, wall: [], taken: 0 };
+  if (!event) return { event: null, wall: [], taken: 0, waiting: 0 };
   return { event, ...(await loadWall(await adminClient(), data.id)) };
 });
 
@@ -46,7 +46,7 @@ async function managerOf(context: Ctx, event: EventView, actor: string) {
 /** The event as the acting identity sees it: its own ticket, and the roster when that identity runs the event. */
 export const getEventViewer = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => eventViewerSchema.parse(i)).handler(async ({ data, context }) => {
   const event = await actingOn(context, data.id, data.identity);
-  if (!event) return { event: null, wall: [], taken: 0, mine: null, partners: [] as string[], manage: false, roster: [] as RosterRow[], prefill: { name: '', phone: '' } };
+  if (!event) return { event: null, wall: [], taken: 0, waiting: 0, waitPosition: 0, chatId: null as string | null, mine: null, partners: [] as string[], manage: false, roster: [] as RosterRow[], prefill: { name: '', phone: '' } };
   const admin = await adminClient();
   const [wall, mine, manage, me, last, partnerRows] = await Promise.all([
     loadWall(admin, data.id),
@@ -57,12 +57,26 @@ export const getEventViewer = createServerFn({ method: 'POST' }).middleware([req
     admin.from('event_registrations').select('name').eq('event_id', data.id).eq('user_id', context.userId).eq('custom_fields->>party', data.identity).order('created_at', { ascending: true }),
   ]);
   let roster: RosterRow[] = [];
+  let waitPosition = 0;
+  if (mine.data?.status === 'waitlist') {
+    const queue = await admin.from('event_registrations').select('attendee_key,status').eq('event_id', data.id).eq('status', 'waitlist').order('created_at', { ascending: true }).order('id', { ascending: true });
+    waitPosition = waitlistPosition((queue.data ?? []).map(x => ({ key: x.attendee_key, status: x.status })), data.identity);
+  }
+  // The event group is for confirmed attendees and whoever runs the event; queued or cancelled people never get in.
+  let chatId: string | null = null;
+  if (manage || mine.data?.status === 'going') {
+    const chat = await admin.rpc('ensure_event_chat', { _event: data.id, _title: event.title });
+    if (chat.data) {
+      if (manage) await admin.from('group_chat_members').upsert({ chat_id: chat.data, member_key: data.identity, user_id: context.userId, role: 'owner' }, { onConflict: 'chat_id,member_key', ignoreDuplicates: true });
+      chatId = chat.data;
+    }
+  }
   if (manage) {
     const r = await admin.from('event_registrations').select(`${COLS},attendee_key`).eq('event_id', data.id).order('created_at', { ascending: true });
     const people = await resolvePeople(admin, (r.data ?? []).map(x => x.attendee_key));
     roster = (r.data ?? []).map(x => ({ ...ticket(x), key: x.attendee_key, avatar: people.get(x.attendee_key)?.avatar || '' }));
   }
-  return { event, ...wall, mine: mine.data ? ticket(mine.data) : null, partners: (partnerRows.data ?? []).map(x => x.name), manage, roster, prefill: { name: me.get(data.identity)?.name ?? '', phone: last.data?.phone ?? '' } };
+  return { event, ...wall, waitPosition, chatId, mine: mine.data ? ticket(mine.data) : null, partners: (partnerRows.data ?? []).map(x => x.name), manage, roster, prefill: { name: me.get(data.identity)?.name ?? '', phone: last.data?.phone ?? '' } };
 });
 
 /** Sign up as the acting identity. Places and timing are re-checked here; the browser's view is never trusted. */
@@ -77,9 +91,11 @@ export const registerForEvent = createServerFn({ method: 'POST' }).middleware([r
   if ((rows.data ?? []).some(r => r.attendee_key === data.identity)) throw new Error('You are already registered for this event.');
   const taken = seatsTaken(rows.data ?? []);
   const status = eventStatus(event.date, event.spots, taken, Date.now(), event.endsAt);
-  if (!canRegister(status)) throw new Error(status === 'full' ? 'This event is full.' : 'Registration for this event has closed.');
+  const queued = canWaitlist(status);
+  if (!canRegister(status) && !queued) throw new Error('Registration for this event has closed.');
+  if (queued && data.partners.length) throw new Error('The waitlist takes one place at a time. Join on your own first.');
   const places = 1 + data.partners.length;
-  if (places > event.spots - taken) throw new Error(`Only ${event.spots - taken} place(s) left.`);
+  if (!queued && places > event.spots - taken) throw new Error(`Only ${event.spots - taken} place(s) left.`);
   const picked = data.partners.flatMap(p => p.userKey ? [p.userKey] : []);
   if (picked.includes(data.identity) || new Set(picked).size !== picked.length) throw new Error('Each person can only be added once.');
   if (picked.some(k => (rows.data ?? []).some(r => r.attendee_key === k))) throw new Error('A member you added is already registered for this event.');
@@ -98,7 +114,7 @@ export const registerForEvent = createServerFn({ method: 'POST' }).middleware([r
   });
   const r = await admin.from('event_registrations').insert([{
     event_id: data.id, attendee_key: data.identity, user_id: context.userId, host_key: hostKey,
-    name: data.name, phone: data.phone, note: data.note, guests: 1, custom_fields: extra.values, ticket_code: code(),
+    name: data.name, phone: data.phone, note: data.note, guests: 1, custom_fields: extra.values, ticket_code: code(), status: queued ? 'waitlist' : 'going',
   }, ...partnerRows]).select('id,ticket_code,name,phone,note,guests,status,checked_in_at,custom_fields,attendee_key');
   if (r.error) throw new Error(r.error.code === '23505' ? 'You or someone you added is already registered for this event.' : 'Your registration could not be saved. Please try again.');
   const main = r.data.find(x => x.attendee_key === data.identity);
@@ -107,11 +123,13 @@ export const registerForEvent = createServerFn({ method: 'POST' }).middleware([r
 });
 
 export const cancelRegistration = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => eventViewerSchema.parse(i)).handler(async ({ data, context }) => {
-  await actingOn(context, data.id, data.identity);
+  const event = await actingOn(context, data.id, data.identity);
   const admin = await adminClient();
   const r = await admin.from('event_registrations').delete().eq('event_id', data.id).eq('attendee_key', data.identity).eq('user_id', context.userId).select('id');
   if (r.error || !r.data.length) throw new Error('Your registration could not be cancelled.');
   await admin.from('event_registrations').delete().eq('event_id', data.id).eq('user_id', context.userId).eq('custom_fields->>party', data.identity);
+  // The freed place goes to the front of the queue straight away.
+  if (event) await admin.rpc('promote_event_waitlist', { _event: data.id, _spots: event.spots });
   return { success: true };
 });
 
@@ -120,15 +138,38 @@ export const manageRegistration = createServerFn({ method: 'POST' }).middleware(
   const event = await actingOn(context, data.id, data.identity);
   if (!event || !(await managerOf(context, event, data.identity))) throw new Error('Only the event host can manage attendees.');
   const admin = await adminClient();
-  const pick = <T extends { eq: (c: string, v: string) => T }>(q: T) => data.registrationId ? q.eq('id', data.registrationId) : q.eq('ticket_code', data.code ?? '');
-  const r = data.action === 'remove'
-    ? await pick(admin.from('event_registrations').delete().eq('event_id', data.id)).select('name')
-    : await pick(admin.from('event_registrations').update(
-      data.action === 'checkin' ? { checked_in_at: new Date().toISOString(), status: 'going' }
-        : data.action === 'undo_checkin' ? { checked_in_at: null }
-          : data.action === 'excuse' ? { status: 'excused', checked_in_at: null } : { status: 'going' }).eq('event_id', data.id)).select('name');
-  if (r.error || !r.data.length) throw new Error(data.code ? 'This ticket does not belong to this event.' : 'The attendee could not be updated.');
-  return { name: r.data[0]?.name ?? '' };
+  const scanned = data.registrationId ? null : parseTicketInput(data.code ?? '');
+  if (!data.registrationId && !scanned) throw new Error('This is not a valid ticket number.');
+  const base = admin.from('event_registrations').select('id,name,status,guests,checked_in_at').eq('event_id', data.id);
+  const found = await (data.registrationId ? base.eq('id', data.registrationId) : scanned && 'code' in scanned ? base.eq('ticket_code', scanned.code) : base.like('ticket_code', `%-${scanned?.tail ?? ''}`)).limit(2);
+  const row = found.data?.[0];
+  if (found.error || !row) throw new Error(data.registrationId ? 'The attendee could not be updated.' : 'This ticket does not belong to this event.');
+  if ((found.data ?? []).length > 1) throw new Error('More than one ticket ends with these characters. Enter the full ticket number.');
+  const one = () => admin.from('event_registrations');
+  let already = false;
+  let failed = false;
+  if (data.action === 'checkin') {
+    if (row.status === 'waitlist') throw new Error(`${row.name} is on the waitlist and has no place yet.`);
+    if (row.status !== 'going') throw new Error(`${row.name} is marked on leave. Restore the place first.`);
+    if (row.checked_in_at) already = true;
+    else failed = !!(await one().update({ checked_in_at: new Date().toISOString() }).eq('id', row.id)).error;
+  } else if (data.action === 'undo_checkin') {
+    failed = !!(await one().update({ checked_in_at: null }).eq('id', row.id)).error;
+  } else if (data.action === 'excuse') {
+    failed = !!(await one().update({ status: 'excused', checked_in_at: null }).eq('id', row.id)).error;
+  } else if (data.action === 'restore') {
+    if (row.status === 'excused') {
+      // A place given to someone else while this person was on leave cannot be handed out twice.
+      const going = await admin.from('event_registrations').select('guests,status').eq('event_id', data.id).eq('status', 'going');
+      if (going.error || seatsTaken(going.data ?? []) + row.guests > event.spots) throw new Error('The event is full, so this place cannot be restored.');
+      failed = !!(await one().update({ status: 'going' }).eq('id', row.id)).error;
+    }
+  } else {
+    failed = !!(await one().delete().eq('id', row.id)).error;
+  }
+  if (failed) throw new Error('The attendee could not be updated.');
+  if (data.action === 'excuse' || data.action === 'remove') await admin.rpc('promote_event_waitlist', { _event: data.id, _spots: event.spots });
+  return { name: row.name, already };
 });
 
 /** Events a profile has signed up for, honouring that profile's Sessions privacy setting. */

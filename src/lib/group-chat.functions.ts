@@ -5,6 +5,8 @@ import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { resolvePeople } from '@/lib/identity-display';
 import { inboxIdentitySchema } from '@/lib/inbox';
 import { inboxKeys, pageLabel } from '@/lib/managed-pages';
+import { eventChatOpen } from '@/lib/event-registration';
+import { loadEvent } from '@/lib/event-registration.server';
 import { addGroupMembersSchema, groupMemberSchema, updateGroupSchema, createGroupSchema, groupSchema, messagePreview, sendGroupSchema, validGroupAttachmentPath } from '@/lib/group-chat';
 
 type Db = SupabaseClient<Database>;
@@ -30,6 +32,19 @@ async function memberAs(db: Db, groupId: string, identity: string, userId: strin
   const own = prefer && keys.includes(prefer) ? prefer : keys.includes(identity) ? identity : keys[0];
   if (r.error || !own) throw new Error('This group is private.');
   return own;
+}
+
+/** An event's own group: its members follow the sign-up list, and it turns read-only once the event is over. */
+async function eventGroup(db: Db, groupId: string): Promise<{ eventId: string | null; readOnly: boolean }> {
+  const g = await db.from('group_chats').select('event_id').eq('id', groupId).maybeSingle();
+  const eventId = g.data?.event_id ?? null;
+  if (!eventId) return { eventId: null, readOnly: false };
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const e = await loadEvent(supabaseAdmin, eventId);
+  return { eventId, readOnly: !e || !eventChatOpen(e.date, Date.now(), e.endsAt) };
+}
+async function notEventGroup(db: Db, groupId: string) {
+  if ((await eventGroup(db, groupId)).eventId) throw new Error('This group follows the event sign-up list, so its members cannot be changed here.');
 }
 
 export type GroupCandidate = { key: string; name: string; avatar: string; sources: ('following' | 'follower' | 'club')[] };
@@ -115,7 +130,9 @@ export const loadGroupMessages = createServerFn({ method: 'POST' }).middleware([
   const myKeys = (members.data ?? []).filter(m => m.user_id === context.userId && allowed.has(m.member_key)).map(m => m.member_key);
   const person = (key: string) => ({ name: people.get(key)?.name || 'Member', avatar: people.get(key)?.avatar ?? '' });
   const avatar = (await signGroupAvatars([group.data.avatar_path])).get(group.data.avatar_path) ?? '';
+  const lock = await eventGroup(db, data.groupId);
   return {
+    eventId: lock.eventId, readOnly: lock.readOnly,
     title: pageLabel(data.identity, own) + group.data.title, name: group.data.title, avatar, avatarPath: group.data.avatar_path,
     role: (members.data ?? []).find(m => m.member_key === own)?.role ?? 'member',
     own, sendAs: myKeys.map(k => ({ key: k, name: person(k).name })),
@@ -126,6 +143,7 @@ export const loadGroupMessages = createServerFn({ method: 'POST' }).middleware([
 
 export const sendGroupMessage = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => sendGroupSchema.parse(i)).handler(async ({ data, context }) => {
   const own = await memberAs(context.supabase, data.groupId, data.identity, context.userId, data.as);
+  if ((await eventGroup(context.supabase, data.groupId)).readOnly) throw new Error('This event has ended, so its group is read-only.');
   const file = data.attachment;
   if (file && !validGroupAttachmentPath(file.path, context.userId, data.groupId)) throw new Error('This attachment is not allowed.');
   const r = await context.supabase.from('group_chat_messages').insert({ chat_id: data.groupId, sender_key: own, sender_user: context.userId, content: data.text || `📎 ${file?.name ?? ''}`, attachment_path: file?.path ?? null, attachment_kind: file?.kind ?? null, attachment_name: file?.name ?? null });
@@ -142,6 +160,7 @@ export const markGroupRead = createServerFn({ method: 'POST' }).middleware([requ
 
 export const leaveGroup = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => groupSchema.parse(i)).handler(async ({ data, context }) => {
   const own = await memberAs(context.supabase, data.groupId, data.identity, context.userId);
+  await notEventGroup(context.supabase, data.groupId);
   const r = await context.supabase.from('group_chat_members').delete().eq('chat_id', data.groupId).eq('member_key', own).eq('user_id', context.userId);
   if (r.error) throw new Error('You could not leave this group.');
   return { ok: true };
@@ -158,6 +177,7 @@ export const updateGroup = createServerFn({ method: 'POST' }).middleware([requir
 
 export const addGroupMembers = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => addGroupMembersSchema.parse(i)).handler(async ({ data, context }) => {
   const own = await memberAs(context.supabase, data.groupId, data.identity, context.userId);
+  await notEventGroup(context.supabase, data.groupId);
   const r = await context.supabase.rpc('add_group_members', { chat: data.groupId, identity_key: own, members: [...new Set(data.members)] });
   if (r.error) throw new Error(friendly(r.error.message, 'People could not be added.'));
   if (!r.data) throw new Error('None of the selected people could be added (they may already be in the group, have no messaging account, or the group is full).');
@@ -166,6 +186,7 @@ export const addGroupMembers = createServerFn({ method: 'POST' }).middleware([re
 
 export const removeGroupMember = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => groupMemberSchema.parse(i)).handler(async ({ data, context }) => {
   const own = await memberAs(context.supabase, data.groupId, data.identity, context.userId);
+  await notEventGroup(context.supabase, data.groupId);
   const r = await context.supabase.rpc('remove_group_member', { chat: data.groupId, identity_key: own, member: data.member });
   if (r.error) throw new Error(friendly(r.error.message, 'This member could not be removed.'));
   return { ok: true };
@@ -173,6 +194,7 @@ export const removeGroupMember = createServerFn({ method: 'POST' }).middleware([
 
 export const transferGroupOwnership = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => groupMemberSchema.parse(i)).handler(async ({ data, context }) => {
   const own = await memberAs(context.supabase, data.groupId, data.identity, context.userId);
+  await notEventGroup(context.supabase, data.groupId);
   const r = await context.supabase.rpc('transfer_group_ownership', { chat: data.groupId, identity_key: own, new_owner: data.member });
   if (r.error) throw new Error(friendly(r.error.message, 'Ownership could not be transferred.'));
   return { ok: true };

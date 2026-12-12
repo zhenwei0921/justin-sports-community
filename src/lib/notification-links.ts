@@ -14,7 +14,7 @@ export function noticeClubId(kind: string, target: string) {
 
 export function noticeTarget(kind: string, target: string, actor: string): NoticeTarget {
   if (kind === 'follow') return { to: '/members/$id', id: actor };
-  if (kind === 'event_ticket') return { to: '/events/$id', id: target, ticket: true };
+  if (kind === 'event_ticket' || kind === 'event_promoted') return { to: '/events/$id', id: target, ticket: true };
   if (kind === 'event_signup') return { to: '/events/$id', id: target };
   if (kind === 'enquiry') return { to: '/inbox', tab: 'enquiries' };
   if (kind === 'announcement') { const [club = target, post] = target.split('|'); return post ? { to: '/communities/$id', id: club, tab: 'forum', post } : { to: '/communities/$id', id: club, tab: 'forum' }; }

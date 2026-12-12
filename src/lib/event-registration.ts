@@ -47,6 +47,25 @@ export function eventStatus(date: string, spots: number, taken: number, now: num
   return left <= FEW_SPOTS ? 'few' : 'open';
 }
 export const canRegister = (status: EventStatus) => status === 'open' || status === 'few';
+/** A full event that has not started yet takes a queue instead of turning people away. */
+export const canWaitlist = (status: EventStatus) => status === 'full';
+/** Place in the queue in sign-up order, starting at 1; 0 when this key is not queued. Rows must already be in sign-up order. */
+export function waitlistPosition(rows: { key: string; status: string }[], key: string): number {
+  return rows.filter(r => r.status === 'waitlist').findIndex(r => r.key === key) + 1;
+}
+/** What a scanned QR or typed entry points at: a full ticket number (also inside a check-in link) or its last four characters. */
+export function parseTicketInput(text: string): { code: string } | { tail: string } | null {
+  const raw = text.trim();
+  const linked = /[?&]checkin=([^&#\s]+)/i.exec(raw)?.[1];
+  let value = linked ?? raw;
+  try { value = decodeURIComponent(value); } catch { /* keep the raw text */ }
+  value = value.toUpperCase().replace(/\s+/g, '');
+  if (/^JIS-EVT-\d{8}-[A-Z0-9]{4}$/.test(value)) return { code: value };
+  if (/^[A-Z0-9]{4}$/.test(value)) return { tail: value };
+  return null;
+}
+/** The event group chat accepts messages until the event is over; after that it stays readable only. */
+export const eventChatOpen = (date: string, now: number, endsAt?: string) => eventPhase(date, now, endsAt) !== 'past';
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 /** Ticket numbers read JIS-EVT-YYYYMMDD-XXXX; the day is the event day, or the sign-up day for sessions without a fixed date. */

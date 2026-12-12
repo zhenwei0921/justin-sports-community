@@ -2,7 +2,8 @@ import { ChatMessageContent } from '@/components/club-share-card';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { ArrowLeft, Loader2, Paperclip, Send, Settings, Users, X } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
+import { ArrowLeft, CalendarDays, Loader2, Lock, Paperclip, Send, Settings, Users, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { PersonLink, PersonAvatar } from '@/components/person-link';
@@ -51,11 +52,12 @@ export function GroupConversation({ groupId, identity, zh, onBack }: { groupId: 
     <div className="flex items-center gap-3 border-b border-border p-4">
       <Button variant="ghost" size="icon" className="md:hidden" aria-label={t('Back to conversations', '返回会话')} onClick={onBack}><ArrowLeft size={18} /></Button>
       {g.avatar ? <img src={g.avatar} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" /> : <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-muted"><Users size={18} className="text-primary" /></span>}
-      <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setSettings(true)}>
+      <button type="button" className="min-w-0 flex-1 text-left" disabled={!!g.eventId} onClick={() => setSettings(true)}>
         <span className="block truncate font-semibold">{g.title}</span>
         <span className="block truncate text-xs text-muted-foreground">{g.members.map(m => m.you ? t('You', '你') : m.name).join(', ')}</span>
       </button>
-      <Button variant="ghost" size="icon" aria-label={t('Group settings', '群组设置')} onClick={() => setSettings(true)}><Settings size={18} /></Button>
+      {g.eventId ? <Button asChild variant="ghost" size="icon" aria-label={t('Open event', '查看活动')}><Link to="/events/$id" params={{ id: g.eventId }}><CalendarDays size={18} /></Link></Button>
+        : <Button variant="ghost" size="icon" aria-label={t('Group settings', '群组设置')} onClick={() => setSettings(true)}><Settings size={18} /></Button>}
     </div>
     {settings && <GroupSettingsDialog open={settings} onOpenChange={setSettings} groupId={groupId} identity={identity} zh={zh} group={g} onLeave={() => void exit()} />}
     <div className="inbox-messages" role="log" aria-label={t('Group messages', '群聊消息')}>
@@ -69,7 +71,7 @@ export function GroupConversation({ groupId, identity, zh, onBack }: { groupId: 
         </div></div>; }) : <div className="flex flex-col items-center gap-3 py-10 text-center text-sm text-muted-foreground"><div className="flex -space-x-2">{g.members.slice(0, 5).map(m => <PersonAvatar key={m.key} name={m.name} avatar={m.avatar} size={32} />)}</div><p>{t('Group created. Say hello!', '群组已创建，打个招呼吧！')}</p></div>}
       <div ref={bottom} />
     </div>
-    <form onSubmit={submit} className="border-t border-border p-4">
+    {g.readOnly ? <p role="status" className="flex items-center justify-center gap-2 border-t border-border p-4 text-sm text-muted-foreground"><Lock size={14} />{t('This event has ended. The group is archived and read-only.', '活动已结束，群聊已归档，仅可查看历史消息。')}</p> : <form onSubmit={submit} className="border-t border-border p-4">
       {error && <p role="alert" className="mb-2 text-sm text-destructive">{error}</p>}
       {g.sendAs.length > 1 && <label className="mb-2 flex items-center gap-2 text-xs text-muted-foreground"><span className="shrink-0">{t('Send as', '发送身份')}</span><select aria-label={t('Send as', '发送身份')} className="min-w-0 flex-1 rounded-md border border-input bg-background p-1.5 text-sm text-foreground" value={as || g.own} onChange={e => setAs(e.target.value)}>{g.sendAs.map(o => <option key={o.key} value={o.key}>{o.name}</option>)}</select></label>}
       {recording && <p role="status" className="mb-2 text-sm text-primary">● {t('Recording… tap stop when done', '录音中…完成后点停止')}</p>}
@@ -79,6 +81,6 @@ export function GroupConversation({ groupId, identity, zh, onBack }: { groupId: 
         <Textarea aria-label={t('Message', '消息')} value={text} onChange={e => setText(e.target.value)} maxLength={2000} rows={2} placeholder={t('Message…', '消息…')} disabled={busy} className="min-w-0 resize-none" />
         <Button variant="sport" size="icon" type="submit" aria-label={t('Send message', '发送消息')} disabled={busy || recording || (!text.trim() && !file)}>{busy ? <Loader2 className="animate-spin" /> : <Send size={18} />}</Button>
       </div>
-    </form>
+    </form>}
   </>;
 }

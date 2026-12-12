@@ -1397,3 +1397,25 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .post-detail-view > .post-detail-text { line-height:1.75; overflow-wrap:anywhere; }
 .post-detail-page { max-width:32rem; margin-inline:auto; }
 .post-detail-page .post-detail-view { padding:1rem; border:1px solid var(--border); border-radius:var(--radius); background:var(--card); }
+
+/* Day 20: waitlist, door check-in, event group and share poster */
+.ev-poster-open { right:64px; }
+.ev-chat-link { width:100%; min-height:46px; }
+.ev-scan-open { width:100%; min-height:46px; }
+.ev-waitcard { display:grid; justify-items:center; gap:10px; padding:20px 8px 8px; text-align:center; } .ev-waitcard svg { color:var(--primary); } .ev-waitcard p { font-weight:700; }
+.ev-scanner { display:grid; gap:12px; max-width:420px; max-height:96dvh; overflow-y:auto; }
+.ev-scanner-count { font-size:.95rem; color:var(--muted-foreground); } .ev-scanner-count strong { font-size:1.6rem; color:var(--primary); }
+.ev-scanner-view { position:relative; overflow:hidden; aspect-ratio:1; border-radius:16px; background:#000; }
+.ev-scanner-view video { width:100%; height:100%; object-fit:cover; }
+.ev-scanner-off { position:absolute; inset:0; display:grid; place-content:center; justify-items:center; gap:10px; padding:20px; text-align:center; font-size:.88rem; color:#fff; }
+.ev-scanner-frame { position:absolute; inset:16%; border:3px solid var(--primary); border-radius:18px; box-shadow:0 0 0 999px rgb(0 0 0 / .35); }
+.ev-scanner-result { position:absolute; inset:0; display:grid; place-content:center; justify-items:center; gap:10px; padding:20px; text-align:center; color:#fff; background:rgb(0 0 0 / .78); animation:ev-scan-pop 2.6s ease forwards; pointer-events:none; }
+.ev-scanner-result.is-ok svg { color:var(--primary); } .ev-scanner-result.is-bad svg { color:var(--destructive); }
+.ev-scanner-result strong { font-size:1.05rem; overflow-wrap:anywhere; }
+@keyframes ev-scan-pop { 0% { opacity:0; transform:scale(.9); } 8% { opacity:1; transform:scale(1); } 80% { opacity:1; } 100% { opacity:0; } }
+.ev-scanner-manual { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+.ev-poster { display:grid; gap:12px; max-width:400px; max-height:96dvh; overflow-y:auto; }
+.ev-poster-ratio { display:flex; gap:8px; } .ev-poster-ratio button { min-height:36px; padding:0 14px; border:1px solid var(--border); border-radius:999px; font-size:.85rem; font-weight:700; }
+.ev-poster-ratio button[aria-pressed="true"] { border-color:var(--primary); background:var(--primary); color:var(--primary-foreground); }
+.ev-poster-view { display:grid; place-items:center; min-height:240px; } .ev-poster-view img { width:100%; max-height:58dvh; object-fit:contain; border-radius:12px; -webkit-touch-callout:default; user-select:auto; }
+.ev-poster-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
