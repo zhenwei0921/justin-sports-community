@@ -11,6 +11,7 @@ import { PRIVACY_LEVELS, privacyLevelLabel, SESSION_FILTERS, matchesSession, typ
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Avatar } from '@/components/community-post';
+import { MemberTitle } from '@/components/member-title';
 import { useCommunityText } from '@/lib/community';
 import { usePhaseTwoText } from '@/lib/phase-two';
 import { findMerchant, type ArenaEvent } from '@/lib/catalog';
@@ -64,10 +65,12 @@ function PeopleList({ profileKey, direction, onClose }: { profileKey: string; di
   })}</ul>;
 }
 
+const roleLabel: Record<NonNullable<ProfileClub['role']>, string> = { owner: 'Owner', admin: 'Admin', moderator: 'Moderator', member: 'Member' };
+
 function ClubList({ clubs, onClose }: { clubs: ProfileClub[]; onClose: () => void }) {
   const t = useCommunityText();
   if (!clubs.length) return <p className="text-muted-foreground">{t('No clubs yet.')}</p>;
-  return <ul className="stat-list">{clubs.map(c => <li key={c.id}><Link to="/merchants/$id" params={{ id: c.id }} onClick={onClose}>{c.image ? <img src={c.image} alt="" className="feed-avatar" style={{ width: 44, height: 44 }} /> : <span className="feed-avatar feed-avatar-initial" style={{ width: 44, height: 44 }}>{c.name.charAt(0)}</span>}<span><strong>{c.name}</strong><small>{t(c.kind === 'academy' ? 'Academy' : 'Club')} · {t(c.region)}</small></span></Link></li>)}</ul>;
+  return <ul className="stat-list">{clubs.map(c => <li key={c.id}><Link to="/merchants/$id" params={{ id: c.id }} onClick={onClose}>{c.image ? <img src={c.image} alt="" className="feed-avatar" style={{ width: 44, height: 44 }} /> : <span className="feed-avatar feed-avatar-initial" style={{ width: 44, height: 44 }}>{c.name.charAt(0)}</span>}<span><strong>{c.name}</strong> {c.title && <MemberTitle title={c.title} />}{c.role && <em className={`club-role club-role-${c.role}`}>{roleLabel[c.role]}</em>}<small>{t(c.kind === 'academy' ? 'Academy' : 'Club')} · {t(c.region)}</small></span></Link></li>)}</ul>;
 }
 
 const sessionLabels: Record<SessionFilter, [string, string]> = { all: ['All', '全部'], host: ['Host', '主办'], joined: ['Joined', '已报名'], activity: ['Activity', '活动'], class: ['Class', '课程'], tournament: ['Tournament', '赛事'] };

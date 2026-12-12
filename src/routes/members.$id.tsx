@@ -100,7 +100,7 @@ function MemberProfile({ id }: { id: string }) {
   const canManage = isBrand && identity === 'justin-sports';
   // Clubs are real approved memberships; JustIn Sports also lists the official clubs it runs.
   const joinedClubs = joined.data ?? [];
-  const myClubs: ProfileClub[] = isBrand ? [...officialClubs, ...joinedClubs.filter(c => !officialClubs.some(o => o.id === c.id))].filter(c => !catalogStates.has(c.id)) : joinedClubs;
+  const myClubs: ProfileClub[] = isBrand ? [...officialClubs.map(c => ({ ...c, role: 'owner' as const })), ...joinedClubs.filter(c => !officialClubs.some(o => o.id === c.id))].filter(c => !catalogStates.has(c.id)) : joinedClubs;
   const taggedEvents = mine.flatMap(p => p.tags?.filter(tag => tag.kind === 'event').map(tag => tag.id) ?? []);
   const myHosted = (hosted.data ?? []).filter(e => e.hostKey === id);
   const joinedIds = new Set(registered.data ?? []);
