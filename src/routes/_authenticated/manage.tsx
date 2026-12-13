@@ -8,6 +8,7 @@ import { listMemberClubs } from '@/lib/member-clubs.functions';
 import { listMyHostedEvents } from '@/lib/hosted-events.functions';
 import { CatalogActions, HostedEventActions } from '@/components/manage-actions';
 import { useCatalogStates } from '@/hooks/use-catalog-states';
+import { EventAutoCover } from '@/components/event-cover';
 import { useAccount } from '@/components/account-provider';
 import { Button } from '@/components/ui/button';
 import { PostCard } from '@/components/community-post';
@@ -107,7 +108,7 @@ function ManageConsole() {
         <div className="program-grid">{officialAcademies.filter(m => states.get(m.id) !== 'removed').map(entityRow)}</div>
       </>}
       {section === 'events' && <><h2 className="font-display text-3xl mb-4">{txt('Hosted events', '发布的活动')}</h2>{myEvents.isPending ? <p role="status">{txt('Loading…', '加载中…')}</p> : myEvents.error ? <p role="alert" className="text-destructive">{myEvents.error.message}</p> : (myEvents.data ?? []).filter(e => e.hostKey === 'justin-sports' || isManagedPage(e.hostKey)).length ? <ul className="divide-y divide-border border-y border-border mb-10">{(myEvents.data ?? []).filter(e => e.hostKey === 'justin-sports' || isManagedPage(e.hostKey)).map(e => <li key={e.id} className="py-3"><p className="font-semibold">{e.title}</p><p className="text-sm text-muted-foreground">{managedPages().find(p => p.id === e.hostKey)?.name ?? 'JustIn Sports'} · {e.date}</p><HostedEventActions id={e.id} published={e.published} /></li>)}</ul> : <p className="text-muted-foreground mb-10">{txt('No hosted events yet.', '暂无发布的活动。')}</p>}<h2 className="font-display text-3xl mb-4">{txt('Official events', '官方活动')}</h2><div className="program-grid">{officialEvents.filter(e => states.get(e.id) !== 'removed').map(e => <article key={e.id} className="program-item">
-        {e.image && <img className="program-photo" src={e.image} alt={e.title} loading="lazy" />}
+        {e.image ? <img className="program-photo" src={e.image} alt={e.title} loading="lazy" /> : <EventAutoCover title={e.title} sport={e.sport} />}
         <p className="section-label">{e.kind} · {sportName(e.sport)}</p>
         <h3>{e.title}</h3>
         <p>{e.date} · {e.place}</p>

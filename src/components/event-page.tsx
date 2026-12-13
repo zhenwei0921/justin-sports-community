@@ -18,6 +18,7 @@ import { PersonAvatar } from '@/components/person-link';
 import { ClubLevelBadge } from '@/components/club-share-card';
 import { useLang } from '@/lib/i18n';
 import { sports } from '@/lib/catalog';
+import { EventAutoCover } from '@/components/event-cover';
 import { EventScanner, type ScanResult } from '@/components/event-scanner';
 import { EventPoster } from '@/components/event-poster';
 import { PartnerFields, emptyPartner, type PartnerDraft } from '@/components/event-partners';
@@ -133,7 +134,7 @@ export function EventPage({ id, initial, checkin, openTicket }: { id: string; in
   const hostTo = event.clubId ?? event.merchantId;
   return <section className="event-page">
     <div className="ev-cover">
-      {event.image ? <img src={event.image} alt={event.title} /> : <div className="ev-cover-empty" aria-hidden="true">{sportName}</div>}
+      {event.image ? <img src={event.image} alt={event.title} /> : <EventAutoCover hero title={event.title} sport={event.sport} label={sportName} />}
       <button type="button" className="ev-round ev-back" aria-label={t('Back', '返回')} onClick={() => { if (window.history.length > 1) router.history.back(); else void router.navigate({ to: '/arena', search: { tab: 'activity' } }); }}><ArrowLeft size={20} /></button>
       <button type="button" className="ev-round ev-share" aria-label={t('Share', '分享')} onClick={() => void share()}><Share2 size={19} /></button>
       <button type="button" className="ev-round ev-poster-open" aria-label={t('Share poster', '分享海报')} onClick={() => setPosterOpen(true)}><ImageDown size={19} /></button>

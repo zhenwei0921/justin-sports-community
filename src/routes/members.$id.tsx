@@ -31,6 +31,7 @@ import { useCommunity, type Post } from '@/lib/members';
 import { ProfileStatList, ClubRoleTags, OfficialTag, type StatKind } from '@/components/profile-stat-list';
 import { getProfileClubs, type ProfileClub } from '@/lib/follow-list.functions';
 import { MemberTitle } from '@/components/member-title';
+import { EventAutoCover } from '@/components/event-cover';
 import { listHostedEvents, listMyHostedEvents } from '@/lib/hosted-events.functions';
 import { listProfileSessions } from '@/lib/event-registration.functions';
 import { listShopProducts } from '@/lib/shop-products.functions';
@@ -138,7 +139,7 @@ function MemberProfile({ id }: { id: string }) {
       {view === 'archive' && (archive.isPending ? <p role="status">Loading…</p> : archive.error ? <p role="alert" className="text-destructive">{archive.error.message}</p> : archivedPosts.length ? <div className="plaza-matrix">{archivedPosts.map(p => <div key={p.id}><PostCard post={p} member={findMember(p.memberId) ?? member} compact manage /><RestorePostButton post={p} /></div>)}</div> : <p className="text-muted-foreground">No archived posts yet.</p>)}
       {view === 'saved' && (posts.some(p => saved.includes(p.id)) ? <div className="plaza-matrix">{posts.filter(p => saved.includes(p.id)).map(p => { const author = findMember(p.memberId); return author ? <PostCard key={p.id} post={p} member={author} compact /> : null; })}</div> : <p>{t('No saved posts yet.')}</p>)}
       {view === 'feed' && (mine.length ? <PostGrid posts={mine} /> : <p className="text-muted-foreground">{t('No posts yet.')}</p>)}
-      {view === 'event' && (events.length ? <div className="program-grid">{events.map(e => <article className="program-item" key={e.id}>{e.image && <img className="program-photo" src={e.image} alt={pt(e.title)} />}<h3>{pt(e.title)}</h3><p>{e.date} · {e.place}</p><Button variant="outline" onClick={() => setOffer(eventOffer(e))}>{pt('View details')}</Button></article>)}</div> : <p className="text-muted-foreground">{t('No events yet.')}</p>)}
+      {view === 'event' && (events.length ? <div className="program-grid">{events.map(e => <article className="program-item" key={e.id}>{e.image ? <img className="program-photo" src={e.image} alt={pt(e.title)} /> : <EventAutoCover title={pt(e.title)} sport={e.sport} />}<h3>{pt(e.title)}</h3><p>{e.date} · {e.place}</p><Button variant="outline" onClick={() => setOffer(eventOffer(e))}>{pt('View details')}</Button></article>)}</div> : <p className="text-muted-foreground">{t('No events yet.')}</p>)}
       {view === 'event' && (ownProfile || adminView) && manageable.length > 0 && <div className="mt-6"><p className="section-label mb-2">Manage events</p><ul className="divide-y divide-border border-y border-border">{manageable.map(e => <li key={e.id} className="py-3"><p className="font-semibold">{e.title}</p><HostedEventActions id={e.id} published={e.published} /></li>)}</ul></div>}
       {view === 'clubs' && (myClubs.length ? <div className="program-grid">{myClubs.map(entityCard)}</div> : <p>{t('No clubs yet.')}</p>)}
       {view === 'academies' && (officialAcademies.length ? <div className="program-grid">{officialAcademies.map(a => entityCard(brandRole(a)))}</div> : <p>{t('No academies yet.')}</p>)}

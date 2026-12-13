@@ -1453,3 +1453,15 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .club-name-row, .stat-list .club-name-row { display:flex; align-items:center; flex-wrap:wrap; gap:.375rem; }
 .club-tags, .stat-list .club-tags { display:flex; align-items:center; flex-wrap:wrap; gap:.25rem; }
 .club-tags:empty { display:none; }
+
+.event-auto-cover { position:relative; display:flex; flex-direction:column; justify-content:space-between; gap:10px; width:100%; padding:16px; overflow:hidden; color:#fff; text-align:left; background-color:#1a2a1f; background-size:cover; background-position:center; }
+.event-auto-cover[data-tone='0']:not([style*='url']) { background-image:linear-gradient(150deg,#1f3d2b,#0d1f16); }
+.event-auto-cover[data-tone='1']:not([style*='url']) { background-image:linear-gradient(150deg,#26346b,#0f1633); }
+.event-auto-cover[data-tone='2']:not([style*='url']) { background-image:linear-gradient(150deg,#6b2a3a,#2a0f17); }
+.event-auto-cover[data-tone='3']:not([style*='url']) { background-image:linear-gradient(150deg,#6b4f1f,#2a1d0a); }
+.event-auto-cover[data-tone='4']:not([style*='url']) { background-image:linear-gradient(150deg,#1f5a6b,#0a232a); }
+.event-auto-cover[data-tone='5']:not([style*='url']) { background-image:linear-gradient(150deg,#4a2a6b,#1a0f2a); }
+.event-auto-cover > span { color:var(--primary); font-size:.6875rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+.event-auto-cover > strong { font-size:1.15rem; line-height:1.3; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; text-shadow:0 1px 8px rgb(0 0 0 / 45%); }
+.ev-cover .event-auto-cover { height:100%; padding:24px 20px 28px; justify-content:flex-end; }
+.ev-cover .event-auto-cover > strong { font-size:1.75rem; -webkit-line-clamp:4; }
