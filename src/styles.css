@@ -1434,3 +1434,17 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .club-role-admin, .club-role-moderator { color: oklch(0.78 0.12 230); }
 .club-role-member { color: var(--muted-foreground, #999); }
 .club-role-official { color: var(--primary, oklch(0.9 0.2 125)); }
+
+.chat-video-play { position:absolute; inset:0; display:grid; place-items:center; color:#fff; background:rgb(0 0 0 / 28%); border-radius:.25rem; pointer-events:none; }
+.outbox-row { align-items:flex-end; gap:.5rem; }
+.outbox-fail { flex:none; display:grid; place-items:center; width:2rem; height:2rem; border-radius:999px; color:#fff; background:oklch(0.6 0.22 27); }
+.inbox-message.is-sending { opacity:.65; }
+.inbox-message.is-failed { outline:1px solid oklch(0.6 0.22 27); }
+.lin-yu-cards { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; padding:.5rem 1rem 0; }
+.lin-yu-card { display:flex; align-items:center; gap:.625rem; min-height:3.5rem; padding:.5rem .75rem; text-align:left; border:1px solid var(--border, #333); border-radius:.75rem; background:var(--card, transparent); }
+.lin-yu-card svg { flex:none; color:var(--primary); }
+.lin-yu-card strong { display:block; font-size:.875rem; }
+.lin-yu-card small { display:block; font-size:.6875rem; opacity:.7; line-height:1.25; }
+.lin-yu-card.is-suggested { border-color:var(--primary); }
+.lin-yu-card:disabled { opacity:.6; }
+.lin-yu-cards-error { grid-column:1 / -1; font-size:.8125rem; color:var(--destructive, #e5484d); }

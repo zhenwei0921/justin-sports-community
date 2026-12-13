@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { FileText, Mic, Paperclip, Square } from 'lucide-react';
+import { FileText, Mic, Paperclip, Play, Square } from 'lucide-react';
+import { PhotoViewer } from '@/components/photo-viewer';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { CHAT_ATTACHMENT_MAX_BYTES, chatAttachmentKind, type ChatAttachmentKind } from '@/lib/inbox';
@@ -17,9 +18,19 @@ export async function uploadChatFile(file: File, folder: string): Promise<Upload
 }
 export function removeChatFile(path: string) { void supabase.storage.from('member-media').remove([path]); }
 
-export function ChatAttachment({ url, kind, name }: { url: string; kind: string; name: string }) {
-  if (kind === 'image') return <a href={url} target="_blank" rel="noreferrer"><img src={url} alt={name} loading="lazy" className="mb-2 max-h-72 w-full rounded object-cover" /></a>;
-  if (kind === 'video') return <video src={url} controls preload="metadata" playsInline className="mb-2 max-h-72 w-full rounded" />;
+export type ChatMedia = { url: string; kind: string; name: string };
+/** The photos and videos of one conversation, in order, so the viewer can swipe between them. */
+export function chatMediaList(messages: Array<{ url?: string | null | undefined; kind?: string | null | undefined; name?: string | null | undefined }>): ChatMedia[] {
+  return messages.flatMap(m => m.url && (m.kind === 'image' || m.kind === 'video') ? [{ url: m.url, kind: m.kind, name: m.name ?? 'file' }] : []);
+}
+
+export function ChatAttachment({ url, kind, name, gallery }: { url: string; kind: string; name: string; gallery?: ChatMedia[] | undefined }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const media = gallery?.some(m => m.url === url) ? gallery : [{ url, kind, name }];
+  const photos = media.map(m => ({ src: m.url, caption: m.name, video: m.kind === 'video' }));
+  const show = () => setOpen(Math.max(0, media.findIndex(m => m.url === url)));
+  if (kind === 'image') return <><button type="button" className="block w-full" aria-label={name} onClick={show}><img src={url} alt={name} loading="lazy" className="mb-2 max-h-72 w-full rounded object-cover" /></button><PhotoViewer photos={photos} index={open} onChange={setOpen} /></>;
+  if (kind === 'video') return <><button type="button" className="relative mb-2 block w-full" aria-label={name} onClick={show}><video src={url} preload="metadata" muted playsInline className="pointer-events-none max-h-72 w-full rounded" /><span className="chat-video-play" aria-hidden="true"><Play size={26} /></span></button><PhotoViewer photos={photos} index={open} onChange={setOpen} /></>;
   if (kind === 'audio') return <audio src={url} controls preload="metadata" className="mb-2 block w-64 max-w-full" />;
   return <a href={url} target="_blank" rel="noreferrer" download={name} className="mb-2 flex items-center gap-2 underline break-all"><FileText size={16} />{name}</a>;
 }

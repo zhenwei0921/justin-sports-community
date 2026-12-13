@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { PersonLink, PersonAvatar } from '@/components/person-link';
 import { QuickProfile } from '@/components/quick-profile';
-import { ChatAttachControls, ChatAttachment, removeChatFile, uploadChatFile } from '@/components/chat-attachments';
+import { ChatAttachControls, ChatAttachment, chatMediaList, removeChatFile, uploadChatFile } from '@/components/chat-attachments';
+import { OutboxBubbles, useOutbox } from '@/components/chat-outbox';
 import { useAccount } from '@/components/account-provider';
 import { GroupSettingsDialog } from '@/components/group-settings-dialog';
 import { leaveGroup, loadGroupMessages, markGroupRead, sendGroupMessage } from '@/lib/group-chat.functions';
@@ -27,17 +28,21 @@ export function GroupConversation({ groupId, identity, zh, onBack }: { groupId: 
     if (!q.isSuccess || document.visibilityState !== 'visible') return;
     void read({ data: { identity, groupId } }).then(() => Promise.all([cache.invalidateQueries({ queryKey: ['groups', identity] }), cache.invalidateQueries({ queryKey: ['inbox-unread'] })])).catch(() => undefined);
   }, [lastId, q.isSuccess, identity, groupId, read, cache]);
-  async function submit(e: FormEvent) {
-    e.preventDefault(); if (busy || recording || (!text.trim() && !file)) return;
-    setBusy(true); setError(''); let uploaded = '';
+  async function deliver({ text, file }: { text: string; file: File | null }) {
+    let uploaded = '';
     try {
       let attachment;
       if (file) { if (!user) throw new Error(t('Please sign in again.', '请重新登录。')); attachment = await uploadChatFile(file, `${user.id}/group-chats/${groupId}`); uploaded = attachment.path; }
       await send({ data: { identity, groupId, text, attachment, ...(as ? { as } : {}) } }); uploaded = '';
-      setText(''); setFile(null);
       await Promise.all([cache.invalidateQueries({ queryKey: ['group', identity, groupId] }), cache.invalidateQueries({ queryKey: ['groups', identity] })]);
-    } catch (err) { setError(err instanceof Error ? err.message : t('Message not sent.', '消息未发送。')); }
-    finally { if (uploaded) removeChatFile(uploaded); setBusy(false); }
+    } finally { if (uploaded) removeChatFile(uploaded); }
+  }
+  const outbox = useOutbox(`${identity}:${groupId}`, deliver);
+  useEffect(() => { bottom.current?.scrollIntoView({ block: 'nearest' }); }, [outbox.items.length]);
+  // Shown in the conversation at once; a failed message keeps a red "!" and resends with one tap.
+  function submit(e: FormEvent) {
+    e.preventDefault(); if (recording || (!text.trim() && !file)) return;
+    outbox.send(text, file); setText(''); setFile(null); setError('');
   }
   async function exit() {
     if (!window.confirm(t('Leave this group? You will stop receiving its messages.', '确定退出此群组？你将不再收到群消息。'))) return;
@@ -45,6 +50,7 @@ export function GroupConversation({ groupId, identity, zh, onBack }: { groupId: 
     try { await leave({ data: { identity, groupId } }); await cache.invalidateQueries({ queryKey: ['groups', identity] }); onBack(); }
     catch (err) { setError(err instanceof Error ? err.message : t('Please try again.', '请重试。')); setBusy(false); }
   }
+  const media = chatMediaList((q.data?.messages ?? []).map(m => ({ url: m.attachmentUrl, kind: m.attachmentKind, name: m.attachmentName })));
   if (q.isPending) return <div className="flex flex-1 items-center justify-center"><Loader2 className="animate-spin" /></div>;
   if (q.error) return <div className="flex flex-1 flex-col items-center justify-center gap-4 text-muted-foreground"><p>{t('This group is unavailable.', '此群组无法访问。')}</p><Button variant="outline" onClick={onBack}>{t('Back to conversations', '返回会话')}</Button></div>;
   const g = q.data;
@@ -65,10 +71,11 @@ export function GroupConversation({ groupId, identity, zh, onBack }: { groupId: 
         {!m.mine && (first ? <QuickProfile id={m.key} name={m.name} avatar={m.avatar} size={30} /> : <span className="w-[30px] shrink-0" />)}
         <div className={`inbox-message ${m.mine ? 'outgoing' : 'incoming'}`}>
           {!m.mine && first && <PersonLink id={m.key} name={m.name} hideAvatar />}
-          {m.attachmentUrl && m.attachmentKind && <ChatAttachment url={m.attachmentUrl} kind={m.attachmentKind} name={m.attachmentName ?? 'file'} />}
+          {m.attachmentUrl && m.attachmentKind && <ChatAttachment url={m.attachmentUrl} kind={m.attachmentKind} name={m.attachmentName ?? 'file'} gallery={media} />}
           {!(m.attachmentUrl && m.content === `📎 ${m.attachmentName}`) && <ChatMessageContent text={m.content} />}
           <time className="mt-1 block text-right text-xs opacity-70">{new Date(m.createdAt).toLocaleTimeString(zh ? 'zh-CN' : 'en-MY', { hour: '2-digit', minute: '2-digit' })}</time>
         </div></div>; }) : <div className="flex flex-col items-center gap-3 py-10 text-center text-sm text-muted-foreground"><div className="flex -space-x-2">{g.members.slice(0, 5).map(m => <PersonAvatar key={m.key} name={m.name} avatar={m.avatar} size={32} />)}</div><p>{t('Group created. Say hello!', '群组已创建，打个招呼吧！')}</p></div>}
+      <OutboxBubbles outbox={outbox} />
       <div ref={bottom} />
     </div>
     {g.readOnly ? <p role="status" className="flex items-center justify-center gap-2 border-t border-border p-4 text-sm text-muted-foreground"><Lock size={14} />{t('This event has ended. The group is archived and read-only.', '活动已结束，群聊已归档，仅可查看历史消息。')}</p> : <form onSubmit={submit} className="border-t border-border p-4">

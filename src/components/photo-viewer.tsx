@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Download, Share2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useLang } from '@/lib/i18n';
 
-type Photo = { src: string; caption: string; author?: string; avatar?: string; date?: string };
+type Photo = { src: string; caption: string; author?: string; avatar?: string; date?: string; video?: boolean };
 type Zoom = { src: string; x: number; y: number };
 
 async function photoFile(src: string) {
@@ -48,7 +48,11 @@ export function PhotoViewer({ photos, index, onChange }: {
       <Dialog.Overlay className="fixed inset-0 z-[70] bg-black/95" />
       <Dialog.Content aria-describedby={undefined} className="fixed inset-0 z-[71] flex items-center justify-center overflow-hidden px-2 py-16 text-white outline-none pointer-events-none sm:p-12">
         <Dialog.Title className="sr-only">{photo ? t(photo.caption) : ''}</Dialog.Title>
-        {photo && <img key={photo.src} src={photo.src} alt={t(photo.caption)} draggable={false}
+        {photo?.video && <video key={photo.src} src={photo.src} controls autoPlay playsInline
+          onTouchStart={(e) => { const p = e.touches[0]; const box = e.currentTarget.getBoundingClientRect(); touch.current = e.touches.length === 1 && p && p.clientY < box.bottom - 64 ? { x: p.clientX, y: p.clientY } : null; }}
+          onTouchEnd={(e) => { const start = touch.current; touch.current = null; const end = e.changedTouches[0]; if (!start || !end) return; const dx = end.clientX - start.x, dy = end.clientY - start.y; if (Math.abs(dx) >= 70 && Math.abs(dx) > Math.abs(dy) * 1.5) { setNote(''); move(dx < 0 ? 1 : -1); } }}
+          className="pointer-events-auto max-h-[calc(100dvh-9rem)] max-w-full select-none object-contain" />}
+        {photo && !photo.video && <img key={photo.src} src={photo.src} alt={t(photo.caption)} draggable={false}
           style={zoomed && zoom ? { transform: 'scale(2.4)', transformOrigin: `${zoom.x}% ${zoom.y}%`, cursor: 'zoom-out' } : { cursor: 'zoom-in' }}
           onClick={(e) => {
             const at = Date.now();

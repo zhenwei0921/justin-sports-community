@@ -38,3 +38,18 @@ export async function readAiRequest(request: Request) {
 export function isTeamQuestion(text: string) {
   return /partnership|collaborat|sponsor|special request|合作|赞助|贊助|特殊|商务|商務/i.test(text);
 }
+export const INTENT_TYPES = ['event', 'sponsor', 'venue', 'other'] as const;
+export type IntentType = typeof INTENT_TYPES[number];
+export const intentTypeLabel: Record<IntentType, [string, string]> = { event: ['Event partnership', '赛事合作'], sponsor: ['Sponsorship', '赞助招商'], venue: ['Venue onboarding', '场馆入驻'], other: ['Other', '其他合作'] };
+export const intentSchema = z.object({
+  type: z.enum(INTENT_TYPES),
+  name: z.string().trim().min(1).max(80),
+  phone: z.string().trim().min(6).max(30).regex(/^[0-9+()\-\s]+$/),
+  message: z.string().trim().min(1).max(1200),
+});
+export type IntentInput = z.infer<typeof intentSchema>;
+/** One structured enquiry message for the management inbox (it lands in the Enquiries list like any Lin Yu forward). */
+export function buildIntentText(input: IntentInput): string {
+  const i = intentSchema.parse(input);
+  return `【合作意向 / Partnership intent】\n类型 Type: ${intentTypeLabel[i.type][1]} / ${intentTypeLabel[i.type][0]}\n联系人 Contact: ${i.name}\n电话 Phone: ${i.phone}\n简述 Details: ${i.message}`.slice(0, 2000);
+}

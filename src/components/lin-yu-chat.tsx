@@ -11,7 +11,8 @@ import { Conversation, ConversationContent, ConversationScrollButton } from './a
 import { Message, MessageContent, MessageResponse } from './ai-elements/message';
 import { PromptInput, PromptInputTextarea, PromptInputFooter, PromptInputSubmit } from './ai-elements/prompt-input';
 import { Shimmer } from './ai-elements/shimmer';
-import { loadAiHistory, submitTeamEnquiry } from '@/lib/lin-yu-ai.functions';
+import { loadAiHistory } from '@/lib/lin-yu-ai.functions';
+import { LinYuActionCards } from '@/components/lin-yu-cards';
 import { aiTextSchema, isTeamQuestion } from '@/lib/lin-yu-ai';
 import { supabase } from '@/integrations/supabase/client';
 import { useLang } from '@/lib/i18n';
@@ -40,9 +41,8 @@ export function LinYuChatPanel() {
   const chat = useContext(Context);
   const { user, requireAccount } = useAccount();
   const { lang } = useLang(); const zh = lang === 'zh';
-  const [text, setText] = useState(''); const [error, setError] = useState(''); const [busy, setBusy] = useState(false);
+  const [text, setText] = useState(''); const [error, setError] = useState('');
   const field = useRef<HTMLTextAreaElement>(null);
-  const enquiry = useServerFn(submitTeamEnquiry); const navigate = useNavigate();
   const generating = chat?.status === 'submitted' || chat?.status === 'streaming';
   useEffect(() => { if (!generating) field.current?.focus(); }, [generating]);
   const lastQuestion = [...(chat?.messages ?? [])].reverse().find(m => m.role === 'user')?.parts.filter(p => p.type === 'text').map(p => p.text).join('') ?? '';
@@ -61,7 +61,7 @@ export function LinYuChatPanel() {
       {chat?.status === 'submitted' && <Shimmer>{zh ? '林雨正在思考…' : 'Lin Yu is thinking…'}</Shimmer>}
     </ConversationContent><ConversationScrollButton /></Conversation>
     {(error || chat?.error) && <p role="alert" className="text-destructive px-4 py-2 text-sm break-words">{error || chat?.error?.message}</p>}
-    {isTeamQuestion(lastQuestion) && <div className="px-4 py-2"><Button variant="outline" disabled={busy} onClick={async () => { setBusy(true); setError(''); try { const result = await enquiry({ data: { text: lastQuestion } }); await navigate({ to: '/inbox', search: { tab: 'messages', thread: result.threadId } }); } catch (e) { setError(e instanceof Error ? e.message : 'Enquiry not sent.'); } finally { setBusy(false); } }}>{busy ? <Loader2 className="animate-spin"/> : <Send size={16}/>} {zh ? '发送询问给团队' : 'Send enquiry to team'}</Button></div>}
+    {user && <LinYuActionCards zh={zh} highlight={isTeamQuestion(lastQuestion)} />}
     {!user ? <Button className="m-4" variant="sport" onClick={requireAccount}>{zh ? '登录与林雨聊天' : 'Sign in to chat'}</Button> : <div className="p-4 border-t border-border"><PromptInput onSubmit={({text: input}) => submit(input)}><PromptInputTextarea ref={field} aria-label={zh ? '给林雨的消息' : 'Message Lin Yu'} value={text} onChange={e => setText(e.target.value)} maxLength={2000} disabled={!chat?.historyReady} placeholder={zh ? '问林雨…' : 'Ask Lin Yu…'} autoFocus/><PromptInputFooter className="justify-end"><PromptInputSubmit status={chat?.status ?? 'ready'} onStop={() => void chat?.stop()} disabled={!generating && (!chat?.historyReady || !text.trim())} /></PromptInputFooter></PromptInput></div>}
   </div>;
 }
