@@ -1433,3 +1433,4 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .club-role-owner { color: oklch(0.82 0.15 85); }
 .club-role-admin, .club-role-moderator { color: oklch(0.78 0.12 230); }
 .club-role-member { color: var(--muted-foreground, #999); }
+.club-role-official { color: var(--primary, oklch(0.9 0.2 125)); }

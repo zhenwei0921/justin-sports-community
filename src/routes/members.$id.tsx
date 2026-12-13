@@ -23,7 +23,7 @@ import { MemberMusic } from '@/components/member-music';
 import { QuickCheckout } from '@/components/quick-checkout';
 import { LIN_YU_MUSIC_MEMBER_ID } from '@/lib/music';
 import { clubs } from '@/lib/clubs';
-import { arenaEvents, officialClubs, officialAcademies, officialEvents } from '@/lib/catalog';
+import { arenaEvents, officialClubs, officialAcademies, officialEvents, findMerchant } from '@/lib/catalog';
 import { eventOffer, usePhaseTwoText, type Offer } from '@/lib/phase-two';
 import { useCommunityText } from '@/lib/community';
 import { useSocial, useFollowCounts } from '@/lib/social';
@@ -100,7 +100,9 @@ function MemberProfile({ id }: { id: string }) {
   const canManage = isBrand && identity === 'justin-sports';
   // Clubs are real approved memberships; JustIn Sports also lists the official clubs it runs.
   const joinedClubs = joined.data ?? [];
-  const myClubs: ProfileClub[] = isBrand ? [...officialClubs.map(c => ({ ...c, role: 'owner' as const })), ...joinedClubs.filter(c => !officialClubs.some(o => o.id === c.id))].filter(c => !catalogStates.has(c.id)) : joinedClubs;
+  // JustIn Sports: its own official clubs and academies carry an Official label; any other club it manages is an Owner.
+  const brandRole = (c: ProfileClub): ProfileClub => ({ ...c, role: findMerchant(c.id)?.official ? 'official' : 'owner' });
+  const myClubs: ProfileClub[] = isBrand ? [...officialClubs.map(brandRole), ...joinedClubs.filter(c => !officialClubs.some(o => o.id === c.id)).map(brandRole)].filter(c => !catalogStates.has(c.id)) : joinedClubs;
   const taggedEvents = mine.flatMap(p => p.tags?.filter(tag => tag.kind === 'event').map(tag => tag.id) ?? []);
   const myHosted = (hosted.data ?? []).filter(e => e.hostKey === id);
   const joinedIds = new Set(registered.data ?? []);
@@ -110,7 +112,7 @@ function MemberProfile({ id }: { id: string }) {
   const attended = (registered.data ?? []).map(eid => known.find(e => e.id === eid)).filter((e): e is NonNullable<typeof e> => !!e);
   const events = [...base, ...attended].filter((e, i, all) => all.findIndex(x => x.id === e.id) === i).filter(e => !catalogStates.has(e.id));
   const hostIds = new Set([...myHosted.map(e => e.id), ...events.filter(e => e.host === member.name || (isBrand && officialEvents.some(o => o.id === e.id))).map(e => e.id)]);
-  const entityCard = (c: ProfileClub) => <article className="program-item" key={c.id}>{c.image && <img className="program-photo" src={c.image} alt={c.name} loading="lazy" />}<h3>{c.name}</h3>{c.title && <MemberTitle title={c.title} />}{c.role && <em className={`club-role club-role-${c.role}`}>{c.role === 'owner' ? 'Owner' : c.role === 'admin' ? 'Admin' : c.role === 'moderator' ? 'Moderator' : 'Member'}</em>}<p>{t(clubs.find(s => s.id === c.sport)?.name ?? c.sport)} · {t(c.region)}</p><Button variant="outline" asChild><Link to="/merchants/$id" params={{ id: c.id }}>{pt('View details')}</Link></Button></article>;
+  const entityCard = (c: ProfileClub) => <article className="program-item" key={c.id}>{c.image && <img className="program-photo" src={c.image} alt={c.name} loading="lazy" />}<h3>{c.name}</h3>{c.title && <MemberTitle title={c.title} />}{c.role && <em className={`club-role club-role-${c.role}`}>{c.role === 'official' ? 'Official' : c.role === 'owner' ? 'Owner' : c.role === 'admin' ? 'Admin' : c.role === 'moderator' ? 'Moderator' : 'Member'}</em>}<p>{t(clubs.find(s => s.id === c.sport)?.name ?? c.sport)} · {t(c.region)}</p><Button variant="outline" asChild><Link to="/merchants/$id" params={{ id: c.id }}>{pt('View details')}</Link></Button></article>;
   const entertainment = mine.filter(p => isReel(p) || p.audio || p.category === 'AI Ambassador');
   const tabs = [{ id: 'feed', label: 'Feed', Icon: Rows3 }, { id: 'event', label: 'Event', Icon: CalendarDays }, { id: 'clubs', label: 'Clubs', Icon: Users }, ...(isBrand ? [{ id: 'academies', label: 'Academies', Icon: GraduationCap }] as const : []), { id: 'products', label: 'Products', Icon: ShoppingBag }, { id: 'entertainment', label: 'Entertainment', Icon: Film }] as const;
   return <section className="section site-container profile-page">
@@ -139,7 +141,7 @@ function MemberProfile({ id }: { id: string }) {
       {view === 'event' && (events.length ? <div className="program-grid">{events.map(e => <article className="program-item" key={e.id}>{e.image && <img className="program-photo" src={e.image} alt={pt(e.title)} />}<h3>{pt(e.title)}</h3><p>{e.date} · {e.place}</p><Button variant="outline" onClick={() => setOffer(eventOffer(e))}>{pt('View details')}</Button></article>)}</div> : <p className="text-muted-foreground">{t('No events yet.')}</p>)}
       {view === 'event' && (ownProfile || adminView) && manageable.length > 0 && <div className="mt-6"><p className="section-label mb-2">Manage events</p><ul className="divide-y divide-border border-y border-border">{manageable.map(e => <li key={e.id} className="py-3"><p className="font-semibold">{e.title}</p><HostedEventActions id={e.id} published={e.published} /></li>)}</ul></div>}
       {view === 'clubs' && (myClubs.length ? <div className="program-grid">{myClubs.map(entityCard)}</div> : <p>{t('No clubs yet.')}</p>)}
-      {view === 'academies' && (officialAcademies.length ? <div className="program-grid">{officialAcademies.map(entityCard)}</div> : <p>{t('No academies yet.')}</p>)}
+      {view === 'academies' && (officialAcademies.length ? <div className="program-grid">{officialAcademies.map(a => entityCard({ ...a, role: 'official' as const }))}</div> : <p>{t('No academies yet.')}</p>)}
       {view === 'products' && (myProducts.length ? <div className="program-grid">{myProducts.map(p => <div key={p.id}><OfferCard offer={productOffer(p)} onSelect={setOffer} /><ProductPhotos product={p} />{ownProfile && <ManageProduct product={p} />}</div>)}</div> : <p className="text-muted-foreground">{t('No products yet.')}</p>)}
       {view === 'entertainment' && id === LIN_YU_MUSIC_MEMBER_ID && <MemberMusic />}
       {view === 'entertainment' && (entertainment.length ? <div className="plaza-matrix">{entertainment.map(p => <PostCard key={p.id} post={p} member={member} compact manage={ownProfile || adminView} reelScope />)}</div> : <p className="text-muted-foreground">{t('No entertainment yet.')}</p>)}

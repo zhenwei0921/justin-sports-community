@@ -65,7 +65,7 @@ function PeopleList({ profileKey, direction, onClose }: { profileKey: string; di
   })}</ul>;
 }
 
-const roleLabel: Record<NonNullable<ProfileClub['role']>, string> = { owner: 'Owner', admin: 'Admin', moderator: 'Moderator', member: 'Member' };
+const roleLabel: Record<NonNullable<ProfileClub['role']>, string> = { official: 'Official', owner: 'Owner', admin: 'Admin', moderator: 'Moderator', member: 'Member' };
 
 function ClubList({ clubs, onClose }: { clubs: ProfileClub[]; onClose: () => void }) {
   const t = useCommunityText();
