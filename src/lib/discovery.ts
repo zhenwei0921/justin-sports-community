@@ -39,7 +39,7 @@ export const sportSurveySchema = z.object({
   skills: z.record(z.enum(surveyLevels)),
   location: z.string().trim().max(150),
 }).strict();
-/** The survey shows once per account until answered; managed identities never see it. */
-export function needsSportSurvey(input: { signedIn: boolean; identity: string; answeredAt: string | null | undefined; skipped: boolean }) {
-  return input.signedIn && !input.identity && !input.answeredAt && !input.skipped;
+/** The survey shows once per account until answered or permanently dismissed ("don't remind me"); managed identities never see it. */
+export function needsSportSurvey(input: { signedIn: boolean; identity: string; answeredAt: string | null | undefined; skipped: boolean; dismissed?: boolean | null | undefined }) {
+  return input.signedIn && !input.identity && !input.answeredAt && !input.skipped && !input.dismissed;
 }

@@ -86,13 +86,19 @@ export const updateAbout = createServerFn({ method: 'POST' }).middleware([requir
   if (r.error) throw new Error('This About could not be saved.');
   return { success: true };
 });
+/** "Don't remind me": stops the survey from opening by itself; it stays available from Settings. */
+export const dismissSportSurvey = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const r = await context.supabase.from('member_preferences').update({ sport_survey_dismissed: true, updated_at: new Date().toISOString() }).eq('user_id', context.userId);
+  if (r.error) throw new Error('Your choice could not be saved. Please try again.');
+  return { success: true };
+});
 export const saveSportSurvey = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => sportSurveySchema.parse(input)).handler(async ({ data, context }) => {
   const current = await context.supabase.from('member_preferences').select('skills').eq('user_id', context.userId).maybeSingle();
   const kept = current.data?.skills && typeof current.data.skills === 'object' && !Array.isArray(current.data.skills) ? current.data.skills : {};
   // Levels already set in Edit Profile for the chosen sports stay unless the survey gives a new one.
   const skills = Object.fromEntries(data.sports.map(s => [s, data.skills[s] ?? (kept as Record<string, unknown>)[s] ?? 'beginner'])) as Record<string, string>;
   const now = new Date().toISOString();
-  const prefs = await context.supabase.from('member_preferences').upsert({ user_id: context.userId, sports: data.sports, skills, sport_survey_at: now, updated_at: now });
+  const prefs = await context.supabase.from('member_preferences').upsert({ user_id: context.userId, sports: data.sports, skills, sport_survey_at: now, sport_survey_dismissed: false, updated_at: now });
   if (prefs.error) throw new Error('Your answers could not be saved. Please try again.');
   if (data.location) {
     const saved = await context.supabase.from('profiles').update({ location: data.location, updated_at: now }).eq('id', context.userId);

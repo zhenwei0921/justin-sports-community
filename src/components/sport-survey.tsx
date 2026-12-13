@@ -10,7 +10,7 @@ import { useLang } from '@/lib/i18n';
 import { sports, sportName } from '@/lib/catalog';
 import { matchesLocation } from '@/lib/geo';
 import { useArenaEvents } from '@/lib/phase-two';
-import { saveSportSurvey } from '@/lib/account.functions';
+import { saveSportSurvey, dismissSportSurvey } from '@/lib/account.functions';
 import { needsSportSurvey, surveyLevels } from '@/lib/discovery';
 
 type Level = typeof surveyLevels[number];
@@ -23,6 +23,8 @@ export function SportSurvey() {
   const tx = (en: string, ch: string) => (zh ? ch : en);
   const navigate = useNavigate();
   const save = useServerFn(saveSportSurvey);
+  const dismissForever = useServerFn(dismissSportSurvey);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const { events } = useArenaEvents();
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(1);
@@ -43,7 +45,7 @@ export function SportSurvey() {
   }
   useEffect(() => {
     if (!account || open) return;
-    if (needsSportSurvey({ signedIn: !!user, identity, answeredAt: account.preferences.sport_survey_at, skipped: sessionStorage.getItem(skipKey) === '1' })) begin();
+    if (needsSportSurvey({ signedIn: !!user, identity, answeredAt: account.preferences.sport_survey_at, skipped: sessionStorage.getItem(skipKey) === '1', dismissed: account.preferences.sport_survey_dismissed })) begin();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [account, identity, user]);
   useEffect(() => {
@@ -52,6 +54,12 @@ export function SportSurvey() {
     return () => window.removeEventListener('justin-open-survey', redo);
   });
   const later = () => { sessionStorage.setItem(skipKey, '1'); setOpen(false); };
+  async function neverRemind() {
+    setBusy(true); setError('');
+    try { await dismissForever(); sessionStorage.setItem(skipKey, '1'); await refresh(); setConfirmOpen(false); setOpen(false); }
+    catch (e) { setError(e instanceof Error ? e.message : tx('Could not save. Please try again.', '保存失败，请重试。')); setConfirmOpen(false); }
+    finally { setBusy(false); }
+  }
   async function submit() {
     setBusy(true); setError('');
     try {
@@ -66,9 +74,9 @@ export function SportSurvey() {
   const nearby = forMe.filter(e => city && matchesLocation(e.region, city));
   const picks = (nearby.length ? nearby : forMe).slice(0, 3);
   const titles = [tx('What do you play?', '你喜欢哪些运动？'), tx('Your level', '你的水平'), tx('Your home city', '常驻城市'), tx('You are all set', '准备出发')];
-  return <Dialog open={open} onOpenChange={next => { if (!next) { if (step < 4) later(); else setOpen(false); } }}>
+  return <><Dialog open={open} onOpenChange={next => { if (!next) { if (step < 4) later(); else setOpen(false); } }}>
     <DialogContent className="survey-sheet" aria-describedby="survey-note">
-      <div className="survey-top"><div className="survey-progress" aria-label={tx(`Step ${step} of 4`, `第 ${step} 步，共 4 步`)}>{[1, 2, 3, 4].map(n => <i key={n} className={n <= step ? 'is-on' : ''} />)}</div>{step < 4 && <button type="button" onClick={later}>{tx('Later', '稍后填写')}</button>}</div>
+      <div className="survey-top"><div className="survey-progress" aria-label={tx(`Step ${step} of 4`, `第 ${step} 步，共 4 步`)}>{[1, 2, 3, 4].map(n => <i key={n} className={n <= step ? 'is-on' : ''} />)}</div>{step < 4 && <button type="button" onClick={later}>{tx('Later', '稍后填写')}</button>}{step < 4 && <button type="button" onClick={() => setConfirmOpen(true)}>{tx("Don't remind me", '不再提醒')}</button>}</div>
       <DialogTitle>{titles[step - 1]}</DialogTitle>
       <DialogDescription id="survey-note">{[tx('Pick every sport you enjoy.', '可多选，选出所有感兴趣的运动。'), tx('Tap a level for each sport.', '为每项运动轻点选择水平。'), tx('We use it to show what is near you.', '用于展示你附近的内容。'), tx('Here is a first look based on your answers.', '根据你的选择，先看看这些。')][step - 1]}</DialogDescription>
       {step === 1 && <div className="survey-sports">{sports.map(s => { const on = picked.includes(s.id); return <button type="button" key={s.id} aria-pressed={on} onClick={() => setPicked(p => on ? p.filter(x => x !== s.id) : [...p, s.id])}>{s.image && <img src={s.image} alt="" loading="lazy" />}<span>{zh ? s.zh || s.name : s.name}</span>{on && <b><Check size={15} /></b>}</button>; })}</div>}
@@ -83,5 +91,12 @@ export function SportSurvey() {
         {step === 4 && <Button variant="sport" onClick={() => { setOpen(false); void navigate({ to: '/community' }); }}>{tx('Enter the community', '进入广场')}</Button>}
       </div>
     </DialogContent>
-  </Dialog>;
+  </Dialog>
+    <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+      <DialogContent role="alertdialog" aria-describedby="survey-skip-note">
+        <DialogTitle>{tx('Skip the survey for good?', '确定永久跳过问卷？')}</DialogTitle>
+        <DialogDescription id="survey-skip-note">{tx('Without your sports and level we cannot personalise sport recommendations, so you will see general content instead. You can still take the survey any time from Settings.', '跳过后我们无法根据你的运动和水平做个性化推荐，你将看到通用内容。之后仍可随时在「设置」里填写问卷。')}</DialogDescription>
+        <div className="survey-actions"><Button variant="outline" disabled={busy} onClick={() => setConfirmOpen(false)}>{tx('Keep the survey', '返回')}</Button><Button variant="sport" disabled={busy} onClick={() => void neverRemind()}>{busy && <Loader2 className="animate-spin" />}{tx('Never remind me', '不再提醒')}</Button></div>
+      </DialogContent>
+    </Dialog></>;
 }

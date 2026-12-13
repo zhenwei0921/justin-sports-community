@@ -29,6 +29,7 @@ describe('sport survey', () => {
     expect(needsSportSurvey({ signedIn: true, identity: '', answeredAt: '2026-12-06', skipped: false })).toBe(false);
     expect(needsSportSurvey({ signedIn: true, identity: 'justin-sports', answeredAt: null, skipped: false })).toBe(false);
     expect(needsSportSurvey({ signedIn: true, identity: '', answeredAt: null, skipped: true })).toBe(false);
+    expect(needsSportSurvey({ signedIn: true, identity: '', answeredAt: null, skipped: false, dismissed: true })).toBe(false);
     expect(needsSportSurvey({ signedIn: false, identity: '', answeredAt: null, skipped: false })).toBe(false);
   });
   it('needs at least one sport', () => expect(sportSurveySchema.safeParse({ sports: [], skills: {}, location: '' }).success).toBe(false));
