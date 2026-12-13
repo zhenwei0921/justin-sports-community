@@ -421,6 +421,13 @@
       "when": 1796970525323,
       "tag": "0059_day20_waitlist_event_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797186070399,
+      "tag": "0060_day21_jia_xin_survey_club_brand_voice",
+      "breakpoints": true
     }
   ]
 }

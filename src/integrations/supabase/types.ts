@@ -461,6 +461,8 @@ export type Database = {
       club_settings: {
         Row: {
           club_id: string
+          community_cover_path: string
+          community_logo_path: string
           join_mode: string
           members_can_host: boolean
           members_can_upload: boolean
@@ -471,6 +473,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           club_id: string
+          community_cover_path?: string
+          community_logo_path?: string
           join_mode?: string
           members_can_host?: boolean
           members_can_upload?: boolean
@@ -480,6 +484,8 @@ export type Database = {
         }
         Update: {
           club_id?: string
+          community_cover_path?: string
+          community_logo_path?: string
           join_mode?: string
           members_can_host?: boolean
           members_can_upload?: boolean
@@ -983,6 +989,7 @@ export type Database = {
           content_interests: string[]
           skills: NonNullable<Json>
           sport_survey_at: string | null
+          sport_survey_dismissed: boolean
           sports: string[]
           updated_at: string
           user_id: string
@@ -993,6 +1000,7 @@ export type Database = {
           content_interests?: string[]
           skills?: NonNullable<Json>
           sport_survey_at?: string | null
+          sport_survey_dismissed?: boolean
           sports?: string[]
           updated_at?: string
           user_id: string
@@ -1002,6 +1010,7 @@ export type Database = {
           content_interests?: string[]
           skills?: NonNullable<Json>
           sport_survey_at?: string | null
+          sport_survey_dismissed?: boolean
           sports?: string[]
           updated_at?: string
           user_id?: string
