@@ -4,7 +4,7 @@ import { autoTone } from '@/lib/post-backgrounds';
 import { useSocial } from '@/lib/social';
 import { useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Heart, Bookmark, MessageCircle, Share2, ArrowUpRight, Music2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Heart, Bookmark, MessageCircle, Share2, ArrowUpRight, Music2, ChevronLeft, ChevronRight, Film } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { PhotoViewer } from '@/components/photo-viewer';
@@ -23,6 +23,12 @@ import { SharePostSheet } from '@/components/post-share';
 export function postPhotos(post: Post) { return post.photos?.length ? post.photos : post.image ? [post.image] : []; }
 /** The picture that stands for a post in grids: first photo, else the video's cover, so video posts never fall back to a text tile. */
 export function postCover(post: Post) { return postPhotos(post)[0] || post.videoPoster || post.image || ''; }
+
+/** Grid feed shared by member profiles and merchant pages: one cover tile per post, each opening the same post page. */
+export function PostGrid({ posts }: { posts: Post[] }) {
+  const navigate = useNavigate();
+  return <div className="profile-grid">{posts.map(p => { const photos = postPhotos(p); const cover = postCover(p); const count = photos.length + (p.video ? 1 : 0); return <Button key={p.id} variant="ghost" className="profile-grid-item" onClick={() => void navigate({ to: '/posts/$id', params: { id: p.id } })} aria-label={p.text}>{cover ? <img src={cover} alt={p.text} loading="lazy" /> : <span className="profile-text-tile">{p.text}</span>}{count > 1 && <span className="profile-grid-count">{count}</span>}{p.video && <Film className="profile-grid-count" size={22} />}</Button>; })}</div>;
+}
 export function Avatar({ member, size = 44 }: { member: Member; size?: number }) {
   return member.avatar ? <img src={member.avatar} alt={member.name} width={size} height={size} className="feed-avatar" style={{ width: size, height: size }} /> : <span className="feed-avatar feed-avatar-initial" style={{ width: size, height: size }}>{member.name.charAt(0).toUpperCase()}</span>;
 }

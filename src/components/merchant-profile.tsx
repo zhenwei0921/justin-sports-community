@@ -14,7 +14,7 @@ import { EditClubButton } from './club-profile-form';
 import { CommunityComposer } from './community-composer';
 import { HostEvent } from './host-event';
 import { AddProduct } from './add-product';
-import { PostCard } from './community-post';
+import { PostGrid } from './community-post';
 import { QuickCheckout, OfferCard } from './quick-checkout';
 import { openChat } from '@/lib/inbox.functions';
 import { useSocial, useFollowCounts } from '@/lib/social';
@@ -59,7 +59,7 @@ export function MerchantProfileView({ merchant: original, club }: { merchant: Me
     {own && <div className="phase-actions flex-wrap mb-6" aria-label="Publish for this club"><Button variant="sport" onClick={() => create('post')}><Plus />{t('Create post')}</Button><Button variant="outline" onClick={() => create('event')}><CalendarPlus />{t('Host an event')}</Button><Button variant="outline" onClick={() => create('product')}><ShoppingBag />List a product</Button></div>}
     {tabs.length > 0 && <nav className="profile-tabs merchant-tabs">{tabs.map(x => <Button variant="ghost" key={x} className={active === x ? 'is-active' : ''} aria-pressed={active === x} onClick={() => setTab(x)}>{t(x)}</Button>)}</nav>}
     {active === 'Events' && <LifecycleToggle value={when} onChange={setWhen} zh={zhUi} />}
-    {active === 'Feed' ? <div className="plaza-feed grid gap-6 max-w-2xl">{feed.map(p => <PostCard key={p.id} post={p} member={{ ...author, name: m.name, avatar: m.image || author.avatar }} manage={own} />)}</div> : active ? <div className="program-grid merchant-offers">{active === 'Events' ? shownEvents.map(e => <OfferCard key={e.id} offer={eventOffer(e)} onSelect={o => { if (canOpenEvent(e)) void navigate({ to: '/events/$id', params: { id: e.id } }); else setOffer(o); }} />) : offers.filter(o => active === 'Products' ? o.kind === 'product' : o.kind !== 'product').map(o => <OfferCard key={o.id} offer={o} onSelect={setOffer} />)}</div> : <p className="text-muted-foreground">{t('No posts yet.')}</p>}
+    {active === 'Feed' ? <PostGrid posts={feed} /> : active ? <div className="program-grid merchant-offers">{active === 'Events' ? shownEvents.map(e => <OfferCard key={e.id} offer={eventOffer(e)} onSelect={o => { if (canOpenEvent(e)) void navigate({ to: '/events/$id', params: { id: e.id } }); else setOffer(o); }} />) : offers.filter(o => active === 'Products' ? o.kind === 'product' : o.kind !== 'product').map(o => <OfferCard key={o.id} offer={o} onSelect={setOffer} />)}</div> : <p className="text-muted-foreground">{t('No posts yet.')}</p>}
     <CommunityComposer hideTrigger open={creating === 'post'} onOpenChange={v => { if (!v) setCreating(''); }} /><HostEvent hideTrigger onSave={addDraft} open={creating === 'event'} onOpenChange={v => { if (!v) setCreating(''); }} /><AddProduct hideTrigger open={creating === 'product'} onOpenChange={v => { if (!v) setCreating(''); }} /><QuickCheckout offer={offer} onClose={() => setOffer(null)} />
   </section>;
 }
