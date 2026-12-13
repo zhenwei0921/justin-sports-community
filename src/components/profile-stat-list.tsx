@@ -67,15 +67,16 @@ function PeopleList({ profileKey, direction, onClose }: { profileKey: string; di
 
 const roleLabel: Record<NonNullable<ProfileClub['role']>, string> = { owner: 'Owner', admin: 'Admin', moderator: 'Moderator', member: 'Member' };
 
-/** Official badge (JustIn's own clubs) plus the profile's real role in that club. */
+/** "Official" sits next to the club name; the profile's real role in that club sits under it. */
+export function OfficialTag({ club }: { club: ProfileClub }) { return club.official ? <em className="club-role club-role-official">Official</em> : null; }
 export function ClubRoleTags({ club }: { club: ProfileClub }) {
-  return <>{club.official && <em className="club-role club-role-official">Official</em>}{club.role && <em className={`club-role club-role-${club.role}`}>{roleLabel[club.role]}</em>}</>;
+  return <>{club.title && <MemberTitle title={club.title} />}{club.role && <em className={`club-role club-role-${club.role}`}>{roleLabel[club.role]}</em>}</>;
 }
 
 function ClubList({ clubs, onClose }: { clubs: ProfileClub[]; onClose: () => void }) {
   const t = useCommunityText();
   if (!clubs.length) return <p className="text-muted-foreground">{t('No clubs yet.')}</p>;
-  return <ul className="stat-list">{clubs.map(c => <li key={c.id}><Link to="/merchants/$id" params={{ id: c.id }} onClick={onClose}>{c.image ? <img src={c.image} alt="" className="feed-avatar" style={{ width: 44, height: 44 }} /> : <span className="feed-avatar feed-avatar-initial" style={{ width: 44, height: 44 }}>{c.name.charAt(0)}</span>}<span><strong>{c.name}</strong> {c.title && <MemberTitle title={c.title} />}<ClubRoleTags club={c} /><small>{t(c.kind === 'academy' ? 'Academy' : 'Club')} · {t(c.region)}</small></span></Link></li>)}</ul>;
+  return <ul className="stat-list">{clubs.map(c => <li key={c.id}><Link to="/merchants/$id" params={{ id: c.id }} onClick={onClose}>{c.image ? <img src={c.image} alt="" className="feed-avatar" style={{ width: 44, height: 44 }} /> : <span className="feed-avatar feed-avatar-initial" style={{ width: 44, height: 44 }}>{c.name.charAt(0)}</span>}<span><span className="club-name-row"><strong>{c.name}</strong><OfficialTag club={c} /></span><span className="club-tags"><ClubRoleTags club={c} /></span><small>{t(c.kind === 'academy' ? 'Academy' : 'Club')} · {t(c.region)}</small></span></Link></li>)}</ul>;
 }
 
 const sessionLabels: Record<SessionFilter, [string, string]> = { all: ['All', '全部'], host: ['Host', '主办'], joined: ['Joined', '已报名'], activity: ['Activity', '活动'], class: ['Class', '课程'], tournament: ['Tournament', '赛事'] };

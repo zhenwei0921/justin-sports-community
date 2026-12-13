@@ -1448,3 +1448,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .lin-yu-card.is-suggested { border-color:var(--primary); }
 .lin-yu-card:disabled { opacity:.6; }
 .lin-yu-cards-error { grid-column:1 / -1; font-size:.8125rem; color:var(--destructive, #e5484d); }
+
+.club-role { display:inline-flex; align-items:center; width:fit-content; margin-left:0; padding:0 .4rem; line-height:1.35; }
+.club-name-row, .stat-list .club-name-row { display:flex; align-items:center; flex-wrap:wrap; gap:.375rem; }
+.club-tags, .stat-list .club-tags { display:flex; align-items:center; flex-wrap:wrap; gap:.25rem; }
+.club-tags:empty { display:none; }

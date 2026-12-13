@@ -28,7 +28,7 @@ import { eventOffer, usePhaseTwoText, type Offer } from '@/lib/phase-two';
 import { useCommunityText } from '@/lib/community';
 import { useSocial, useFollowCounts } from '@/lib/social';
 import { useCommunity, type Post } from '@/lib/members';
-import { ProfileStatList, ClubRoleTags, type StatKind } from '@/components/profile-stat-list';
+import { ProfileStatList, ClubRoleTags, OfficialTag, type StatKind } from '@/components/profile-stat-list';
 import { getProfileClubs, type ProfileClub } from '@/lib/follow-list.functions';
 import { MemberTitle } from '@/components/member-title';
 import { listHostedEvents, listMyHostedEvents } from '@/lib/hosted-events.functions';
@@ -112,7 +112,7 @@ function MemberProfile({ id }: { id: string }) {
   const attended = (registered.data ?? []).map(eid => known.find(e => e.id === eid)).filter((e): e is NonNullable<typeof e> => !!e);
   const events = [...base, ...attended].filter((e, i, all) => all.findIndex(x => x.id === e.id) === i).filter(e => !catalogStates.has(e.id));
   const hostIds = new Set([...myHosted.map(e => e.id), ...events.filter(e => e.host === member.name || (isBrand && officialEvents.some(o => o.id === e.id))).map(e => e.id)]);
-  const entityCard = (c: ProfileClub) => <article className="program-item" key={c.id}>{c.image && <img className="program-photo" src={c.image} alt={c.name} loading="lazy" />}<h3>{c.name}</h3>{c.title && <MemberTitle title={c.title} />}<ClubRoleTags club={c} /><p>{t(clubs.find(s => s.id === c.sport)?.name ?? c.sport)} · {t(c.region)}</p><Button variant="outline" asChild><Link to="/merchants/$id" params={{ id: c.id }}>{pt('View details')}</Link></Button></article>;
+  const entityCard = (c: ProfileClub) => <article className="program-item" key={c.id}>{c.image && <img className="program-photo" src={c.image} alt={c.name} loading="lazy" />}<h3 className="club-name-row">{c.name}<OfficialTag club={c} /></h3><div className="club-tags"><ClubRoleTags club={c} /></div><p>{t(clubs.find(s => s.id === c.sport)?.name ?? c.sport)} · {t(c.region)}</p><Button variant="outline" asChild><Link to="/merchants/$id" params={{ id: c.id }}>{pt('View details')}</Link></Button></article>;
   const entertainment = mine.filter(p => isReel(p) || p.audio || p.category === 'AI Ambassador');
   const tabs = [{ id: 'feed', label: 'Feed', Icon: Rows3 }, { id: 'event', label: 'Event', Icon: CalendarDays }, { id: 'clubs', label: 'Clubs', Icon: Users }, ...(isBrand ? [{ id: 'academies', label: 'Academies', Icon: GraduationCap }] as const : []), { id: 'products', label: 'Products', Icon: ShoppingBag }, { id: 'entertainment', label: 'Entertainment', Icon: Film }] as const;
   return <section className="section site-container profile-page">

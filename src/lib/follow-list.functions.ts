@@ -77,11 +77,13 @@ export const getProfileClubs = createServerFn({ method: 'GET' })
     if (owned.error) throw new Error('Clubs could not be loaded.');
     const ids = [...new Set([...(owned.data ?? []).map((row: { id: string }) => row.id), ...joined])];
     const memberIds = ids.filter(isMemberClubId);
-    const created = memberIds.length ? await client.from('member_clubs').select('id,name,kind,region,sport').in('id', memberIds) : { data: [], error: null };
+    const created = memberIds.length ? await client.from('member_clubs').select('id,name,kind,region,sport,owner_key,owner_id').in('id', memberIds) : { data: [], error: null };
     if (created.error) throw new Error('Clubs could not be loaded.');
     const tr = await client.rpc('profile_club_titles', { profile_key: data.key });
     // Role in each club: creator = owner, otherwise the stored membership role (read server-side; only the role is exposed, and only after the Clubs privacy check above).
-    const ownedIds = new Set((owned.data ?? []).map((row: { id: string }) => row.id));
+    // Same rule as the club community: a member-created club belongs to its creator; every official / catalog club belongs to JustIn Sports.
+    const ownerOf = (id: string) => { const row = (created.data ?? []).find((r: { id: string }) => r.id === id) as { owner_key: string | null; owner_id: string } | undefined; return row ? (row.owner_key || row.owner_id) : 'justin-sports'; };
+    const ownedIds = new Set(ids.filter(id => ownerOf(id) === data.key));
     const roleRows = await (await import('@/integrations/supabase/client.server')).supabaseAdmin.from('club_members').select('club_id,role').eq('member_key', data.key).eq('status', 'approved');
     const roles = new Map<string, string>((roleRows.data ?? []).map(row => [row.club_id, row.role]));
     const roleOf = (id: string): NonNullable<ProfileClub['role']> => ownedIds.has(id) ? 'owner' : roles.get(id) === 'admin' ? 'admin' : roles.get(id) === 'moderator' ? 'moderator' : 'member';
