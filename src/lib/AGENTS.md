@@ -18,3 +18,4 @@
 
 - Public reads of profile details, list privacy and catalogue visibility go through display-only DB functions, and album/product photos are signed server-side after an owner-folder check; open table or storage read policies would expose ownership and private files.
 - Sport-specific sign-up questions live in event-fields.ts and are saved in event_registrations.custom_fields; the register server function re-checks them per the event's sport (checkFields), so unknown or invalid answers never reach the roster.
+- Community logo/cover live in club_settings (community_*_path), separate from member_clubs branding; the owner speaks as the club by sending the club id as the identity, authorized by can_use_chat_identity and is_club_manager_as, so no second permission path exists.

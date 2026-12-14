@@ -20,6 +20,7 @@ import { loadGroups, sendGroupMessage } from '@/lib/group-chat.functions';
 import { isMemberClubId } from '@/lib/member-clubs';
 import { useLang } from '@/lib/i18n';
 import { ClubForum } from '@/components/club-forum';
+import { ClubVoiceToggle, CommunityBrandEditor, useClubVoice } from '@/components/club-voice';
 import { useAccount } from '@/components/account-provider';
 import { PersonLink, PersonAvatar } from '@/components/person-link';
 import { QuickProfile } from '@/components/quick-profile';
@@ -84,10 +85,12 @@ export function ClubChat({ clubId, clubName, initialTab, initialChannel, focusPo
     void markRead({ data: { clubId, identity, ...(open ? { channel: open } : {}) } }).then(() => qc.invalidateQueries({ queryKey: ['my-clubs'] })).catch(() => undefined);
   }, [lastId, clubId, identity, markRead, qc]);
   async function run(fn: () => Promise<unknown>) { setBusy(true); setError(''); try { await fn(); await Promise.all([qc.invalidateQueries({ queryKey: key }), qc.invalidateQueries({ queryKey: ['my-clubs'] }), qc.invalidateQueries({ queryKey: ['profile-clubs'] })]); } catch (e) { setError(e instanceof Error ? e.message : t('Please try again.', '请重试。')); } finally { setBusy(false); } }
+  const canVoice = isMemberClubId(clubId) && !!identity && chat.data?.ownerKey === identity;
+  const voice = useClubVoice(clubId, canVoice);
   async function deliver({ text: c, file: f }: { text: string; file: File | null }) {
     if (f && !user) throw new Error(t('Please sign in again.', '请重新登录。'));
     const attachment = f && user ? await uploadChatFile(f, `${user.id}/club-chats/${clubId}`) : undefined;
-    try { await send({ data: { clubId, identity, content: c, attachment, ...(channel ? { channel } : {}) } }); } catch (err) { if (attachment) removeChatFile(attachment.path); throw err; }
+    try { await send({ data: { clubId, identity: voice.asClub ? clubId : identity, content: c, attachment, ...(channel ? { channel } : {}) } }); } catch (err) { if (attachment) removeChatFile(attachment.path); throw err; }
     await Promise.all([qc.invalidateQueries({ queryKey: key }), qc.invalidateQueries({ queryKey: ['my-clubs'] })]);
   }
   const outbox = useOutbox(`${clubId}:${identity}:${channel}`, deliver);
@@ -169,17 +172,18 @@ export function ClubChat({ clubId, clubName, initialTab, initialChannel, focusPo
         {d.channels.map(c => <button key={c.id || 'general'} type="button" role="tab" aria-selected={c.id === channel} className="cc-channel" onClick={() => setChannel(c.id)}><Hash size={13} />{chName(c.name)}{c.unread > 0 && c.id !== channel && !d.muted && <span className="cc-count" aria-label={t(`${c.unread} unread`, `${c.unread} 条未读`)}>{c.unread > 99 ? '99+' : c.unread}</span>}</button>)}
         {d.manager && <button type="button" className="cc-channel" aria-label={t('Add channel', '新增频道')} onClick={() => { setError(''); setChan({ id: '', name: '' }); }}><Plus size={15} /></button>}
       </div>
-      <div className="club-chat-list" aria-live="polite" aria-busy={chat.isPlaceholderData} ref={listRef}>{d.messages.length ? d.messages.map((m, i) => { const at = new Date(m.createdAt); const prev = d.messages[i - 1]; const newDay = !prev || new Date(prev.createdAt).toDateString() !== at.toDateString(); return <Fragment key={m.id}>{newDay && <p className="cc-day">{at.toLocaleDateString(lang === 'zh' ? 'zh-CN' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</p>}<div className={`chat-row ${m.mine ? 'outgoing' : 'incoming'}`}>{!m.mine && <QuickProfile id={m.key} name={m.name} avatar={m.avatar} size={30} />}<div className={`inbox-message ${m.mine ? 'outgoing' : 'incoming'}`}>{!m.mine && <span className="flex items-center gap-1"><PersonLink id={m.key} name={m.name} className="person-link chat-sender" hideAvatar /><MemberTitle title={m.title} /></span>}{m.attachmentUrl && m.attachmentKind && <ChatAttachment url={m.attachmentUrl} kind={m.attachmentKind} name={m.attachmentName ?? 'file'} gallery={media} />}{!(m.attachmentUrl && m.content === `📎 ${m.attachmentName}`) && <ChatMessageContent text={m.content} />}<small>{at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small></div></div></Fragment>; }) : <p className="cc-empty">{t(`No messages in #${chName(current?.name ?? 'General')} yet. Say hello!`, `#${chName(current?.name ?? 'General')} 还没有消息，打个招呼吧！`)}</p>}<OutboxBubbles outbox={outbox} /></div>
+      <div className="club-chat-list" aria-live="polite" aria-busy={chat.isPlaceholderData} ref={listRef}>{d.messages.length ? d.messages.map((m, i) => { const at = new Date(m.createdAt); const prev = d.messages[i - 1]; const newDay = !prev || new Date(prev.createdAt).toDateString() !== at.toDateString(); return <Fragment key={m.id}>{newDay && <p className="cc-day">{at.toLocaleDateString(lang === 'zh' ? 'zh-CN' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</p>}<div className={`chat-row ${m.mine ? 'outgoing' : 'incoming'}`}>{!m.mine && <QuickProfile id={m.key} name={m.name} avatar={m.avatar} size={30} />}<div className={`inbox-message ${m.mine ? 'outgoing' : 'incoming'}`}>{m.mine && m.key === clubId && <span className="chat-sender">{m.name}</span>}{!m.mine && <span className="flex items-center gap-1"><PersonLink id={m.key} name={m.name} className="person-link chat-sender" hideAvatar /><MemberTitle title={m.title} /></span>}{m.attachmentUrl && m.attachmentKind && <ChatAttachment url={m.attachmentUrl} kind={m.attachmentKind} name={m.attachmentName ?? 'file'} gallery={media} />}{!(m.attachmentUrl && m.content === `📎 ${m.attachmentName}`) && <ChatMessageContent text={m.content} />}<small>{at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small></div></div></Fragment>; }) : <p className="cc-empty">{t(`No messages in #${chName(current?.name ?? 'General')} yet. Say hello!`, `#${chName(current?.name ?? 'General')} 还没有消息，打个招呼吧！`)}</p>}<OutboxBubbles outbox={outbox} /></div>
       {error && <p role="alert" className="cc-room-note text-destructive">{error}</p>}
       {recording && <p role="status" className="cc-room-note text-sm text-primary">● {t('Recording… tap stop when done', '录音中…完成后点停止')}</p>}
       {file && <p className="cc-room-note flex items-center gap-2 text-sm"><Paperclip size={14} /><span className="truncate">{file.name}</span><Button type="button" variant="ghost" size="icon" aria-label={t('Remove attachment', '移除附件')} onClick={() => setFile(null)}><X size={14} /></Button></p>}
+      {canVoice && <ClubVoiceToggle clubId={clubId} clubName={clubName} zh={lang === 'zh'} />}
       <form className="club-chat-form" onSubmit={e => { e.preventDefault(); const c = text.trim(); if ((!c && !file) || recording) return; outbox.send(c, file); setText(''); setFile(null); setError(''); }}>
         <ChatAttachControls zh={lang === 'zh'} disabled={busy} onFile={setFile} onError={setError} onRecording={setRecording} />
         <input aria-label={t('Message', '消息')} value={text} maxLength={2000} onChange={e => setText(e.target.value)} placeholder={`${t('Message', '发消息到')} #${chName(current?.name ?? 'General')}`} />
         <Button type="submit" disabled={busy || recording || (!text.trim() && !file)} aria-label={t('Send', '发送')}><Send /></Button>
       </form>
     </div> : <div><p>{t('Join as a member to use the group chat.', '成为成员后即可使用群聊。')}</p><Button disabled={busy} onClick={() => run(() => member({ data: { clubId, identity, join: true } }))}><Users />{t('Join our club', '加入社团')}</Button></div>)}
-    {tab === 'feed' && (d.status === 'approved' || d.manager ? <ClubForum clubId={clubId} focusPost={focusPost} manager={canMod} canUpload={canUpload} composing={compose} onComposing={setCompose} /> : visitor ? <ClubForum clubId={clubId} focusPost={focusPost} manager={false} readOnly composing={false} onComposing={setCompose} /> : <p>{t('Join as a member to use the forum.', '成为成员后即可使用论坛。')}</p>)}
+    {tab === 'feed' && (d.status === 'approved' || d.manager ? <ClubForum clubId={clubId} focusPost={focusPost} manager={canMod} canUpload={canUpload} voiceName={canVoice ? clubName : undefined} composing={compose} onComposing={setCompose} /> : visitor ? <ClubForum clubId={clubId} focusPost={focusPost} manager={false} readOnly composing={false} onComposing={setCompose} /> : <p>{t('Join as a member to use the forum.', '成为成员后即可使用论坛。')}</p>)}
     {tab === 'members' && <div className="grid gap-3">
       <div className="flex flex-wrap items-center gap-2"><ClubLevelBadge clubId={clubId} /></div><div className="cc-member-tools">
         <label className="cc-search"><Search size={15} /><input aria-label={t('Search members', '搜索成员')} placeholder={t('Search members', '搜索成员')} value={search} onChange={e => setSearch(e.target.value)} /></label>
@@ -194,6 +198,7 @@ export function ClubChat({ clubId, clubName, initialTab, initialChannel, focusPo
     {tab === 'events' && <ClubEvents clubId={clubId} clubName={clubName} zh={lang === 'zh'} />}
     {tab === 'library' && <ClubLibrary clubId={clubId} zh={lang === 'zh'} canUpload={canUpload && d.status === 'approved'} onAdd={() => { setTab('feed'); setCompose(true); }} />}
     {tab === 'manage' && d.manager && <div className="grid gap-4">
+      {canVoice && <CommunityBrandEditor clubId={clubId} zh={lang === 'zh'} />}
       <h3 className="font-display text-xl">{t('Club level', '俱乐部段位')}</h3>
       <label className="grid gap-2 text-sm">{t('Level', '段位')}<select aria-label={t('Club level', '俱乐部段位')} className="min-h-11 rounded-md border border-input bg-background px-3" value={level.data ?? ''} disabled={busy} onChange={e => { const selected = clubLevelSchema.safeParse(e.target.value); if (selected.success) void run(async () => { await levelSave({ data: { clubId, identity, level: selected.data } }); await qc.invalidateQueries({ predicate: q => q.queryKey[0] === 'club-level' || q.queryKey[0] === 'club-levels' }); }); }}><option value="" disabled>{t('Not set', '未设置')}</option>{clubLevels.map(l => <option key={l} value={l}>{levelLabels[l][lang === 'zh' ? 1 : 0]}</option>)}</select></label>
       <h3 className="font-display text-xl">{t('Chat channels', '聊天频道')}</h3>

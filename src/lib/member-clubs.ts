@@ -26,3 +26,5 @@ export type MemberClub = { id: string; name: string; kind: 'club' | 'academy'; s
 export function validClubImagePath(path: string, owner: string) { return path === '' || new RegExp(`^${owner}/clubs/[0-9a-f-]{36}\\.jpg$`).test(path); }
 
 export function ownedPublishClubs<T extends { ownerKey?: string | undefined }>(clubs: T[], actor: string) { return clubs.filter(c => c.ownerKey === actor); }
+/** Community-only pictures; both paths must sit in the owner's club photo folder. */
+export const communityBrandSchema = z.object({ clubId: z.string().refine(isMemberClubId), logo_path: z.string().max(200), cover_path: z.string().max(200) });

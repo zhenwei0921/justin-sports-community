@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { createClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { createClubSchema, isMemberClubId, memberClubId, validClubImagePath, type MemberClub } from '@/lib/member-clubs';
+import { communityBrandSchema, createClubSchema, isMemberClubId, memberClubId, validClubImagePath, type MemberClub } from '@/lib/member-clubs';
 
 function publicClient() {
   const url = process.env['SUPABASE_URL']; const key = process.env['SUPABASE_PUBLISHABLE_KEY'];
@@ -64,3 +64,24 @@ export const updateMemberClub = createServerFn({ method: 'POST' }).middleware([r
     if (r.error) throw new Error('You cannot edit this club.');
     return { id: r.data.id };
   });
+/** Community page pictures, kept apart from the club's merchant page; public display fields only. */
+export const getCommunityBrand = createServerFn({ method: 'GET' }).inputValidator((i: { id: string }) => z.object({ id: z.string().max(80) }).parse(i)).handler(async ({ data }) => {
+  const empty = { logo: '', cover: '', logoPath: '', coverPath: '' };
+  if (!isMemberClubId(data.id)) return empty;
+  const db = publicClient();
+  const r = await db.from('club_settings').select('community_logo_path,community_cover_path').eq('club_id', data.id).maybeSingle();
+  if (r.error) throw new Error('Community pictures could not be loaded.');
+  const logoPath = r.data?.community_logo_path ?? ''; const coverPath = r.data?.community_cover_path ?? '';
+  const paths = [logoPath, coverPath].filter(Boolean);
+  const signed = paths.length ? await db.storage.from('member-media').createSignedUrls(paths, 3600) : { data: [] };
+  const urls = new Map((signed.data ?? []).map(s => [s.path, s.signedUrl]));
+  return { logo: urls.get(logoPath) ?? '', cover: urls.get(coverPath) ?? '', logoPath, coverPath };
+});
+export const saveCommunityBrand = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => communityBrandSchema.parse(i)).handler(async ({ data, context }) => {
+  const owned = await context.supabase.from('member_clubs').select('id').eq('id', data.clubId).eq('owner_id', context.userId).maybeSingle();
+  if (owned.error || !owned.data) throw new Error('Only the club owner can change community pictures.');
+  await validateBranding(context.supabase, data, context.userId);
+  const r = await context.supabase.from('club_settings').upsert({ club_id: data.clubId, community_logo_path: data.logo_path, community_cover_path: data.cover_path, updated_at: new Date().toISOString() }).select('club_id').single();
+  if (r.error) throw new Error('Community pictures could not be saved.');
+  return { ok: true };
+});

@@ -12,13 +12,15 @@ import { supabase } from '@/integrations/supabase/client';
 import { ForumPhotoGrid } from '@/components/forum-photo-grid';
 import { PersonLink } from '@/components/person-link';
 import { MemberTitle } from '@/components/member-title';
+import { ClubVoiceToggle, useClubVoice } from '@/components/club-voice';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
-export function ClubForum({ clubId, manager, readOnly = false, focusPost, canUpload = true, composing, onComposing }: { clubId: string; manager: boolean; readOnly?: boolean; focusPost?: string | undefined; canUpload?: boolean; composing: boolean; onComposing: (open: boolean) => void }) {
+export function ClubForum({ clubId, manager, readOnly = false, focusPost, canUpload = true, composing, onComposing, voiceName }: { clubId: string; voiceName?: string | undefined; manager: boolean; readOnly?: boolean; focusPost?: string | undefined; canUpload?: boolean; composing: boolean; onComposing: (open: boolean) => void }) {
   const { lang } = useLang();
   const t = (en: string, zh: string) => (lang === 'zh' ? zh : en);
   const qc = useQueryClient();
   const { user, actor: identity } = useAccount();
+  const voice = useClubVoice(clubId, !!voiceName);
   const input = useRef<HTMLInputElement>(null);
   const [photos, setPhotos] = useState<string[]>([]);
   const load = useServerFn(loadClubForum), create = useServerFn(createForumPost), remove = useServerFn(deleteForumPost), like = useServerFn(toggleForumLike), reply = useServerFn(addForumReply), removeReply = useServerFn(deleteForumReply);
@@ -63,7 +65,7 @@ export function ClubForum({ clubId, manager, readOnly = false, focusPost, canUpl
         if (result.error) throw new Error(t('Photo upload failed. Please try again.', '照片上传失败，请重试。'));
         uploaded.push(path);
       }
-      await create({ data: { clubId, identity, title, body, announcement, photos: uploaded } });
+      await create({ data: { clubId, identity: voice.asClub ? clubId : identity, title, body, announcement, photos: uploaded } });
       published = true;
       setTitle(''); setBody(''); setAnnouncement(false); setPhotos([]); onComposing(false);
     } finally { if (!published && uploaded.length) await supabase.storage.from('member-media').remove(uploaded); }
@@ -71,6 +73,7 @@ export function ClubForum({ clubId, manager, readOnly = false, focusPost, canUpl
   return <div className="grid gap-3">
     {!readOnly && <button type="button" className="cc-fab" aria-label={t('New post', '发布新帖')} onClick={() => onComposing(true)}><Plus /></button>}
     {!readOnly && <Dialog open={composing} onOpenChange={onComposing}><DialogContent className="max-h-[85dvh] overflow-y-auto"><DialogHeader><DialogTitle>{t('New club post', '发布社群帖子')}</DialogTitle></DialogHeader><form className="grid gap-2" onSubmit={e => { e.preventDefault(); if (busy || !title.trim() || !body.trim()) return; run(publish); }}>
+      {voiceName && <ClubVoiceToggle clubId={clubId} clubName={voiceName} zh={lang === 'zh'} />}
       <input disabled={busy} className="rounded-md border border-input bg-background px-3 py-2" aria-label={t('Topic title', '主题标题')} placeholder={t('Topic title', '主题标题')} maxLength={120} value={title} onChange={e => setTitle(e.target.value)} />
       <textarea disabled={busy} className="min-h-20 rounded-md border border-input bg-background px-3 py-2" aria-label={t('Discussion', '讨论内容')} placeholder={t('Share an update or start a discussion…', '分享动态或发起讨论…')} maxLength={4000} value={body} onChange={e => setBody(e.target.value)} />
       <input ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp" className="hidden" aria-label={t('Forum photos', 'Forum照片')} onChange={e => { const files = Array.from(e.target.files ?? []); e.target.value = ''; void addPhotos(files); }} />

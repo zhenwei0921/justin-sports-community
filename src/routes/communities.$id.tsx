@@ -4,13 +4,14 @@ import { queryOptions, useSuspenseQuery } from '@tanstack/react-query';
 import { ArrowUpRight, MapPin, UserPlus } from 'lucide-react';
 import { findMerchant, sportName } from '@/lib/catalog';
 import { isMemberClubId } from '@/lib/member-clubs';
-import { getMemberClub } from '@/lib/member-clubs.functions';
+import { getCommunityBrand, getMemberClub } from '@/lib/member-clubs.functions';
 import { useAccount } from '@/components/account-provider';
 import { ClubChat } from '@/components/club-chat';
 import { Button } from '@/components/ui/button';
 import { useLang } from '@/lib/i18n';
 import { z } from 'zod';
 
+const brandQuery = (id: string) => queryOptions({ queryKey: ['community-brand', id], queryFn: () => getCommunityBrand({ data: { id } }) });
 const clubQuery = (id: string) => queryOptions({ queryKey: ['member-club', id], queryFn: () => getMemberClub({ data: { id } }) });
 export const Route = createFileRoute('/communities/$id')({
   validateSearch: z.object({ tab: z.enum(['forum', 'manage', 'chat', 'feed', 'members', 'events', 'library']).optional().catch(undefined), post: z.string().uuid().optional().catch(undefined), channel: z.string().uuid().optional().catch(undefined) }),
@@ -18,9 +19,9 @@ export const Route = createFileRoute('/communities/$id')({
     const merchant = findMerchant(params.id);
     if (merchant) return { name: merchant.name, sport: merchant.sport, kind: merchant.kind, region: merchant.region, cover: merchant.image ?? '', logo: '' };
     if (!isMemberClubId(params.id)) throw notFound();
-    const club = await context.queryClient.ensureQueryData(clubQuery(params.id));
+    const [club, brand] = await Promise.all([context.queryClient.ensureQueryData(clubQuery(params.id)), context.queryClient.ensureQueryData(brandQuery(params.id))]);
     if (!club) throw notFound();
-    return { name: club.name, sport: club.sport, kind: club.kind, region: club.region, cover: club.cover ?? '', logo: club.logo ?? '' };
+    return { name: club.name, sport: club.sport, kind: club.kind, region: club.region, cover: brand.cover || club.cover || '', logo: brand.logo || club.logo || '' };
   },
   head: ({ loaderData }) => ({ meta: [
     { title: `${loaderData?.name ?? 'Club'} Community | JustIn Sports` },
