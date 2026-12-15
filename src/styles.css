@@ -1480,3 +1480,32 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .chat-readby-list { margin-top: 0.15rem; font-size: 0.72rem; text-align: right; opacity: 0.85; }
 .tab-badge { display: inline-grid; place-items: center; min-width: 1.2rem; height: 1.2rem; margin-left: 0.4rem; padding: 0 0.32rem; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); box-shadow: 0 0 0 1.5px var(--background); font-size: 0.68rem; font-weight: 700; line-height: 1; }
 .cc-channel-more { min-width: 2.75rem; justify-content: center; color: var(--foreground); }
+
+/* Community: main tabs and the search button share one fixed row; topic strip + filters scroll away and return at the top. */
+.plaza-topbar { flex-wrap:nowrap; gap:8px; align-items:center; }
+.plaza-topbar .plaza-tabs { flex:1; min-width:0; overflow-x:auto; scrollbar-width:none; }
+.plaza-topbar .plaza-tabs button { flex:none; }
+.plaza-topbar .plaza-search { flex:none; }
+.plaza-sticky { position:sticky; top:0; z-index:20; background:var(--background); }
+.plaza-interest-row { gap:8px; }
+.plaza-interest-row .plaza-categories { flex:1; min-width:0; }
+.plaza-filter-toggle { flex:none; gap:6px; }
+.plaza-filter-toggle b { display:grid; place-items:center; min-width:1.1rem; height:1.1rem; padding:0 .25rem; border-radius:999px; background:var(--primary); color:var(--primary-foreground); font-size:.65rem; }
+.plaza-filter-toggle > svg:last-child { transition:transform .2s; }
+.plaza-filter-toggle.is-open > svg:last-child { transform:rotate(180deg); }
+.plaza-filter-panel { display:grid; gap:12px; margin:12px 0 18px; padding:14px; border:1px solid var(--border); border-radius:14px; background:var(--card); }
+.plaza-filter-panel label, .plaza-filter-field { display:grid; gap:4px; font-size:11px; color:var(--muted-foreground); }
+.plaza-filter-panel select { width:100%; padding:10px 8px; border:1px solid var(--border); border-radius:8px; background:var(--background); color:var(--foreground); font-size:13px; }
+.plaza-filter-panel > p { display:flex; align-items:center; gap:6px; margin:0; font-size:11px; color:var(--muted-foreground); }
+.plaza-filter-panel > p svg { color:var(--primary); }
+.plaza-filter-panel > button { justify-self:start; }
+@media (min-width: 640px) { .plaza-filter-panel { grid-template-columns:repeat(3,minmax(0,1fr)); align-items:end; } .plaza-filter-panel > p { grid-column:1 / -1; } }
+
+/* Nothing behind a post viewer, dialog or sheet should pan sideways with it. */
+html, body { overscroll-behavior-x: none; }
+[role="dialog"] { overscroll-behavior: contain; }
+
+.post-editor { overflow-y: auto; overscroll-behavior: contain; }
+.post-editor-body { min-height: 0; }
+.post-editor-photos { touch-action: pan-x pan-y; }
+.app-bottom-nav > a { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }

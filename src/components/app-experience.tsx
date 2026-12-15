@@ -121,7 +121,8 @@ function CreateActionHub() {
     window.addEventListener('justin-open-create', open);
     return () => window.removeEventListener('justin-open-create', open);
   }, []);
-  const choose = (next: AppCreateAction) => { if (!requireAccount()) { close(); return; } setAction(next); };
+  // Let the hub finish closing before the next sheet or dialog opens: two Radix layers swapping at once can leave the page locked or the new one half drawn on phones.
+  const choose = (next: AppCreateAction) => { close(); window.setTimeout(() => { if (requireAccount()) setAction(next); }, 260); };
   const actions = [
     { id: 'post' as const, label: zh ? '发布动态' : 'Create post', detail: zh ? '照片、视频与音乐' : 'Photos, video and music', Icon: ImagePlus },
     { id: 'reel' as const, label: zh ? '发布 Reels' : 'Publish a Reel', detail: zh ? '短视频：裁切、封面、音乐' : 'Trim, cover and music', Icon: Clapperboard },
@@ -176,13 +177,16 @@ function MeTab({ actor, active, avatar, zh }: { actor: string; active: boolean; 
   const [open, setOpen] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressed = useRef(false);
-  const start = () => { longPressed.current = false; timer.current = setTimeout(() => { longPressed.current = true; navigator.vibrate?.(15); setOpen(true); }, 500); };
+  const start = (e: React.PointerEvent) => { origin.current = { x: e.clientX, y: e.clientY }; longPressed.current = false; timer.current = setTimeout(() => { longPressed.current = true; navigator.vibrate?.(15); setOpen(true); }, 500); };
   const cancel = () => { if (timer.current) clearTimeout(timer.current); timer.current = null; };
+  // Phones fire pointercancel / pointerleave as soon as the finger twitches, which used to drop the long-press; only a real drag (> 12px) cancels it now, and the browser's own long-press (contextmenu) opens the switcher too.
+  const origin = useRef<{ x: number; y: number } | null>(null);
+  const moved = (e: React.PointerEvent) => { const o = origin.current; if (o && Math.hypot(e.clientX - o.x, e.clientY - o.y) > 12) cancel(); };
   const options = user && account ? [{ id: user.id, name: account.profile.name, avatar: account.avatar, role: zh ? '个人账户' : 'Personal' }, ...account.identities.map(i => ({ id: i.id, name: i.name, avatar: members.find(m => m.id === i.id)?.avatar, role: zh ? '管理身份' : 'Managed' }))] : [];
   const pick = async (id: string) => { setOpen(false); if (id !== actor) await switchIdentity(id); void navigate({ to: '/members/$id', params: { id } }); };
   return <>
     <Link to="/members/$id" params={{ id: actor }} className={active ? 'is-active' : ''} aria-current={active ? 'page' : undefined} aria-label={zh ? '我的（长按切换身份）' : 'Me (long-press to switch identity)'}
-      onPointerDown={start} onPointerUp={cancel} onPointerLeave={cancel} onPointerCancel={cancel} onContextMenu={e => e.preventDefault()}
+      onPointerDown={start} onPointerUp={cancel} onPointerMove={moved} onContextMenu={e => { e.preventDefault(); cancel(); longPressed.current = true; setOpen(true); }}
       onClick={e => { if (longPressed.current) { e.preventDefault(); longPressed.current = false; } }}
       style={{ WebkitTouchCallout: 'none', userSelect: 'none' }}>
       {avatar ? <img className="app-profile-avatar" src={avatar} alt="" draggable={false} /> : <UserRound />}<span>{zh ? '我的' : 'Me'}</span>

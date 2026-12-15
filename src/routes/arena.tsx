@@ -1,5 +1,5 @@
 import { useHiddenCatalog } from '@/hooks/use-catalog-states';
-import { createFileRoute, Link } from '@tanstack/react-router';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { MapPin, Search, ArrowUpRight, Sparkles, SlidersHorizontal, CalendarDays, Lock } from 'lucide-react';
 import { calendarDays, dayKey, eventOnDate } from '@/lib/discovery';
 import { useServerFn } from '@tanstack/react-start';
@@ -28,6 +28,7 @@ import { useAccount } from '@/components/account-provider';
 import { useAppExperience } from '@/components/app-experience';
 import { useLang } from '@/lib/i18n';
 import { filterArena, eventOffer, useArenaEvents, usePhaseTwoText, type Offer } from '@/lib/phase-two';
+import { neighbourTab, usePrimarySwipe } from '@/lib/swipe-tabs';
 import { arenaTabs as tabs, defaultArenaTab, type ArenaTab } from '@/lib/app-navigation';
 const memberClubsQuery = queryOptions({ queryKey: ['member-clubs'], queryFn: () => listMemberClubs() });
 export const Route = createFileRoute('/arena')({
@@ -72,7 +73,10 @@ function Arena() {
   const communityList = tab === 'club' || tab === 'academy' ? filterArena(memberClubs.filter(m => m.kind === tab && matchesLocation(m.region, region)), sport, '', query) : [];
   useEffect(() => { if (appMode) { setShowMap(false); setFiltersOpen(false); } }, [appMode]);
   const mapAvailable = tab !== 'sport' && tab !== 'venue';
-  return <section className="section site-container arena-page">
+  const navigate = useNavigate();
+  // Swiping sideways moves between the main Arena tabs; Map / AI pick / Calendar / Filter below are only changed by tapping.
+  const swipe = usePrimarySwipe((direction) => { const next = neighbourTab(tabs, tab, direction); if (next) void navigate({ to: '/arena', search: { tab: next } }); });
+  return <section className="section site-container arena-page" {...swipe}>
     <div className="section-head arena-page-head"><h1 className="section-heading">{t('THE')} <em>{t('ARENA.')}</em></h1><div className="phase-actions flex-wrap"><HostEvent onSave={addDraft} /><CreateClub /></div></div>
     <nav className="profile-tabs arena-tabs">{tabs.map(x => <Link key={x} to="/arena" search={{ tab: x }} className={x === tab ? 'is-active' : ''}>{t(x.charAt(0).toUpperCase() + x.slice(1))}</Link>)}</nav>
     <div className="arena-subtabs" aria-label={lang === 'zh' ? 'Arena 视图' : 'Arena views'}>

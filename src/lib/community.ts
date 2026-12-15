@@ -60,7 +60,7 @@ const words: Record<string, string> = {
   'Processing…': '处理中…', 'Comments': '评论', 'Write a comment…': '写下评论…', 'Add comment': '发送评论',
   'No comments yet.': '还没有评论。', 'No posts here yet.': '这里暂时没有动态。', 'Find people': '发现伙伴',
   'Like': '点赞', 'Save': '收藏', 'Share': '分享', 'Link copied': '链接已复制', 'Copy this link': '复制此链接',
-  'Local preview': '本地预览', 'Example post': '示范动态', 'Edit interests': '编辑兴趣', 'Apply': '应用',
+  'Local preview': '本地预览', 'Example post': '示范动态', 'Edit interests': '编辑兴趣', 'Filter': '筛选', 'Apply': '应用',
   'Interest sorting preview · AI in Phase 4': '兴趣排序预览 · AI 推荐将在第四阶段开放',
   'Music unavailable': '音乐暂时无法播放', 'Playback unavailable': '视频暂时无法播放', 'Remove': '移除',
   'No videos yet.': '暂时没有视频。', 'Back to community': '返回广场', 'Videos': '视频',
