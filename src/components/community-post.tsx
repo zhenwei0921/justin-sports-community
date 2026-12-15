@@ -42,9 +42,8 @@ function PostCarousel({ post, photos, onPhoto, videoLink }: { post: Post; photos
   const [at, setAt] = useState(0); const track = useRef<HTMLDivElement>(null);
   const shown = photos; const total = shown.length + (post.video ? 1 : 0);
   const go = (to: number) => track.current?.scrollTo({ left: to * track.current.clientWidth, behavior: 'smooth' });
-  const stop = (e: { stopPropagation: () => void }) => e.stopPropagation();
   return <div className="post-carousel">
-    <div className="post-carousel-track" ref={track} onTouchStart={stop} onTouchEnd={stop} onScroll={e => setAt(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))}>
+    <div className="post-carousel-track" ref={track} onScroll={e => setAt(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))}>
       {post.video && <div className="post-carousel-slide">{videoLink ?? <PostVideoPlayer src={post.video} poster={post.videoPoster || photos[0]} alt={post.text} />}</div>}
       {shown.map((src, i) => <button type="button" key={i} className="post-carousel-slide" aria-label={`Open photo ${i + 1}`} onClick={() => onPhoto(i)}><img src={src} alt={post.text} loading="lazy" /></button>)}
     </div>
