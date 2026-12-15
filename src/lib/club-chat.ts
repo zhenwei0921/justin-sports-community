@@ -11,7 +11,7 @@ export const identityOnlySchema = z.object({ identity });
 /** A club chat channel; left out means the built-in General channel. */
 const channel = z.string().uuid().optional();
 export const clubChatSchema = clubIdSchema.extend({ channel });
-export const clubChannelSchema = clubIdSchema.extend({ channelId: z.string().uuid().optional(), name: z.string().trim().min(1, 'Name the channel.').max(40) });
+export const clubChannelSchema = clubIdSchema.extend({ channelId: z.string().uuid().optional(), name: z.string().trim().min(1, 'Name the channel.').max(40), private: z.boolean().optional() });
 export const clubChannelDeleteSchema = clubIdSchema.extend({ channelId: z.string().uuid() });
 /** Unread messages in a channel count from when this member last opened that channel, or from when they joined. */
 export function channelSince(marks: { channel: string; last_read_at: string }[], channelId: string, joinedAt: string): string {
@@ -26,7 +26,7 @@ export function validClubAttachmentPath(path: string, userId: string, clubId: st
   return parts.length === 4 && parts[0] === userId && parts[1] === 'club-chats' && parts[2] === clubId && /^[A-Za-z0-9._-]{1,200}$/.test(file) && !file.startsWith('.');
 }
 export const joinSchema = clubIdSchema.extend({ join: z.boolean() });
-export const clubSettingsSchema = clubIdSchema.extend({ joinMode: z.enum(['open', 'approval']), membersPublic: z.boolean(), publicBrowse: z.boolean(), membersCanUpload: z.boolean().default(true), membersCanHost: z.boolean().default(false) });
+export const clubSettingsSchema = clubIdSchema.extend({ joinMode: z.enum(['open', 'approval']), membersPublic: z.boolean(), publicBrowse: z.boolean(), membersCanUpload: z.boolean().default(true), membersCanHost: z.boolean().default(false), channelsDisabled: z.boolean().default(false), membersCanCreateChannels: z.boolean().default(false) });
 /** Club events: managers always host; members only while the club allows it. Guests never do. */
 export const canHostClubEvent = (manager: boolean, member: boolean, membersCanHost: boolean) => manager || (member && membersCanHost);
 /** Members-only events are shown to approved members, club managers and the event's own host. */
@@ -76,3 +76,16 @@ export function validForumPhoto(path: string, userId: string, clubId: string): b
     && parts.length === 4 && parts[0] === userId && parts[1] === 'club-forums' && parts[2] === clubId
     && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|jpeg|png|webp)$/.test(parts[3] ?? '');
 }
+
+/** Channel permissions: club managers and the channel creator are channel admins; others hold the role on their channel-member row. */
+export type ChannelRole = 'admin' | 'moderator' | 'member' | '';
+export function channelRole(identity: string, c: { manager: boolean; createdByKey: string; role?: string | undefined }): ChannelRole {
+  if (c.manager || (!!c.createdByKey && c.createdByKey === identity)) return 'admin';
+  return c.role === 'admin' || c.role === 'moderator' || c.role === 'member' ? c.role : '';
+}
+/** Public channels are open to every club member; private ones only to people holding a channel role. */
+export const canSeeChannel = (isPrivate: boolean, role: ChannelRole) => !isPrivate || role !== '';
+/** General ('') always accepts messages; archived sub-channels are read-only for everyone. */
+export const canPostChannel = (channelId: string, disabled: boolean, isPrivate: boolean, role: ChannelRole) => !channelId || (!disabled && canSeeChannel(isPrivate, role));
+export const canCreateChannel = (manager: boolean, membersAllowed: boolean, disabled: boolean) => !disabled && (manager || membersAllowed);
+export const channelMemberSchema = clubIdSchema.extend({ channelId: z.string().uuid(), memberKey: identity, action: z.enum(['add', 'remove', 'moderator', 'member', 'transfer']) });

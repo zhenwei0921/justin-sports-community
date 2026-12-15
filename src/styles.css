@@ -1471,3 +1471,12 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .cc-voice button { min-height: 2rem; min-width: 0; max-width: 11rem; display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 999px; padding: 0 0.75rem; background: var(--background); color: var(--foreground); font-weight: 600; }
 .cc-voice button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
 .cc-chatroom .cc-voice { padding: 6px 12px 0; }
+
+/* Day 22 Part 2: message status ticks, read-by line, Inbox tab badges, channel settings entry. */
+.chat-tick { display: inline-flex; align-items: center; opacity: 0.65; }
+.chat-tick.read { opacity: 1; padding: 0 4px; border-radius: 999px; background: var(--primary-foreground); color: var(--primary); }
+.chat-readby { display: flex; align-items: center; justify-content: flex-end; gap: 0.3rem; width: 100%; min-height: 1.75rem; margin-top: 0.15rem; font-size: 0.72rem; }
+.chat-readby:disabled { opacity: 0.75; }
+.chat-readby-list { margin-top: 0.15rem; font-size: 0.72rem; text-align: right; opacity: 0.85; }
+.tab-badge { display: inline-grid; place-items: center; min-width: 1.2rem; height: 1.2rem; margin-left: 0.4rem; padding: 0 0.32rem; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); box-shadow: 0 0 0 1.5px var(--background); font-size: 0.68rem; font-weight: 700; line-height: 1; }
+.cc-channel-more { min-width: 2.75rem; justify-content: center; color: var(--foreground); }

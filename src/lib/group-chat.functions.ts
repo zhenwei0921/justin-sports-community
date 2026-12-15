@@ -112,7 +112,7 @@ export const loadGroupMessages = createServerFn({ method: 'POST' }).middleware([
   const db = context.supabase; const own = await memberAs(db, data.groupId, data.identity, context.userId);
   const [group, members, msgs] = await Promise.all([
     db.from('group_chats').select('title,created_by_key,avatar_path').eq('id', data.groupId).single(),
-    db.from('group_chat_members').select('member_key,role,user_id').eq('chat_id', data.groupId).order('joined_at'),
+    db.from('group_chat_members').select('member_key,role,user_id,last_read_at').eq('chat_id', data.groupId).order('joined_at'),
     db.from('group_chat_messages').select('id,sender_key,content,created_at,attachment_path,attachment_kind,attachment_name').eq('chat_id', data.groupId).order('created_at', { ascending: false }).limit(200),
   ]);
   if (group.error || members.error || msgs.error) throw new Error('This group could not be loaded.');
@@ -136,7 +136,7 @@ export const loadGroupMessages = createServerFn({ method: 'POST' }).middleware([
     title: pageLabel(data.identity, own) + group.data.title, name: group.data.title, avatar, avatarPath: group.data.avatar_path,
     role: (members.data ?? []).find(m => m.member_key === own)?.role ?? 'member',
     own, sendAs: myKeys.map(k => ({ key: k, name: person(k).name })),
-    members: (members.data ?? []).map(m => ({ key: m.member_key, role: m.role, you: myKeys.includes(m.member_key), ...person(m.member_key) })),
+    members: (members.data ?? []).map(m => ({ key: m.member_key, role: m.role, lastReadAt: m.last_read_at, you: myKeys.includes(m.member_key), ...person(m.member_key) })),
     messages: (msgs.data ?? []).reverse().map(m => ({ id: m.id, key: m.sender_key, ...person(m.sender_key), mine: myKeys.includes(m.sender_key), content: m.content, createdAt: m.created_at, attachmentUrl: m.attachment_path ? urls.get(m.attachment_path) ?? null : null, attachmentKind: m.attachment_kind, attachmentName: m.attachment_name })),
   };
 });

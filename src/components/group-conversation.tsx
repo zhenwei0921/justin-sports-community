@@ -12,6 +12,8 @@ import { ChatAttachControls, ChatAttachment, chatMediaList, removeChatFile, uplo
 import { OutboxBubbles, useOutbox } from '@/components/chat-outbox';
 import { useAccount } from '@/components/account-provider';
 import { GroupSettingsDialog } from '@/components/group-settings-dialog';
+import { MessageTick } from '@/components/chat-ticks';
+import { readBy } from '@/lib/chat-status';
 import { leaveGroup, loadGroupMessages, markGroupRead, sendGroupMessage } from '@/lib/group-chat.functions';
 
 export function GroupConversation({ groupId, identity, zh, onBack }: { groupId: string; identity: string; zh: boolean; onBack: () => void }) {
@@ -20,7 +22,7 @@ export function GroupConversation({ groupId, identity, zh, onBack }: { groupId: 
   const load = useServerFn(loadGroupMessages); const send = useServerFn(sendGroupMessage); const read = useServerFn(markGroupRead); const leave = useServerFn(leaveGroup);
   const q = useQuery({ queryKey: ['group', identity, groupId], queryFn: () => load({ data: { identity, groupId } }), refetchInterval: 5000 });
   const [text, setText] = useState(''); const [file, setFile] = useState<File | null>(null); const [recording, setRecording] = useState(false);
-  const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [settings, setSettings] = useState(false); const [as, setAs] = useState('');
+  const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [settings, setSettings] = useState(false); const [as, setAs] = useState(''); const [readers, setReaders] = useState('');
   const bottom = useRef<HTMLDivElement>(null);
   const lastId = q.data?.messages[q.data.messages.length - 1]?.id ?? '';
   useEffect(() => { bottom.current?.scrollIntoView({ block: 'nearest' }); }, [lastId]);
@@ -74,6 +76,7 @@ export function GroupConversation({ groupId, identity, zh, onBack }: { groupId: 
           {m.attachmentUrl && m.attachmentKind && <ChatAttachment url={m.attachmentUrl} kind={m.attachmentKind} name={m.attachmentName ?? 'file'} gallery={media} />}
           {!(m.attachmentUrl && m.content === `📎 ${m.attachmentName}`) && <ChatMessageContent text={m.content} />}
           <time className="mt-1 block text-right text-xs opacity-70">{new Date(m.createdAt).toLocaleTimeString(zh ? 'zh-CN' : 'en-MY', { hour: '2-digit', minute: '2-digit' })}</time>
+          {m.mine && (() => { const by = readBy(m.createdAt, g.members); return <><button type="button" className="chat-readby" disabled={!by.length} aria-expanded={readers === m.id} onClick={() => setReaders(readers === m.id ? '' : m.id)}><MessageTick state={by.length ? 'read' : 'delivered'} zh={zh} />{by.length ? t(`Read by ${by.length}`, `${by.length} 人已读`) : t('Delivered', '已送达')}</button>{readers === m.id && by.length > 0 && <p className="chat-readby-list">{by.map(b => b.name).join(' · ')}</p>}</>; })()}
         </div></div>; }) : <div className="flex flex-col items-center gap-3 py-10 text-center text-sm text-muted-foreground"><div className="flex -space-x-2">{g.members.slice(0, 5).map(m => <PersonAvatar key={m.key} name={m.name} avatar={m.avatar} size={32} />)}</div><p>{t('Group created. Say hello!', '群组已创建，打个招呼吧！')}</p></div>}
       <OutboxBubbles outbox={outbox} />
       <div ref={bottom} />

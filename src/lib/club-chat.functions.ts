@@ -2,14 +2,14 @@ import { createServerFn } from '@tanstack/react-start';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { clubIdSchema, clubChatSchema, clubChannelSchema, clubChannelDeleteSchema, channelSince, clubMessageSchema, clubSettingsSchema, forumDeleteSchema, forumPostSchema, forumReplySchema, forumReplyDeleteSchema, identityOnlySchema, joinSchema, reviewMemberSchema, memberRoleSchema, memberTitleSchema, clubMuteSchema, clubTransferSchema, forumRights, memberBadge, canAttachPhotos, validForumPhoto, validClubAttachmentPath } from '@/lib/club-chat';
+import { clubIdSchema, clubChatSchema, clubChannelSchema, clubChannelDeleteSchema, channelSince, clubMessageSchema, clubSettingsSchema, forumDeleteSchema, forumPostSchema, forumReplySchema, forumReplyDeleteSchema, identityOnlySchema, joinSchema, reviewMemberSchema, memberRoleSchema, memberTitleSchema, clubMuteSchema, clubTransferSchema, forumRights, memberBadge, canAttachPhotos, channelRole, canSeeChannel, canCreateChannel, channelMemberSchema, type ChannelRole, validForumPhoto, validClubAttachmentPath } from '@/lib/club-chat';
 import { isMemberClubId } from '@/lib/member-clubs';
 import { findMerchant } from '@/lib/catalog';
 import { resolvePeople } from '@/lib/identity-display';
 
 type Db = SupabaseClient<Database>;
 type Msg = { id: string; key: string; name: string; avatar: string; title: string; mine: boolean; content: string; createdAt: string; attachmentUrl: string | null; attachmentKind: string | null; attachmentName: string | null };
-type Channel = { id: string; name: string; unread: number };
+type Channel = { id: string; name: string; unread: number; private: boolean; role: ChannelRole };
 type Mark = { channel: string; last_read_at: string };
 /** Unread count per channel ('' is General) for one identity in one club. */
 async function channelUnread(db: Db, clubId: string, identity: string, ids: string[], marks: Mark[], joinedAt: string) {
@@ -33,6 +33,16 @@ async function clubOwnerKey(db: Db, clubId: string) {
   const row = await db.from('member_clubs').select('owner_key,owner_id').eq('id', clubId).maybeSingle();
   return row.data ? (row.data.owner_key || row.data.owner_id) : 'justin-sports';
 }
+/** The channel plus this identity's role in it; the creator only counts when the signed-in account created it. */
+async function channelAccess(db: Db, clubId: string, channelId: string, identity: string, userId: string) {
+  const [c, me, manager] = await Promise.all([
+    db.from('club_channels').select('id,name,private,created_by_key,created_by_user').eq('id', channelId).eq('club_id', clubId).maybeSingle(),
+    db.from('club_channel_members').select('role').eq('channel_id', channelId).eq('member_key', identity).eq('user_id', userId).maybeSingle(),
+    managerAs(db, clubId, identity),
+  ]);
+  if (!c.data) throw new Error('This channel is unavailable.');
+  return { channel: c.data, manager, role: channelRole(identity, { manager, createdByKey: c.data.created_by_user === userId ? c.data.created_by_key : '', role: me.data?.role }) };
+}
 async function moderatorAs(db: Db, clubId: string, identity: string) {
   const r = await db.rpc('is_club_moderator_as', { _club: clubId, _key: identity });
   return r.data === true;
@@ -42,7 +52,7 @@ export const loadClubChat = createServerFn({ method: 'POST' }).middleware([requi
   const db = context.supabase; await authorize(db, data.identity);
   const [mine, settings, manager] = await Promise.all([
     db.from('club_members').select('status,muted,joined_at').eq('club_id', data.clubId).eq('member_key', data.identity).eq('user_id', context.userId).maybeSingle(),
-    db.from('club_settings').select('join_mode,members_public,public_browse,members_can_upload,members_can_host').eq('club_id', data.clubId).maybeSingle(),
+    db.from('club_settings').select('join_mode,members_public,public_browse,members_can_upload,members_can_host,channels_disabled,members_can_create_channels').eq('club_id', data.clubId).maybeSingle(),
     managerAs(db, data.clubId, data.identity),
   ]);
   if (mine.error || settings.error) throw new Error('Club could not be loaded.');
@@ -51,23 +61,27 @@ export const loadClubChat = createServerFn({ method: 'POST' }).middleware([requi
   const publicBrowse = settings.data?.public_browse ?? false;
   const status = (mine.data?.status ?? (manager ? 'approved' : null)) as 'approved' | 'pending' | null;
   const ownerKey = await clubOwnerKey(db, data.clubId);
-  const base = { status, manager, ownerKey, joinMode, membersPublic, publicBrowse, membersCanUpload: settings.data?.members_can_upload ?? true, membersCanHost: settings.data?.members_can_host ?? false, muted: mine.data?.muted ?? false, members: 0, messages: [] as Msg[], people: [] as Person[], channels: [] as Channel[], channel: '' };
+  const base = { status, manager, ownerKey, joinMode, membersPublic, publicBrowse, membersCanUpload: settings.data?.members_can_upload ?? true, membersCanHost: settings.data?.members_can_host ?? false, channelsDisabled: settings.data?.channels_disabled ?? false, membersCanCreateChannels: settings.data?.members_can_create_channels ?? false, muted: mine.data?.muted ?? false, members: 0, messages: [] as Msg[], people: [] as Person[], channels: [] as Channel[], channel: '' };
   // Non-members of an open club may see the approved member list; group chat always stays members-only.
   if (status !== 'approved' && !manager && !publicBrowse) return base;
   if (status === 'approved' || manager) await db.rpc('ensure_club_channels', { _club: data.clubId });
-  const [rows, chans, marks] = await Promise.all([
+  const [rows, chans, marks, chMine] = await Promise.all([
     db.from('club_members').select('member_key,status,role,title,title_style').eq('club_id', data.clubId).order('joined_at').limit(500),
-    db.from('club_channels').select('id,name').eq('club_id', data.clubId).order('position').order('created_at'),
+    db.from('club_channels').select('id,name,private,created_by_key,created_by_user').eq('club_id', data.clubId).order('position').order('created_at'),
     db.from('club_chat_reads').select('channel,last_read_at').eq('club_id', data.clubId).eq('member_key', data.identity).eq('user_id', context.userId),
+    db.from('club_channel_members').select('channel_id,role').eq('member_key', data.identity).eq('user_id', context.userId),
   ]);
+  // Private channels are listed only for the identity that holds a role in them, even when another identity on this account does.
+  const chRoles = new Map((chMine.data ?? []).map(r => [r.channel_id, r.role]));
+  const visible = (chans.data ?? []).map(c => ({ id: c.id, name: c.name, private: c.private, role: channelRole(data.identity, { manager, createdByKey: c.created_by_user === context.userId ? c.created_by_key : '', role: chRoles.get(c.id) }) })).filter(c => canSeeChannel(c.private, c.role));
   // An unknown or deleted channel falls back to General rather than failing.
-  const channel = (chans.data ?? []).some(c => c.id === data.channel) ? data.channel ?? '' : '';
+  const channel = visible.some(c => c.id === data.channel) ? data.channel ?? '' : '';
   const mq = db.from('club_messages').select('id,sender_key,content,created_at,attachment_path,attachment_kind,attachment_name').eq('club_id', data.clubId);
   const [msgs, counts] = await Promise.all([
     status === 'approved' ? (channel ? mq.eq('channel_id', channel) : mq.is('channel_id', null)).order('created_at', { ascending: false }).limit(100) : Promise.resolve({ data: [], error: null }),
-    status === 'approved' ? channelUnread(db, data.clubId, data.identity, ['', ...(chans.data ?? []).map(c => c.id)], marks.data ?? [], mine.data?.joined_at ?? new Date().toISOString()) : Promise.resolve(new Map<string, number>()),
+    status === 'approved' ? channelUnread(db, data.clubId, data.identity, ['', ...visible.map(c => c.id)], marks.data ?? [], mine.data?.joined_at ?? new Date().toISOString()) : Promise.resolve(new Map<string, number>()),
   ]);
-  const channels: Channel[] = [{ id: '', name: 'General' }, ...(chans.data ?? [])].map(c => ({ id: c.id, name: c.name, unread: c.id === channel ? 0 : counts.get(c.id) ?? 0 }));
+  const channels: Channel[] = [{ id: '', name: 'General', private: false, role: '' as ChannelRole }, ...visible].map(c => ({ ...c, unread: c.id === channel ? 0 : counts.get(c.id) ?? 0 }));
   if (rows.error || msgs.error) throw new Error('Group chat could not be loaded.');
   const people = await resolvePeople(db, [...(rows.data ?? []).map(r => r.member_key), ...(msgs.data ?? []).map(m => m.sender_key)]);
   // Membership is verified above; the database only allows attachment paths inside this club's folder.
@@ -98,13 +112,13 @@ export const sendClubMessage = createServerFn({ method: 'POST' }).middleware([re
   const file = data.attachment;
   if (file && !validClubAttachmentPath(file.path, context.userId, data.clubId)) throw new Error('This attachment is not allowed.');
   const r = await context.supabase.from('club_messages').insert({ club_id: data.clubId, user_id: context.userId, sender_key: data.identity, channel_id: data.channel ?? null, content: data.content || `📎 ${file?.name ?? ''}`, attachment_path: file?.path ?? null, attachment_kind: file?.kind ?? null, attachment_name: file?.name ?? null });
-  if (r.error) throw new Error('Join the club to post in its group chat.');
+  if (r.error) throw new Error(data.channel ? 'This channel is archived or private, so you cannot post in it.' : 'Join the club to post in its group chat.');
   return { ok: true };
 });
 
 export const saveClubSettings = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => clubSettingsSchema.parse(i)).handler(async ({ data, context }) => {
   if (!(await managerAs(context.supabase, data.clubId, data.identity))) throw new Error('Only club managers can change these settings.');
-  const r = await context.supabase.from('club_settings').upsert({ club_id: data.clubId, join_mode: data.joinMode, members_public: data.membersPublic, public_browse: data.publicBrowse, members_can_upload: data.membersCanUpload, members_can_host: data.membersCanHost, updated_at: new Date().toISOString() });
+  const r = await context.supabase.from('club_settings').upsert({ club_id: data.clubId, join_mode: data.joinMode, members_public: data.membersPublic, public_browse: data.publicBrowse, members_can_upload: data.membersCanUpload, members_can_host: data.membersCanHost, channels_disabled: data.channelsDisabled, members_can_create_channels: data.membersCanCreateChannels, updated_at: new Date().toISOString() });
   if (r.error) throw new Error('Only club managers can change these settings.');
   return { ok: true };
 });
@@ -230,12 +244,20 @@ export const loadMyClubs = createServerFn({ method: 'POST' }).middleware([requir
   if (r.error) throw new Error('Your communities could not be loaded.');
   const ids = (r.data ?? []).map(m => m.club_id).filter(isMemberClubId);
   const joined = (r.data ?? []).filter(m => m.status === 'approved').map(m => m.club_id);
-  const chans = joined.length ? await db.from('club_channels').select('id,club_id,name').in('club_id', joined).order('position').order('created_at') : { data: [] };
+  const chans = joined.length ? await db.from('club_channels').select('id,club_id,name,private,created_by_key,created_by_user').in('club_id', joined).order('position').order('created_at') : { data: [] };
+  // Private channels count towards unread only for an identity that can open them.
+  const privClubs = [...new Set((chans.data ?? []).filter(c => c.private).map(c => c.club_id))];
+  const [chMine, mgrs] = await Promise.all([
+    privClubs.length ? db.from('club_channel_members').select('channel_id').eq('member_key', data.identity).eq('user_id', context.userId) : Promise.resolve({ data: [] as { channel_id: string }[] }),
+    Promise.all(privClubs.map(async id => [id, await managerAs(db, id, data.identity)] as const)),
+  ]);
+  const inCh = new Set((chMine.data ?? []).map(c => c.channel_id)); const mgrOf = new Map(mgrs);
+  const seen = (chans.data ?? []).filter(c => !c.private || inCh.has(c.id) || mgrOf.get(c.club_id) === true || (c.created_by_user === context.userId && c.created_by_key === data.identity));
   const created = ids.length ? await db.from('member_clubs').select('id,name,kind,region,owner_id').in('id', ids) : { data: [], error: null };
   if (created.error) throw new Error('Your communities could not be loaded.');
   // WhatsApp-style preview: latest group-chat message and unread count since this identity last opened the chat.
   const activity = new Map(await Promise.all((r.data ?? []).filter(m => m.status === 'approved').map(async m => {
-    const list = [{ id: '', name: 'General' }, ...(chans.data ?? []).filter(c => c.club_id === m.club_id)];
+    const list = [{ id: '', name: 'General' }, ...seen.filter(c => c.club_id === m.club_id)];
     const [last, counts] = await Promise.all([
       db.from('club_messages').select('sender_key,content,created_at,attachment_kind,attachment_name,channel_id').eq('club_id', m.club_id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
       channelUnread(db, m.club_id, data.identity, list.map(c => c.id), (marks.data ?? []).filter(k => k.club_id === m.club_id), m.joined_at),
@@ -261,14 +283,24 @@ export const markClubChatRead = createServerFn({ method: 'POST' }).middleware([r
   return { ok: true };
 });
 
-/** Club managers add or rename chat channels; General is built in and cannot be changed. */
+/** Managers, and members when the club allows it, add channels; only the channel's admins rename it or change who can see it. General is built in. */
 export const saveClubChannel = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => clubChannelSchema.parse(i)).handler(async ({ data, context }) => {
-  const db = context.supabase;
-  if (!(await managerAs(db, data.clubId, data.identity))) throw new Error('Only club managers can change channels.');
+  const db = context.supabase; await authorize(db, data.identity);
   if (data.name.toLowerCase() === 'general') throw new Error('A channel with this name already exists.');
-  const r = data.channelId
-    ? await db.from('club_channels').update({ name: data.name }).eq('id', data.channelId).eq('club_id', data.clubId).select('id').maybeSingle()
-    : await db.from('club_channels').insert({ club_id: data.clubId, name: data.name }).select('id').maybeSingle();
+  let r;
+  if (data.channelId) {
+    if ((await channelAccess(db, data.clubId, data.channelId, data.identity, context.userId)).role !== 'admin') throw new Error('Only the channel admins can change this channel.');
+    r = await db.from('club_channels').update({ name: data.name, ...(data.private === undefined ? {} : { private: data.private }) }).eq('id', data.channelId).eq('club_id', data.clubId).select('id').maybeSingle();
+  } else {
+    const [manager, s, me] = await Promise.all([
+      managerAs(db, data.clubId, data.identity),
+      db.from('club_settings').select('channels_disabled,members_can_create_channels').eq('club_id', data.clubId).maybeSingle(),
+      db.from('club_members').select('status').eq('club_id', data.clubId).eq('member_key', data.identity).eq('user_id', context.userId).maybeSingle(),
+    ]);
+    const disabled = s.data?.channels_disabled ?? false;
+    if (!canCreateChannel(manager, (s.data?.members_can_create_channels ?? false) && me.data?.status === 'approved', disabled)) throw new Error(disabled ? 'Channels are archived. Turn them back on in Manage to add one.' : 'Only club managers can add channels.');
+    r = await db.from('club_channels').insert({ club_id: data.clubId, name: data.name, private: data.private ?? false, created_by_key: data.identity, created_by_user: context.userId }).select('id').maybeSingle();
+  }
   if (r.error?.code === '23505') throw new Error('A channel with this name already exists.');
   if (r.error?.message.includes('Channel limit')) throw new Error('A club can have up to 12 extra channels.');
   if (r.error || !r.data) throw new Error('The channel could not be saved.');
@@ -276,10 +308,65 @@ export const saveClubChannel = createServerFn({ method: 'POST' }).middleware([re
 });
 
 export const deleteClubChannel = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => clubChannelDeleteSchema.parse(i)).handler(async ({ data, context }) => {
-  const db = context.supabase;
-  if (!(await managerAs(db, data.clubId, data.identity))) throw new Error('Only club managers can change channels.');
+  const db = context.supabase; await authorize(db, data.identity);
+  if ((await channelAccess(db, data.clubId, data.channelId, data.identity, context.userId)).role !== 'admin') throw new Error('Only the channel admins can delete this channel.');
   const r = await db.from('club_channels').delete().eq('id', data.channelId).eq('club_id', data.clubId).select('id');
   if (r.error || !r.data?.length) throw new Error('The channel could not be deleted.');
+  return { ok: true };
+});
+
+/** Who is in a channel, and (for its admins and moderators) which club members can still be invited. */
+export const loadChannelMembers = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => clubChannelDeleteSchema.parse(i)).handler(async ({ data, context }) => {
+  const db = context.supabase; await authorize(db, data.identity);
+  const { channel, role } = await channelAccess(db, data.clubId, data.channelId, data.identity, context.userId);
+  if (!canSeeChannel(channel.private, role)) throw new Error('This channel is private.');
+  const staff = role === 'admin' || role === 'moderator';
+  const [rows, club] = await Promise.all([
+    db.from('club_channel_members').select('member_key,role').eq('channel_id', data.channelId).order('joined_at'),
+    staff ? db.from('club_members').select('member_key').eq('club_id', data.clubId).eq('status', 'approved').order('joined_at').limit(500) : Promise.resolve({ data: [] as { member_key: string }[] }),
+  ]);
+  const owner = channel.created_by_key;
+  const listed = new Set([owner, ...(rows.data ?? []).map(r => r.member_key)].filter(Boolean));
+  const candidates = (club.data ?? []).map(m => m.member_key).filter(k => !listed.has(k));
+  const people = await resolvePeople(db, [...listed, ...candidates]);
+  const person = (key: string) => ({ key, name: people.get(key)?.name || 'Member', avatar: people.get(key)?.avatar ?? '' });
+  return {
+    name: channel.name, private: channel.private, role, ownerKey: owner,
+    members: [...(owner ? [{ ...person(owner), role: 'owner' }] : []), ...(rows.data ?? []).filter(r => r.member_key !== owner).map(r => ({ ...person(r.member_key), role: r.role }))],
+    candidates: candidates.map(person),
+  };
+});
+
+/** Invite, remove, promote or demote a channel member, or hand the channel to another club member. Row-level rules repeat every check per account. */
+export const updateChannelMember = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => channelMemberSchema.parse(i)).handler(async ({ data, context }) => {
+  const db = context.supabase; await authorize(db, data.identity);
+  const { channel, role } = await channelAccess(db, data.clubId, data.channelId, data.identity, context.userId);
+  const rows = db.from('club_channel_members');
+  const target = await rows.select('role').eq('channel_id', data.channelId).eq('member_key', data.memberKey).maybeSingle();
+  const denied = new Error('You cannot manage this channel member.');
+  const clubUser = async (key: string) => (await db.from('club_members').select('user_id').eq('club_id', data.clubId).eq('member_key', key).eq('status', 'approved').maybeSingle()).data?.user_id;
+  if (data.action === 'add') {
+    if (role !== 'admin' && role !== 'moderator') throw denied;
+    if (target.data) return { ok: true };
+    const uid = await clubUser(data.memberKey);
+    if (!uid) throw new Error('Only approved club members can join a channel.');
+    if ((await db.from('club_channel_members').insert({ channel_id: data.channelId, member_key: data.memberKey, user_id: uid })).error) throw denied;
+  } else if (data.action === 'remove') {
+    if (data.memberKey === channel.created_by_key) throw new Error('Hand the channel to someone else before its owner leaves.');
+    if (!(data.memberKey === data.identity || role === 'admin' || (role === 'moderator' && target.data?.role === 'member'))) throw denied;
+    if ((await db.from('club_channel_members').delete().eq('channel_id', data.channelId).eq('member_key', data.memberKey)).error) throw denied;
+  } else if (data.action === 'transfer') {
+    if (role !== 'admin') throw denied;
+    const uid = await clubUser(data.memberKey);
+    if (!uid) throw new Error('Only approved club members can own a channel.');
+    // The previous owner stays in the channel as an ordinary member.
+    if (channel.created_by_key && channel.created_by_user) await db.from('club_channel_members').upsert({ channel_id: data.channelId, member_key: channel.created_by_key, user_id: channel.created_by_user }, { onConflict: 'channel_id,member_key', ignoreDuplicates: true });
+    const moved = await db.from('club_channels').update({ created_by_key: data.memberKey, created_by_user: uid }).eq('id', data.channelId).eq('club_id', data.clubId);
+    if (moved.error) throw new Error('The channel could not be handed over.');
+  } else {
+    if (role !== 'admin' || !target.data) throw denied;
+    if ((await db.from('club_channel_members').update({ role: data.action }).eq('channel_id', data.channelId).eq('member_key', data.memberKey)).error) throw denied;
+  }
   return { ok: true };
 });
 

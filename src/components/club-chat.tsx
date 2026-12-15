@@ -18,6 +18,8 @@ import { saveClubChannel, deleteClubChannel, markClubChatRead, loadClubChat, loa
 import { loadInbox, sendMessage } from '@/lib/inbox.functions';
 import { loadGroups, sendGroupMessage } from '@/lib/group-chat.functions';
 import { isMemberClubId } from '@/lib/member-clubs';
+import { canCreateChannel } from '@/lib/club-chat';
+import { ClubChannelDrawer } from '@/components/club-channel-drawer';
 import { useLang } from '@/lib/i18n';
 import { ClubForum } from '@/components/club-forum';
 import { ClubVoiceToggle, CommunityBrandEditor, useClubVoice } from '@/components/club-voice';
@@ -41,7 +43,8 @@ export function ClubChat({ clubId, clubName, initialTab, initialChannel, focusPo
   const [shareError, setShareError] = useState('');
   const key = ['club-chat', clubId, identity];
   const [channel, setChannel] = useState(initialChannel ?? '');
-  const [chan, setChan] = useState<{ id: string; name: string } | null>(null);
+  const [chan, setChan] = useState<{ id: string; name: string; private?: boolean } | null>(null);
+  const [chManage, setChManage] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const chat = useQuery({ queryKey: [...key, channel], queryFn: () => load({ data: { clubId, identity, ...(channel ? { channel } : {}) } }), enabled: !!identity, refetchInterval: 8000, placeholderData: keepPreviousData });
   const [text, setText] = useState('');
@@ -111,7 +114,7 @@ export function ClubChat({ clubId, clubName, initialTab, initialChannel, focusPo
   const canMod = d.manager || d.people.some(p => p.key === identity && p.role === 'moderator');
   const canUpload = canMod || d.membersCanUpload;
   const unread = clubs.data?.find(c => c.clubId === clubId)?.unread ?? 0;
-  const saveSet = (patch: { joinMode?: 'open' | 'approval'; publicBrowse?: boolean; membersCanUpload?: boolean; membersCanHost?: boolean }) => run(() => settings({ data: { clubId, identity, joinMode: d.joinMode, membersPublic: d.membersPublic, publicBrowse: d.publicBrowse, membersCanUpload: d.membersCanUpload, membersCanHost: d.membersCanHost, ...patch } }));
+  const saveSet = (patch: { joinMode?: 'open' | 'approval'; publicBrowse?: boolean; membersCanUpload?: boolean; membersCanHost?: boolean; channelsDisabled?: boolean; membersCanCreateChannels?: boolean }) => run(() => settings({ data: { clubId, identity, joinMode: d.joinMode, membersPublic: d.membersPublic, publicBrowse: d.publicBrowse, membersCanUpload: d.membersCanUpload, membersCanHost: d.membersCanHost, channelsDisabled: d.channelsDisabled, membersCanCreateChannels: d.membersCanCreateChannels, ...patch } }));
   const join = () => run(() => member({ data: { clubId, identity, join: true } }));
   const menu = (p: (typeof d.people)[number]) => d.manager && <DropdownMenu><DropdownMenuTrigger asChild><Button size="icon" variant="ghost" disabled={busy} aria-label={t(`Edit ${p.name}`, `编辑 ${p.name}`)}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
       <DropdownMenuItem onSelect={() => setEdit({ key: p.key, name: p.name, ...parseTitle(p.title) })}>{t('Set custom title', '设置自定义称号')}</DropdownMenuItem>
@@ -169,19 +172,21 @@ export function ClubChat({ clubId, clubName, initialTab, initialChannel, focusPo
     {tab === 'chat' && (d.status === 'approved' ? <div className="cc-chatroom">
       <header className="cc-room-head"><button type="button" className="cc-room-back" aria-label={t('Back to community', '返回社群')} onClick={() => setTab('feed')}><ArrowLeft size={20} /></button><div className="min-w-0 flex-1"><strong className="block truncate">{clubName}</strong><small>{d.members} {t('members', '位成员')}{d.muted ? ` · ${t('Muted', '已免打扰')}` : ''}</small></div></header>
       <div className="cc-channels" role="tablist" aria-label={t('Chat channels', '聊天频道')}>
-        {d.channels.map(c => <button key={c.id || 'general'} type="button" role="tab" aria-selected={c.id === channel} className="cc-channel" onClick={() => setChannel(c.id)}><Hash size={13} />{chName(c.name)}{c.unread > 0 && c.id !== channel && !d.muted && <span className="cc-count" aria-label={t(`${c.unread} unread`, `${c.unread} 条未读`)}>{c.unread > 99 ? '99+' : c.unread}</span>}</button>)}
-        {d.manager && <button type="button" className="cc-channel" aria-label={t('Add channel', '新增频道')} onClick={() => { setError(''); setChan({ id: '', name: '' }); }}><Plus size={15} /></button>}
+        {channel && <button type="button" className="cc-channel cc-channel-more" aria-label={t('Channel settings', '频道设置')} onClick={() => setChManage(true)}><MoreHorizontal size={16} /></button>}
+        {d.channels.map(c => <button key={c.id || 'general'} type="button" role="tab" aria-selected={c.id === channel} className="cc-channel" onClick={() => setChannel(c.id)}>{c.private ? <Lock size={12} /> : <Hash size={13} />}{chName(c.name)}{c.unread > 0 && c.id !== channel && !d.muted && <span className="cc-count" aria-label={t(`${c.unread} unread`, `${c.unread} 条未读`)}>{c.unread > 99 ? '99+' : c.unread}</span>}</button>)}
+        {canCreateChannel(d.manager, d.membersCanCreateChannels, d.channelsDisabled) && <button type="button" className="cc-channel" aria-label={t('Add channel', '新增频道')} onClick={() => { setError(''); setChan({ id: '', name: '' }); }}><Plus size={15} /></button>}
       </div>
       <div className="club-chat-list" aria-live="polite" aria-busy={chat.isPlaceholderData} ref={listRef}>{d.messages.length ? d.messages.map((m, i) => { const at = new Date(m.createdAt); const prev = d.messages[i - 1]; const newDay = !prev || new Date(prev.createdAt).toDateString() !== at.toDateString(); return <Fragment key={m.id}>{newDay && <p className="cc-day">{at.toLocaleDateString(lang === 'zh' ? 'zh-CN' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</p>}<div className={`chat-row ${m.mine ? 'outgoing' : 'incoming'}`}>{!m.mine && <QuickProfile id={m.key} name={m.name} avatar={m.avatar} size={30} />}<div className={`inbox-message ${m.mine ? 'outgoing' : 'incoming'}`}>{m.mine && m.key === clubId && <span className="chat-sender">{m.name}</span>}{!m.mine && <span className="flex items-center gap-1"><PersonLink id={m.key} name={m.name} className="person-link chat-sender" hideAvatar /><MemberTitle title={m.title} /></span>}{m.attachmentUrl && m.attachmentKind && <ChatAttachment url={m.attachmentUrl} kind={m.attachmentKind} name={m.attachmentName ?? 'file'} gallery={media} />}{!(m.attachmentUrl && m.content === `📎 ${m.attachmentName}`) && <ChatMessageContent text={m.content} />}<small>{at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small></div></div></Fragment>; }) : <p className="cc-empty">{t(`No messages in #${chName(current?.name ?? 'General')} yet. Say hello!`, `#${chName(current?.name ?? 'General')} 还没有消息，打个招呼吧！`)}</p>}<OutboxBubbles outbox={outbox} /></div>
       {error && <p role="alert" className="cc-room-note text-destructive">{error}</p>}
       {recording && <p role="status" className="cc-room-note text-sm text-primary">● {t('Recording… tap stop when done', '录音中…完成后点停止')}</p>}
       {file && <p className="cc-room-note flex items-center gap-2 text-sm"><Paperclip size={14} /><span className="truncate">{file.name}</span><Button type="button" variant="ghost" size="icon" aria-label={t('Remove attachment', '移除附件')} onClick={() => setFile(null)}><X size={14} /></Button></p>}
+      {d.channelsDisabled && channel ? <p role="status" className="cc-room-note flex items-center justify-center gap-2 py-3 text-sm text-muted-foreground"><Lock size={14} />{t('This channel was archived by the club team and is read-only.', '频道已由管理团队归档只读。')}</p> : <>
       {canVoice && <ClubVoiceToggle clubId={clubId} clubName={clubName} zh={lang === 'zh'} />}
       <form className="club-chat-form" onSubmit={e => { e.preventDefault(); const c = text.trim(); if ((!c && !file) || recording) return; outbox.send(c, file); setText(''); setFile(null); setError(''); }}>
         <ChatAttachControls zh={lang === 'zh'} disabled={busy} onFile={setFile} onError={setError} onRecording={setRecording} />
         <input aria-label={t('Message', '消息')} value={text} maxLength={2000} onChange={e => setText(e.target.value)} placeholder={`${t('Message', '发消息到')} #${chName(current?.name ?? 'General')}`} />
         <Button type="submit" disabled={busy || recording || (!text.trim() && !file)} aria-label={t('Send', '发送')}><Send /></Button>
-      </form>
+      </form></>}
     </div> : <div><p>{t('Join as a member to use the group chat.', '成为成员后即可使用群聊。')}</p><Button disabled={busy} onClick={() => run(() => member({ data: { clubId, identity, join: true } }))}><Users />{t('Join our club', '加入社团')}</Button></div>)}
     {tab === 'feed' && (d.status === 'approved' || d.manager ? <ClubForum clubId={clubId} focusPost={focusPost} manager={canMod} canUpload={canUpload} voiceName={canVoice ? clubName : undefined} composing={compose} onComposing={setCompose} /> : visitor ? <ClubForum clubId={clubId} focusPost={focusPost} manager={false} readOnly composing={false} onComposing={setCompose} /> : <p>{t('Join as a member to use the forum.', '成为成员后即可使用论坛。')}</p>)}
     {tab === 'members' && <div className="grid gap-3">
@@ -204,7 +209,9 @@ export function ClubChat({ clubId, clubName, initialTab, initialChannel, focusPo
       <h3 className="font-display text-xl">{t('Chat channels', '聊天频道')}</h3>
       <p className="text-sm text-muted-foreground">{t('Split the club chat into topics. General is always there; you can add up to 12 more.', '把群聊按话题分开。综合大厅固定存在，最多可再添加 12 个频道。')}</p>
       <ul className="grid gap-2">{others.map(c => <li key={c.id} className="cc-member-row"><span className="flex min-w-0 items-center gap-1 font-semibold"><Hash size={14} className="shrink-0 text-primary" /><span className="truncate">{chName(c.name)}</span></span><span className="flex shrink-0"><Button size="icon" variant="ghost" disabled={busy} aria-label={t(`Rename ${c.name}`, `重命名 ${c.name}`)} onClick={() => { setError(''); setChan({ id: c.id, name: c.name }); }}><Pencil /></Button><Button size="icon" variant="ghost" disabled={busy} className="text-destructive" aria-label={t(`Delete ${c.name}`, `删除 ${c.name}`)} onClick={() => { if (window.confirm(t(`Delete #${c.name}? Every message in this channel is removed for all members.`, `确定删除 #${c.name}？该频道的全部消息会对所有成员删除。`))) run(async () => { await delCh({ data: { clubId, identity, channelId: c.id } }); if (channel === c.id) setChannel(''); }); }}><Trash2 /></Button></span></li>)}</ul>
-      <Button variant="outline" className="justify-self-start" disabled={busy || others.length >= 12} onClick={() => { setError(''); setChan({ id: '', name: '' }); }}><Plus />{t('Add channel', '新增频道')}</Button>
+      <Button variant="outline" className="justify-self-start" disabled={busy || d.channelsDisabled || others.length >= 12} onClick={() => { setError(''); setChan({ id: '', name: '' }); }}><Plus />{t('Add channel', '新增频道')}</Button>
+      <label className="flex items-center justify-between gap-3"><span>{t('Archive sub-channels (read-only)', '停用子频道（只读归档）')}<small className="block text-muted-foreground">{t('Every channel except General becomes read-only. All history and media stay.', '除综合大厅外的频道全部变为只读，历史消息和媒体全部保留。')}</small></span><Switch checked={d.channelsDisabled} disabled={busy} onCheckedChange={v => saveSet({ channelsDisabled: v })} /></label>
+      <label className="flex items-center justify-between gap-3"><span>{t('Members can create channels', '允许普通成员创建子频道')}<small className="block text-muted-foreground">{t('When off, only the owner and admins can add channels.', '关闭后只有创建者和管理员可以新增频道。')}</small></span><Switch checked={d.membersCanCreateChannels} disabled={busy} onCheckedChange={v => saveSet({ membersCanCreateChannels: v })} /></label>
       <h3 className="font-display text-xl">{t('Joining & privacy', '入会与隐私')}</h3>
       <label className="flex items-center justify-between gap-3">{t('Approve new members before they join', '新成员需管理员审核')}<Switch checked={d.joinMode === 'approval'} disabled={busy} onCheckedChange={v => saveSet({ joinMode: v ? 'approval' : 'open' })} /></label>
       <label className="flex items-center justify-between gap-3"><span>{t('Open community: non-members can browse the feed and member list', '公开社群：非成员可浏览动态和成员列表')}<small className="block text-muted-foreground">{t('Group chat always stays members-only.', '群聊始终仅限成员。')}</small></span><Switch checked={d.publicBrowse} disabled={busy} onCheckedChange={v => saveSet({ publicBrowse: v })} /></label>
@@ -233,10 +240,12 @@ export function ClubChat({ clubId, clubName, initialTab, initialChannel, focusPo
       </div>}
       <DialogFooter><Button variant="outline" onClick={() => setEdit(null)}>{t('Cancel', '取消')}</Button><Button disabled={busy} onClick={() => { if (!edit) return; const e = edit; setEdit(null); run(() => setTitle({ data: { clubId, identity, memberKey: e.key, title: e.text.trim().slice(0, 24), style: e.style } })); }}>{t('Save', '保存')}</Button></DialogFooter>
     </DialogContent></Dialog>
+    <ClubChannelDrawer open={chManage && !!channel} onOpenChange={setChManage} clubId={clubId} identity={identity} channelId={channel} zh={lang === 'zh'} onChanged={() => { void qc.invalidateQueries({ queryKey: key }); void qc.invalidateQueries({ queryKey: ['my-clubs'] }); }} onGone={() => setChannel('')} />
     <Dialog open={!!chan} onOpenChange={o => !o && setChan(null)}><DialogContent>
       <DialogHeader><DialogTitle>{chan?.id ? t('Rename channel', '重命名频道') : t('New channel', '新增频道')}</DialogTitle></DialogHeader>
-      {chan && <form className="grid gap-3" onSubmit={e => { e.preventDefault(); const c = chan; const name = c.name.trim(); if (!name) return; void run(async () => { const r = await saveCh({ data: { clubId, identity, name, ...(c.id ? { channelId: c.id } : {}) } }); setChan(null); if (!c.id) { setChannel(r.id); setTab('chat'); } }); }}>
+      {chan && <form className="grid gap-3" onSubmit={e => { e.preventDefault(); const c = chan; const name = c.name.trim(); if (!name) return; void run(async () => { const r = await saveCh({ data: { clubId, identity, name, ...(c.id ? { channelId: c.id } : { private: !!c.private }) } }); setChan(null); if (!c.id) { setChannel(r.id); setTab('chat'); } }); }}>
         <input className="rounded-md border bg-background px-3 py-2" autoFocus aria-label={t('Channel name', '频道名称')} maxLength={40} value={chan.name} placeholder={t('e.g. Beginners, Tournament squad', '例如：新手交流、外赛战队')} onChange={e => setChan({ ...chan, name: e.target.value })} />
+        {!chan.id && <label className="flex min-h-11 items-center justify-between gap-3 text-sm"><span>{t('Private channel', '私密频道')}<small className="block text-muted-foreground">{t('Only people you invite can see it.', '只有你邀请的人能看到。')}</small></span><Switch checked={!!chan.private} onCheckedChange={v => setChan({ ...chan, private: v })} /></label>}
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <DialogFooter><Button type="button" variant="outline" onClick={() => setChan(null)}>{t('Cancel', '取消')}</Button><Button type="submit" disabled={busy || !chan.name.trim()}>{t('Save', '保存')}</Button></DialogFooter>
       </form>}

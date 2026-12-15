@@ -119,6 +119,39 @@ export type Database = {
         }
         Relationships: []
       }
+      club_channel_members: {
+        Row: {
+          channel_id: string
+          joined_at: string
+          member_key: string
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel_id: string
+          joined_at?: string
+          member_key: string
+          role?: string
+          user_id: string
+        }
+        Update: {
+          channel_id?: string
+          joined_at?: string
+          member_key?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "club_channel_members_channel_id_fkey"
+            columns: ["channel_id"]
+            isOneToOne: false
+            referencedRelation: "club_channels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       club_channel_seeds: {
         Row: {
           club_id: string
@@ -139,24 +172,33 @@ export type Database = {
         Row: {
           club_id: string
           created_at: string
+          created_by_key: string
+          created_by_user: string | null
           id: string
           name: string
           position: number
+          private: boolean
         }
         ComputedFields: never
         Insert: {
           club_id: string
           created_at?: string
+          created_by_key?: string
+          created_by_user?: string | null
           id?: string
           name: string
           position?: number
+          private?: boolean
         }
         Update: {
           club_id?: string
           created_at?: string
+          created_by_key?: string
+          created_by_user?: string | null
           id?: string
           name?: string
           position?: number
+          private?: boolean
         }
         Relationships: []
       }
@@ -460,10 +502,12 @@ export type Database = {
       }
       club_settings: {
         Row: {
+          channels_disabled: boolean
           club_id: string
           community_cover_path: string
           community_logo_path: string
           join_mode: string
+          members_can_create_channels: boolean
           members_can_host: boolean
           members_can_upload: boolean
           members_public: boolean
@@ -472,10 +516,12 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          channels_disabled?: boolean
           club_id: string
           community_cover_path?: string
           community_logo_path?: string
           join_mode?: string
+          members_can_create_channels?: boolean
           members_can_host?: boolean
           members_can_upload?: boolean
           members_public?: boolean
@@ -483,10 +529,12 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          channels_disabled?: boolean
           club_id?: string
           community_cover_path?: string
           community_logo_path?: string
           join_mode?: string
+          members_can_create_channels?: boolean
           members_can_host?: boolean
           members_can_upload?: boolean
           members_public?: boolean
@@ -502,6 +550,7 @@ export type Database = {
           attachment_path: string | null
           content: string
           created_at: string
+          delivered_at: string | null
           id: string
           read_at: string | null
           sender_key: string
@@ -515,6 +564,7 @@ export type Database = {
           attachment_path?: string | null
           content: string
           created_at?: string
+          delivered_at?: string | null
           id?: string
           read_at?: string | null
           sender_key: string
@@ -527,6 +577,7 @@ export type Database = {
           attachment_path?: string | null
           content?: string
           created_at?: string
+          delivered_at?: string | null
           id?: string
           read_at?: string | null
           sender_key?: string
@@ -1461,6 +1512,11 @@ export type Database = {
       }
       can_host_club_event: { Args: { _club: string }; Returns: boolean }
       can_manage_club_events: { Args: { _club: string }; Returns: boolean }
+      can_post_club_channel: {
+        Args: { _channel: string; _club: string; _key: string }
+        Returns: boolean
+      }
+      can_read_club_channel: { Args: { _channel: string }; Returns: boolean }
       can_use_chat_identity: {
         Args: { identity_key: string }
         Returns: boolean
@@ -1469,6 +1525,7 @@ export type Database = {
         Args: { _list: string; _profile: string }
         Returns: boolean
       }
+      club_channel_role: { Args: { _channel: string }; Returns: string }
       club_is_browsable: { Args: { _club: string }; Returns: boolean }
       create_group_chat: {
         Args: { creator: string; members: string[]; title: string }
@@ -1493,6 +1550,7 @@ export type Database = {
         Returns: boolean
       }
       is_catalog_item_hidden: { Args: { _key: string }; Returns: boolean }
+      is_channel_member: { Args: { _channel: string }; Returns: boolean }
       is_club_manager: { Args: { _club: string }; Returns: boolean }
       is_club_manager_as: {
         Args: { _club: string; _key: string }
@@ -1532,6 +1590,10 @@ export type Database = {
       }
       mark_club_chat_read: {
         Args: { _channel?: string; _club: string; identity_key: string }
+        Returns: undefined
+      }
+      mark_direct_messages_delivered: {
+        Args: Record<PropertyKey, never>
         Returns: undefined
       }
       mark_direct_thread_read: {
@@ -1644,6 +1706,10 @@ export type Database = {
           new_title: string
         }
         Returns: undefined
+      }
+      valid_channel_invite: {
+        Args: { _channel: string; _key: string; _user: string }
+        Returns: boolean
       }
       valid_forum_photos: {
         Args: { _club: string; _photos: string[]; _user: string }

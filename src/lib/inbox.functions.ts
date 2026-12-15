@@ -51,7 +51,7 @@ export const openChat = createServerFn({ method:'POST' }).middleware([requireSup
 export const loadMessages = createServerFn({ method:'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => threadSchema.parse(input)).handler(async ({ data,context }) => {
   await authorize(context.supabase,data.identity);
   const own = await threadSide(context.supabase,data.identity,data.threadId);
-  const result = await context.supabase.from('direct_messages').select('id,sender_key,content,created_at,read_at,attachment_path,attachment_kind,attachment_name').eq('thread_id',data.threadId).order('created_at',{ascending:false}).limit(200);
+  const result = await context.supabase.from('direct_messages').select('id,sender_key,content,created_at,read_at,delivered_at,attachment_path,attachment_kind,attachment_name').eq('thread_id',data.threadId).order('created_at',{ascending:false}).limit(200);
   if (result.error) throw new Error('Messages could not be loaded.');
   // Participation is verified above; the database only allows attachment paths inside this thread's folder.
   const paths = (result.data ?? []).flatMap(m => m.attachment_path ? [m.attachment_path] : []);
@@ -94,6 +94,8 @@ export const markNotificationRead = createServerFn({method:'POST'}).middleware([
 export const inboxUnreadCount = createServerFn({ method:'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => inboxIdentitySchema.parse(input)).handler(async ({data,context}) => {
   await authorize(context.supabase,data.identity);
   const client=context.supabase;
+  // This poll runs on every signed-in device, so it is also the moment incoming direct messages count as delivered.
+  await client.rpc('mark_direct_messages_delivered');
   const [threads,notices]=await Promise.all([
     client.from('direct_threads').select('id').or(`first_key.in.${keyList(data.identity)},second_key.in.${keyList(data.identity)}`),
     client.from('member_notifications').select('id',{count:'exact',head:true}).in('recipient_key',inboxKeys(data.identity)).neq('kind','message').is('read_at',null),
