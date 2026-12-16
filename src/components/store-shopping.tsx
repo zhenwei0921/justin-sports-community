@@ -49,7 +49,7 @@ export function useStoreState() {
     setLocalState(current => {
       const next = update(current);
       publish(next);
-      if (user) void saveRemote(next).catch(() => undefined);
+      if (user) void saveRemote({ data: next }).catch(() => undefined);
       return next;
     });
   };
