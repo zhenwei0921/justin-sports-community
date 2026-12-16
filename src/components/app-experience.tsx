@@ -1,3 +1,4 @@
+import { personAvatar, merchantAvatar } from '@/lib/default-avatar';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -189,14 +190,14 @@ function MeTab({ actor, active, avatar, zh }: { actor: string; active: boolean; 
       onPointerDown={start} onPointerUp={cancel} onPointerMove={moved} onContextMenu={e => { e.preventDefault(); cancel(); longPressed.current = true; setOpen(true); }}
       onClick={e => { if (longPressed.current) { e.preventDefault(); longPressed.current = false; } }}
       style={{ WebkitTouchCallout: 'none', userSelect: 'none' }}>
-      {avatar ? <img className="app-profile-avatar" src={avatar} alt="" draggable={false} /> : <UserRound />}<span>{zh ? '我的' : 'Me'}</span>
+      <img className="app-profile-avatar" src={avatar || personAvatar(actor)} alt="" draggable={false} /><span>{zh ? '我的' : 'Me'}</span>
     </Link>
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="create-hub-sheet">
         <DialogTitle>{zh ? '切换身份' : 'Switch identity'}</DialogTitle>
         <DialogDescription>{zh ? '发帖、消息和主页将跟随所选身份。' : 'Posts, messages and profile follow the selected identity.'}</DialogDescription>
         <div className="grid gap-2">{options.map(o => <button type="button" key={o.id} onClick={() => void pick(o.id)} className="flex items-center gap-3 rounded-lg border border-border p-3 text-left">
-          {o.avatar ? <img src={o.avatar} alt="" className="h-10 w-10 rounded-full object-cover" /> : <UserRound className="h-10 w-10" />}
+          <img src={o.avatar || (o.id === 'justin-sports' ? merchantAvatar() : personAvatar(o.id))} alt="" className="h-10 w-10 rounded-full object-cover" />
           <span className="flex-1"><strong className="block">{o.name}</strong><small className="text-muted-foreground">{o.role}</small></span>
           {o.id === actor && <Check className="text-primary" />}
         </button>)}</div>

@@ -1,3 +1,4 @@
+import { merchantAvatar } from '@/lib/default-avatar';
 import { useState } from 'react';
 import { useNow } from '@/hooks/use-now';
 import { LifecycleToggle } from '@/components/lifecycle-toggle';
@@ -51,7 +52,7 @@ export function MerchantProfileView({ merchant: original, club }: { merchant: Me
   const hidden = states.get(m.id); if (hidden && !own) return <section className="section site-container"><h1 className="section-heading">PAGE UNAVAILABLE</h1><Button asChild variant="outline"><Link to="/arena">Back to Arena</Link></Button></section>;
   return <section className="section site-container merchant-page">
     {(overrides.get(m.id)?.cover || original.cover) && <img src={overrides.get(m.id)?.cover || original.cover} alt={m.name} className="aspect-[3/1] w-full object-cover rounded-md mb-6" />}
-    <header className="profile-head merchant-head">{m.image && <img src={m.image} alt={m.name} className="merchant-avatar" width={112} height={112} />}<div className="min-w-0"><p className="section-label">{t(m.kind === 'academy' ? 'Academy' : 'Club')} · {t(sportName(m.sport))}</p><h1 className="section-heading break-words">{m.name}</h1><p className="merchant-followers"><strong>{(counts.data?.followers ?? 0).toLocaleString()}</strong> {t('Followers')}</p><p className="profile-bio whitespace-pre-wrap">{m.bio}</p>
+    <header className="profile-head merchant-head"><img src={m.image || merchantAvatar(m.sport)} alt={m.name} className="merchant-avatar" width={112} height={112} /><div className="min-w-0"><p className="section-label">{t(m.kind === 'academy' ? 'Academy' : 'Club')} · {t(sportName(m.sport))}</p><h1 className="section-heading break-words">{m.name}</h1><p className="merchant-followers"><strong>{(counts.data?.followers ?? 0).toLocaleString()}</strong> {t('Followers')}</p><p className="profile-bio whitespace-pre-wrap">{m.bio}</p>
       <div className="phase-actions flex-wrap">{own ? (club ? <EditClubButton club={club} /> : <EditManagedPageButton id={m.id} showHeadline={false} image={findMerchant(m.id)?.image ?? ''} current={{ name: m.name, headline: '', bio: m.bio }} />) : <><Button variant={social.followed.includes(m.id) ? 'outline' : 'sport'} disabled={busy} onClick={() => void follow()}>{social.followed.includes(m.id) ? <Check /> : <UserPlus />}{t(social.followed.includes(m.id) ? 'Following' : 'Follow')}</Button><Button variant="outline" disabled={busy} onClick={() => void message()}><MessageCircle />{t('Message')}</Button></>}
       <Button asChild variant="outline"><Link to="/merchants/$id/details" params={{ id: m.id }}><FileText />Details</Link></Button><Button asChild variant="outline"><Link to="/communities/$id" params={{ id: m.id }}><MessageCircle />{t('Club Community')}</Link></Button></div>
     </div></header>

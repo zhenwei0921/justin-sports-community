@@ -1,3 +1,4 @@
+import { merchantAvatar } from '@/lib/default-avatar';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
@@ -76,7 +77,7 @@ export function ClubRoleTags({ club }: { club: ProfileClub }) {
 function ClubList({ clubs, onClose }: { clubs: ProfileClub[]; onClose: () => void }) {
   const t = useCommunityText();
   if (!clubs.length) return <p className="text-muted-foreground">{t('No clubs yet.')}</p>;
-  return <ul className="stat-list">{clubs.map(c => <li key={c.id}><Link to="/merchants/$id" params={{ id: c.id }} onClick={onClose}>{c.image ? <img src={c.image} alt="" className="feed-avatar" style={{ width: 44, height: 44 }} /> : <span className="feed-avatar feed-avatar-initial" style={{ width: 44, height: 44 }}>{c.name.charAt(0)}</span>}<span><span className="club-name-row"><strong>{c.name}</strong><OfficialTag club={c} /></span><span className="club-tags"><ClubRoleTags club={c} /></span><small>{t(c.kind === 'academy' ? 'Academy' : 'Club')} · {t(c.region)}</small></span></Link></li>)}</ul>;
+  return <ul className="stat-list">{clubs.map(c => <li key={c.id}><Link to="/merchants/$id" params={{ id: c.id }} onClick={onClose}><img src={c.image || merchantAvatar(findMerchant(c.id)?.sport)} alt="" className="feed-avatar" style={{ width: 44, height: 44 }} /><span><span className="club-name-row"><strong>{c.name}</strong><OfficialTag club={c} /></span><span className="club-tags"><ClubRoleTags club={c} /></span><small>{t(c.kind === 'academy' ? 'Academy' : 'Club')} · {t(c.region)}</small></span></Link></li>)}</ul>;
 }
 
 const sessionLabels: Record<SessionFilter, [string, string]> = { all: ['All', '全部'], host: ['Host', '主办'], joined: ['Joined', '已报名'], activity: ['Activity', '活动'], class: ['Class', '课程'], tournament: ['Tournament', '赛事'] };
@@ -87,5 +88,5 @@ function EventList({ events, hostIds, joinedIds, onEvent }: { events: ArenaEvent
   const shown = events.filter(e => matchesSession(e, filter, hostIds, joinedIds));
   const tabs = <div className="flex flex-wrap gap-2" role="tablist" aria-label="Sessions">{SESSION_FILTERS.map(f => <Button key={f} type="button" size="sm" role="tab" aria-selected={filter === f} variant={filter === f ? 'default' : 'outline'} onClick={() => setFilter(f)}>{sessionLabels[f][lang === 'zh' ? 1 : 0]} ({events.filter(e => matchesSession(e, f, hostIds, joinedIds)).length})</Button>)}</div>;
   if (!shown.length) return <>{tabs}<p className="text-muted-foreground">{t('No events yet.')}</p></>;
-  return <>{tabs}<ul className="stat-list">{shown.map(e => <li key={e.id}><Button variant="ghost" onClick={() => onEvent(e)}>{e.image ? <img src={e.image} alt="" className="feed-avatar" style={{ width: 44, height: 44 }} /> : <CalendarDays size={28} />}<span><strong>{pt(e.title)}</strong><small>{e.date} · {e.place}</small></span></Button></li>)}</ul></>;
+  return <>{tabs}<ul className="stat-list">{shown.map(e => <li key={e.id}><Button variant="ghost" onClick={() => onEvent(e)}><img src={e.image || merchantAvatar(e.sport)} alt="" className="feed-avatar" style={{ width: 44, height: 44 }} /><span><strong>{pt(e.title)}</strong><small>{e.date} · {e.place}</small></span></Button></li>)}</ul></>;
 }

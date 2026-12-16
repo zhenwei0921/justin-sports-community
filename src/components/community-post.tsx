@@ -29,8 +29,11 @@ export function PostGrid({ posts }: { posts: Post[] }) {
   const navigate = useNavigate();
   return <div className="profile-grid">{posts.map(p => { const photos = postPhotos(p); const cover = postCover(p); const count = photos.length + (p.video ? 1 : 0); return <Button key={p.id} variant="ghost" className="profile-grid-item" onClick={() => void navigate({ to: '/posts/$id', params: { id: p.id } })} aria-label={p.text}>{cover ? <img src={cover} alt={p.text} loading="lazy" /> : <span className="profile-text-tile">{p.text}</span>}{count > 1 && <span className="profile-grid-count">{count}</span>}{p.video && <Film className="profile-grid-count" size={22} />}</Button>; })}</div>;
 }
+import { avatarOrDefault } from '@/lib/default-avatar';
 export function Avatar({ member, size = 44 }: { member: Member; size?: number }) {
-  return member.avatar ? <img src={member.avatar} alt={member.name} width={size} height={size} className="feed-avatar" style={{ width: size, height: size }} /> : <span className="feed-avatar feed-avatar-initial" style={{ width: size, height: size }}>{member.name.charAt(0).toUpperCase()}</span>;
+  const merchant = findMerchant(member.id);
+  const src = avatarOrDefault(member.avatar, { id: member.id, kind: merchant || isMemberClubId(member.id) ? 'merchant' : 'user', sport: merchant?.sport });
+  return <img src={src} alt={member.name} width={size} height={size} className="feed-avatar" style={{ width: size, height: size }} />;
 }
 export function PostAuthor({ member }: { member: Member }) {
   const merchant = findMerchant(member.id) || isMemberClubId(member.id);

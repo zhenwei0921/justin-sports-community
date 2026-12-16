@@ -1540,3 +1540,8 @@ html, body { overscroll-behavior-x: none; }
 
 .post-editor-selects { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
 .post-editor-body select { width: 100%; min-width: 0; border: 1px solid var(--input); border-radius: var(--radius); padding: .5rem; background: var(--background); color: var(--foreground); font-weight: 400; margin-top: .25rem; }
+
+/* Community: breathing room between the topic strip and the feed below it. */
+.plaza-interest-row { padding-top: 14px; padding-bottom: 14px; }
+.app-shell.is-app-mode .plaza-interest-row { padding-top: 12px; padding-bottom: 14px; }
+.plaza-filter-panel { margin-bottom: 14px; }

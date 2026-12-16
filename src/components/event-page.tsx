@@ -145,8 +145,8 @@ export function EventPage({ id, initial, checkin, openTicket }: { id: string; in
       <p className={`ev-status is-${status}`}>{statusText[status]}</p>
 
       <div className="ev-host">
-        {hostTo ? <Link to="/merchants/$id" params={{ id: hostTo }} className="ev-host-main"><PersonAvatar name={event.host ?? ''} avatar={event.hostAvatar} size={44} /><span><small>{t('Hosted by', '主办方')}</small><strong>{event.host}</strong></span></Link>
-          : <Link to="/members/$id" params={{ id: event.hostKey }} className="ev-host-main"><PersonAvatar name={event.host ?? ''} avatar={event.hostAvatar} size={44} /><span><small>{t('Hosted by', '主办方')}</small><strong>{event.host}</strong></span></Link>}
+        {hostTo ? <Link to="/merchants/$id" params={{ id: hostTo }} className="ev-host-main"><PersonAvatar id={hostTo ?? event.hostKey ?? ''} name={event.host ?? ''} avatar={event.hostAvatar} size={44} /><span><small>{t('Hosted by', '主办方')}</small><strong>{event.host}</strong></span></Link>
+          : <Link to="/members/$id" params={{ id: event.hostKey }} className="ev-host-main"><PersonAvatar id={hostTo ?? event.hostKey ?? ''} name={event.host ?? ''} avatar={event.hostAvatar} size={44} /><span><small>{t('Hosted by', '主办方')}</small><strong>{event.host}</strong></span></Link>}
         {event.clubId && <Button asChild variant="outline" size="sm"><Link to="/communities/$id" params={{ id: event.clubId }} search={{ tab: 'events' }}>{t('Club community', '俱乐部社群')}</Link></Button>}
       </div>
       {chatId && <Button asChild variant="sportOutline" className="ev-chat-link"><Link to="/inbox" search={{ tab: 'messages', group: chatId }}><MessagesSquare />{status === 'ended' ? t('Event group chat (archived)', '活动群聊（已归档）') : t('Event group chat', '活动群聊')}</Link></Button>}
@@ -164,7 +164,7 @@ export function EventPage({ id, initial, checkin, openTicket }: { id: string; in
       <section className="ev-wall" aria-label={t('Attendees', '参加名单')}>
         <header><h2><Users size={17} />{t('Who is going', '参加名单')}</h2><span>{taken} / {event.spots} {t('joined', '人已报名')}{left > 0 && status !== 'ended' ? ` · ${t(`${left} left`, `仅剩 ${left} 席`)}` : ''}{waiting > 0 ? ` · ${t(`${waiting} on waitlist`, `${waiting} 人候补`)}` : ''}</span></header>
         <div className="ev-progress" role="progressbar" aria-valuemin={0} aria-valuemax={event.spots} aria-valuenow={Math.min(taken, event.spots)}><i style={{ width: `${Math.min(100, (taken / event.spots) * 100)}%` }} /></div>
-        {wall.length ? <ul className="ev-people">{wall.map(p => <li key={p.key}>{p.guest ? <PersonAvatar name={p.name} avatar={p.avatar} size={48} /> : <QuickProfile id={p.key} name={p.name} avatar={p.avatar} size={48} />}<span>{p.name}</span></li>)}</ul>
+        {wall.length ? <ul className="ev-people">{wall.map(p => <li key={p.key}>{p.guest ? <PersonAvatar id={p.key} name={p.name} avatar={p.avatar} size={48} /> : <QuickProfile id={p.key} name={p.name} avatar={p.avatar} size={48} />}<span>{p.name}</span></li>)}</ul>
           : <p className="text-muted-foreground text-sm">{t('No one has signed up yet. Be the first.', '还没有人报名，来做第一个吧。')}</p>}
       </section>
 

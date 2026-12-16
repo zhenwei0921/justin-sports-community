@@ -1,3 +1,4 @@
+import { personAvatar, merchantAvatar } from '@/lib/default-avatar';
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
@@ -37,7 +38,7 @@ function ManagedForm({id,data,zh}:{id:typeof editableIdentityIds[number];data:Aw
     }catch(e){setError(e instanceof Error?e.message:'Could not save.');}finally{setBusy(false);}
   }
   return <form className="phase-form" onSubmit={submit}>
-    <div className="flex flex-wrap items-center gap-5 mb-4">{avatar?<img src={avatar} alt={id} className="w-24 h-24 rounded-full object-cover"/>:<UserRound className="w-24 h-24"/>}<label>{txt('Profile photo','头像')}<input type="file" aria-label={txt('Profile photo','头像')} accept="image/jpeg,image/png,image/webp" disabled={busy} className="max-w-44 text-xs" onChange={async e=>{
+    <div className="flex flex-wrap items-center gap-5 mb-4"><img src={avatar||(id==='lin-yu'||id==='jia-xin'?personAvatar(id):merchantAvatar())} alt={id} className="w-24 h-24 rounded-full object-cover"/><label>{txt('Profile photo','头像')}<input type="file" aria-label={txt('Profile photo','头像')} accept="image/jpeg,image/png,image/webp" disabled={busy} className="max-w-44 text-xs" onChange={async e=>{
       const file=e.target.files?.[0];e.target.value='';if(!file||!user)return;setBusy(true);setError('');setSaved(false);
       try{validateAvatar(file);const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';const path=`${user.id}/${id}/avatar-${crypto.randomUUID()}.${ext}`;
         const upload=await supabase.storage.from('member-media').upload(path,file,{contentType:file.type});if(upload.error)throw upload.error;

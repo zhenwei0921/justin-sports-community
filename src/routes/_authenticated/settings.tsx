@@ -1,3 +1,4 @@
+import { personAvatar, merchantAvatar } from '@/lib/default-avatar';
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { Check, ChevronLeft, ChevronRight, ClipboardList, Languages, LogOut, UserRound, UserRoundPen } from 'lucide-react';
 import { useAccount } from '@/components/account-provider';
@@ -22,7 +23,7 @@ function Settings() {
     <header><button type="button" aria-label={tx('Back', '返回')} onClick={back}><ChevronLeft size={24} /></button><h1>{tx('Settings', '设置')}</h1></header>
     {options.length > 1 && <div className="settings-group"><h2>{tx('Identity', '身份切换')}</h2><p>{tx('Posts, messages and profile follow the selected identity.', '发帖、消息和主页将跟随所选身份。')}</p>
       {options.map(o => <button type="button" key={o.id} aria-pressed={o.id === actor} onClick={() => void switchIdentity(o.id)}>
-        {o.avatar ? <img src={o.avatar} alt="" /> : <UserRound />}<span><strong>{o.name}</strong><small>{o.role}</small></span>{o.id === actor && <Check className="text-primary" />}</button>)}
+        <img src={o.avatar || (o.id === 'justin-sports' ? merchantAvatar() : personAvatar(o.id))} alt="" /><span><strong>{o.name}</strong><small>{o.role}</small></span>{o.id === actor && <Check className="text-primary" />}</button>)}
       {error && <p role="alert" className="text-destructive">{error}</p>}</div>}
     <div className="settings-group"><h2>{tx('Language', '语言')}</h2>
       {([['en', 'English'], ['zh', '中文']] as const).map(([id, name]) => <button type="button" key={id} aria-pressed={lang === id} onClick={() => setLang(id)}><Languages /><span><strong>{name}</strong></span>{lang === id && <Check className="text-primary" />}</button>)}</div>

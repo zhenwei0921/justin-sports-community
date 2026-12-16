@@ -1,10 +1,11 @@
+import { EventAutoCover } from '@/components/event-cover';
 import { useState } from 'react';
 import { CheckCircle2, Minus, Plus, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { checkoutTotal, usePhaseTwoText, type Offer } from '@/lib/phase-two';
-import { findMerchant } from '@/lib/catalog';
+import { findMerchant, sportName } from '@/lib/catalog';
 
 export function QuickCheckout({ offer, onClose }: { offer: Offer | null; onClose: () => void }) {
   return <Dialog open={!!offer} onOpenChange={open => { if (!open) onClose(); }}><DialogContent className="phase-dialog">{offer && <CheckoutBody key={offer.id} offer={offer} onClose={onClose} />}</DialogContent></Dialog>;
@@ -33,5 +34,5 @@ function CheckoutBody({ offer, onClose }: { offer: Offer; onClose: () => void })
 
 export function OfferCard({ offer, onSelect }: { offer: Offer; onSelect: (offer: Offer) => void }) {
   const t = usePhaseTwoText();
-  return <article className="program-item offer-item">{offer.image && <img className="program-photo" src={offer.image} alt={t(offer.title)} loading="lazy" />}<span className="section-label">{t(offer.kind === 'membership' ? 'Membership' : offer.kind === 'product' ? 'Products' : 'Sessions & packages')}</span><h3>{t(offer.title)}</h3><p>{t(offer.description)}</p><div className="offer-bottom"><strong>{offer.price ? `RM ${offer.price}` : t('Free')}</strong><Button variant="outline" onClick={() => onSelect(offer)}>{t(offer.kind === 'product' ? 'Buy now' : 'View details')}<ArrowRight /></Button></div></article>;
+  return <article className="program-item offer-item">{offer.image ? <img className="program-photo" src={offer.image} alt={t(offer.title)} loading="lazy" /> : <EventAutoCover title={t(offer.title)} sport={findMerchant(offer.merchantId)?.sport ?? ''} label={sportName(findMerchant(offer.merchantId)?.sport ?? '')} />}<span className="section-label">{t(offer.kind === 'membership' ? 'Membership' : offer.kind === 'product' ? 'Products' : 'Sessions & packages')}</span><h3>{t(offer.title)}</h3><p>{t(offer.description)}</p><div className="offer-bottom"><strong>{offer.price ? `RM ${offer.price}` : t('Free')}</strong><Button variant="outline" onClick={() => onSelect(offer)}>{t(offer.kind === 'product' ? 'Buy now' : 'View details')}<ArrowRight /></Button></div></article>;
 }

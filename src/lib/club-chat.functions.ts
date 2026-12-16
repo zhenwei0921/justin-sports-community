@@ -261,7 +261,7 @@ export const loadMyClubs = createServerFn({ method: 'POST' }).middleware([requir
   ]);
   const inCh = new Set((chMine.data ?? []).map(c => c.channel_id)); const mgrOf = new Map(mgrs);
   const seen = (chans.data ?? []).filter(c => !c.private || inCh.has(c.id) || mgrOf.get(c.club_id) === true || (c.created_by_user === context.userId && c.created_by_key === data.identity));
-  const created = ids.length ? await db.from('member_clubs').select('id,name,kind,region,owner_id').in('id', ids) : { data: [], error: null };
+  const created = ids.length ? await db.from('member_clubs').select('id,name,kind,sport,region,owner_id').in('id', ids) : { data: [], error: null };
   if (created.error) throw new Error('Your communities could not be loaded.');
   // WhatsApp-style preview: latest group-chat message and unread count since this identity last opened the chat.
   const activity = new Map(await Promise.all((r.data ?? []).filter(m => m.status === 'approved').map(async m => {
@@ -281,7 +281,7 @@ export const loadMyClubs = createServerFn({ method: 'POST' }).middleware([requir
     const managed = catalogue ? data.identity === 'justin-sports' : 'owner_id' in club && club.owner_id === context.userId && data.identity === context.userId;
     const a = activity.get(m.club_id);
     const last = a?.last ? { content: a.last.content, kind: a.last.attachment_kind, name: a.last.attachment_name, createdAt: a.last.created_at, channel: { id: a.last.channel_id ?? '', name: a.channels.find(c => c.id === (a.last?.channel_id ?? ''))?.name ?? 'General' }, sender: a.last.sender_key === data.identity ? 'You' : (people.get(a.last.sender_key)?.name.split(' ')[0] || 'Member') } : null;
-    return [{ clubId: m.club_id, status: m.status as 'approved' | 'pending', managed, muted: m.muted, unread: m.muted ? 0 : a?.unread ?? 0, channels: m.muted ? [] : (a?.channels ?? []).filter(c => c.unread > 0), channelCount: a?.channels.length ?? 1, last, activeAt: last?.createdAt ?? m.joined_at, club: { name: club.name, kind: club.kind, region: club.region, image: 'image' in club ? club.image : undefined } }];
+    return [{ clubId: m.club_id, status: m.status as 'approved' | 'pending', managed, muted: m.muted, unread: m.muted ? 0 : a?.unread ?? 0, channels: m.muted ? [] : (a?.channels ?? []).filter(c => c.unread > 0), channelCount: a?.channels.length ?? 1, last, activeAt: last?.createdAt ?? m.joined_at, club: { name: club.name, kind: club.kind, sport: club.sport, region: club.region, image: 'image' in club ? club.image : undefined } }];
   }).sort((a, b) => (a.status === 'pending' ? 1 : 0) - (b.status === 'pending' ? 1 : 0) || b.activeAt.localeCompare(a.activeAt));
 });
 

@@ -33,6 +33,7 @@ export function CommunityFeed({ selectedPost }: { selectedPost?: string }) {
   const { lang } = useLang();
   const [city, setCity] = useDeviceState<string>('justin-community-city', '');
   const [category, setCategory] = useState('All');
+  const [clubSport, setClubSport] = useState('All');
   const [videoOnly, setVideoOnly] = useState(false);
   const [storeOpen, setStoreOpen] = useState(false);
   const [sport, setSport] = useState('');
@@ -45,18 +46,23 @@ export function CommunityFeed({ selectedPost }: { selectedPost?: string }) {
   const clubsQuery = useQuery({ queryKey: ['my-clubs', actor], queryFn: () => myClubs({ data: { identity: actor } }), enabled: !!user && !!actor });
   const announcementsQuery = useQuery({ queryKey: ['club-announcements', actor], queryFn: () => clubAnnouncements({ data: { identity: actor } }), enabled: !!user && !!actor && tab === 'Clubs' });
   const joined = useMemo(() => new Map((clubsQuery.data ?? []).filter(club => club.status === 'approved').map(club => [club.clubId, club.club.name])), [clubsQuery.data]);
-  const shown = selectCommunityPosts(posts, tab, followed, { interests, city, category, sport, sort, clubIds: [...joined.keys()] })
+  // The Clubs tab sorts by the club's own category (its sport) instead of the post topics.
+  const clubSports = useMemo(() => { const m = new Map<string, string>(); for (const c of clubsQuery.data ?? []) if (c.status === 'approved' && c.club.sport) m.set(c.clubId, c.club.sport); return m; }, [clubsQuery.data]);
+  const clubCategories = useMemo(() => ['All', ...sports.map(s => s.id).filter(id => [...clubSports.values()].includes(id))], [clubSports]);
+  const onClubs = tab === 'Clubs';
+  const inClubSport = (clubId: string) => clubSport === 'All' || clubSports.get(clubId) === clubSport;
+  const shown = selectCommunityPosts(posts, tab, followed, { interests, city, category: onClubs ? 'All' : category, sport, sort, clubIds: [...joined.keys()].filter(inClubSport) })
     .map(post => tab === 'Clubs' ? { ...post, club: joined.get(post.memberId) ?? findMerchant(post.memberId)?.name ?? post.memberId } : post);
   const announcements = announcementsQuery.data ?? [];
   type FeedItem = { kind: 'post'; at: number; post: typeof shown[number] } | { kind: 'forum'; at: number; forum: typeof announcements[number] };
   // Clubs tab mixes joined-club posts with forum announcements and member topics, newest first; other tabs keep their own order.
   const items: FeedItem[] = tab === 'Clubs'
-    ? [...shown.map(post => ({ kind: 'post' as const, at: post.createdAt ?? 0, post })), ...announcements.map(forum => ({ kind: 'forum' as const, at: Date.parse(forum.createdAt), forum }))].sort((a, b) => b.at - a.at)
+    ? [...shown.map(post => ({ kind: 'post' as const, at: post.createdAt ?? 0, post })), ...announcements.filter(forum => inClubSport(forum.clubId)).map(forum => ({ kind: 'forum' as const, at: Date.parse(forum.createdAt), forum }))].sort((a, b) => b.at - a.at)
     : shown.map(post => ({ kind: 'post' as const, at: 0, post }));
   // The Video sub tab shows reels only, in the same two-column wall; normal video posts stay in the ordinary feed.
-  const sorted = videoOnly ? items.filter(item => item.kind === 'post' && isReel(item.post)) : items;
+  const sorted = videoOnly && !onClubs ? items.filter(item => item.kind === 'post' && isReel(item.post)) : items;
   // Liking, saving or commenting refetches the posts and changes their counts; the wall keeps its order for the same filters so nothing moves under the thumb. Brand-new posts still land on top.
-  const view = [tab, category, videoOnly, sport, sort, city, interests.join(','), joined.size].join('|');
+  const view = [tab, category, clubSport, videoOnly, sport, sort, city, interests.join(','), joined.size].join('|');
   const order = useRef<{ view: string; rank: Map<string, number> }>({ view: '', rank: new Map() });
   const keyOf = (item: FeedItem) => item.kind === 'post' ? item.post.id : `forum:${item.forum.id}`;
   const feed = order.current.view === view
@@ -69,11 +75,11 @@ export function CommunityFeed({ selectedPost }: { selectedPost?: string }) {
   const goPrimary = (value: typeof primary[number]) => { if (value === 'Store') setStoreOpen(true); else { setTab(value); setStoreOpen(false); } };
   // At the very top the topic strip is on screen, so a swipe that starts on it moves between topics; anywhere else (or once scrolled down) it moves between the main tabs.
   const swipe = usePrimarySwipe((direction, level) => {
-    if (level === 'sub') { const next = neighbourTab(communityCategories, category, direction); if (next) { setCategory(next); setVideoOnly(false); } return; }
+    if (level === 'sub') { if (onClubs) { const next = neighbourTab(clubCategories, clubSport, direction); if (next) setClubSport(next); return; } const next = neighbourTab(communityCategories, category, direction); if (next) { setCategory(next); setVideoOnly(false); } return; }
     const next = neighbourTab(primary, storeOpen ? 'Store' : tab, direction); if (next) goPrimary(next);
   }, '.plaza-interest-row');
   const activeFilters = (city ? 1 : 0) + (sport ? 1 : 0) + (sort !== 'interests' ? 1 : 0);
-  useEffect(() => { document.querySelector('.plaza-categories .is-active')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }, [category]);
+  useEffect(() => { document.querySelector('.plaza-categories .is-active')?.scrollIntoView({ inline: 'center', block: 'nearest' }); }, [category, clubSport, tab]);
   function author(id: string): Member | undefined {
     const member = findMember(id); if (member) return member;
     const merchant = merchants.find(m => m.id === id);
@@ -86,7 +92,7 @@ export function CommunityFeed({ selectedPost }: { selectedPost?: string }) {
     <div className="plaza-sticky"><div className="plaza-topbar"><div className="plaza-tabs" role="tablist" aria-label={t('Community')}>{(['Explore', 'Following', 'Clubs', 'Nearby'] as const).map(value => <Button key={value} variant="ghost" role="tab" aria-selected={tab === value && !storeOpen} className={tab === value && !storeOpen ? 'is-active' : ''} onClick={() => goPrimary(value)}>{t(value)}</Button>)}<Button variant="ghost" role="tab" aria-selected={storeOpen} className={`plaza-store-tab${storeOpen ? ' is-active' : ''}`} onClick={() => goPrimary('Store')}>{t('Store')}</Button></div><Link to="/search" className="plaza-search" aria-label={lang === 'zh' ? '搜索' : 'Search'}><Search size={19} /></Link></div></div>
     {!storeOpen && <>
     {/* Not sticky on purpose: the topic strip and filters scroll away with the feed and only come back at the top. */}
-    <div className="plaza-interest-row"><div className="plaza-categories">{communityCategories.map(c => <Fragment key={c}><Button variant="ghost" aria-pressed={category === c && !videoOnly} className={category === c && !videoOnly ? 'is-active' : ''} onClick={() => { setCategory(c); setVideoOnly(false); }}>{t(c)}</Button>{c === 'All' && <Button variant="ghost" aria-pressed={videoOnly} className={videoOnly ? 'is-active' : ''} onClick={() => { setCategory('All'); setVideoOnly(true); }}>{t('Video')}</Button>}</Fragment>)}</div><Button variant="outline" size="sm" className={`plaza-filter-toggle${filtersOpen ? ' is-open' : ''}`} aria-expanded={filtersOpen} aria-controls="plaza-filter-panel" onClick={() => setFiltersOpen(value => !value)}><SlidersHorizontal size={16} /><span>{t('Filter')}</span>{activeFilters > 0 && <b>{activeFilters}</b>}<ChevronDown size={14} /></Button></div>
+    <div className="plaza-interest-row"><div className="plaza-categories">{onClubs ? clubCategories.map(id => <Button key={id} variant="ghost" aria-pressed={clubSport === id} className={clubSport === id ? 'is-active' : ''} onClick={() => setClubSport(id)}>{id === 'All' ? t('All') : lang === 'zh' ? (sports.find(x => x.id === id)?.zh ?? t(sports.find(x => x.id === id)?.name ?? id)) : t(sports.find(x => x.id === id)?.name ?? id)}</Button>) : communityCategories.map(c => <Fragment key={c}><Button variant="ghost" aria-pressed={category === c && !videoOnly} className={category === c && !videoOnly ? 'is-active' : ''} onClick={() => { setCategory(c); setVideoOnly(false); }}>{t(c)}</Button>{c === 'All' && <Button variant="ghost" aria-pressed={videoOnly} className={videoOnly ? 'is-active' : ''} onClick={() => { setCategory('All'); setVideoOnly(true); }}>{t('Video')}</Button>}</Fragment>)}</div><Button variant="outline" size="sm" className={`plaza-filter-toggle${filtersOpen ? ' is-open' : ''}`} aria-expanded={filtersOpen} aria-controls="plaza-filter-panel" onClick={() => setFiltersOpen(value => !value)}><SlidersHorizontal size={16} /><span>{t('Filter')}</span>{activeFilters > 0 && <b>{activeFilters}</b>}<ChevronDown size={14} /></Button></div>
     {filtersOpen && <div id="plaza-filter-panel" className="plaza-filter-panel">
       <div className="plaza-filter-field"><span>{t('City')}</span><LocationPicker value={city} onChange={setCity} zh={lang === 'zh'} label={t('City')} /></div>
       <label><span>{t('Sport')}</span><select value={sport} onChange={e => setSport(e.target.value)}><option value="">{t('All sports')}</option>{sports.map(c => <option key={c.id} value={c.id}>{t(c.name)}</option>)}</select></label>
