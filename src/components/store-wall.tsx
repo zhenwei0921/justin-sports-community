@@ -22,6 +22,13 @@ export function StoreWall() {
   const loadProducts = useServerFn(listShopProducts);
   const listed = useQuery({ queryKey: ['shop-products'], queryFn: () => loadProducts() });
   const { state } = useStoreState();
+  const rememberCommunityStorePosition = () => {
+    try {
+      sessionStorage.setItem('justin-community-store-return', JSON.stringify({ scrollY: window.scrollY }));
+    } catch {
+      // Returning to the Store still works even when session storage is unavailable.
+    }
+  };
   const products = listed.data ?? [];
   const sellerDirectory = useStoreSellerDirectory();
   const sellerName = (key: string) => resolveStoreSellerName(key, sellerDirectory);
@@ -48,11 +55,11 @@ export function StoreWall() {
     {section === 'shop' ? <>
       <div className="plaza-matrix" role="tabpanel" aria-label={t('Store')}>{[0, 1].map(column => <div className="plaza-column" key={column}>{items.filter((_, i) => i % 2 === column).map(({ offer: o, seller, product }) => {
         return <article className="plaza-card" key={o.id}>
-          {product ? <Link to="/store/$productId" params={{ productId: product.id }} className="plaza-media">{o.image ? <img src={o.image} alt={t(o.title)} loading="lazy" /> : <EventAutoCover title={t(o.title)} sport="badminton" label={t('Products')} />}</Link> : <Link to="/store/$productId" params={{ productId: o.id }} className="plaza-media">{o.image ? <img src={o.image} alt={t(o.title)} loading="lazy" /> : <EventAutoCover title={t(o.title)} sport={findMerchant(o.merchantId)?.sport ?? 'badminton'} label={t(o.kind === 'membership' ? 'Membership' : 'Products')} />}</Link>}
+          {product ? <Link to="/store/$productId" params={{ productId: product.id }} onClick={rememberCommunityStorePosition} className="plaza-media">{o.image ? <img src={o.image} alt={t(o.title)} loading="lazy" /> : <EventAutoCover title={t(o.title)} sport="badminton" label={t('Products')} />}</Link> : <Link to="/store/$productId" params={{ productId: o.id }} onClick={rememberCommunityStorePosition} className="plaza-media">{o.image ? <img src={o.image} alt={t(o.title)} loading="lazy" /> : <EventAutoCover title={t(o.title)} sport={findMerchant(o.merchantId)?.sport ?? 'badminton'} label={t(o.kind === 'membership' ? 'Membership' : 'Products')} />}</Link>}
           <div className="plaza-card-body">
             <div className="plaza-card-meta"><span>{t(o.kind === 'membership' ? 'Membership' : 'Products')}</span>{seller && <Link to={seller.to} params={{ id: seller.id }} className="plaza-club-tag">{seller.name}<ArrowUpRight size={12} /></Link>}</div>
-            <Link to="/store/$productId" params={{ productId: product?.id ?? o.id }} className="plaza-caption">{t(o.title)}</Link>
-            <div className="plaza-card-actions"><strong>{o.price ? `RM ${o.price}` : t('Free')}</strong><Link to="/store/$productId" params={{ productId: product?.id ?? o.id }} className="store-view-details text-sm font-semibold text-white">View Details ↗</Link></div>
+            <Link to="/store/$productId" params={{ productId: product?.id ?? o.id }} onClick={rememberCommunityStorePosition} className="plaza-caption">{t(o.title)}</Link>
+            <div className="plaza-card-actions"><strong>{o.price ? `RM ${o.price}` : t('Free')}</strong><Link to="/store/$productId" params={{ productId: product?.id ?? o.id }} onClick={rememberCommunityStorePosition} className="store-view-details text-sm font-semibold text-white">View Details ↗</Link></div>
           </div>
         </article>;
       })}</div>)}</div>
