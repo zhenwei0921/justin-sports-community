@@ -1,4 +1,5 @@
 import { EventAutoCover } from '@/components/event-cover';
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { CheckCircle2, Minus, Plus, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -32,7 +33,7 @@ function CheckoutBody({ offer, onClose }: { offer: Offer; onClose: () => void })
   </>;
 }
 
-export function OfferCard({ offer, onSelect }: { offer: Offer; onSelect: (offer: Offer) => void }) {
+export function OfferCard({ offer, onSelect, detailLink = false }: { offer: Offer; onSelect: (offer: Offer) => void; detailLink?: boolean }) {
   const t = usePhaseTwoText();
-  return <article className="program-item offer-item">{offer.image ? <img className="program-photo" src={offer.image} alt={t(offer.title)} loading="lazy" /> : <EventAutoCover title={t(offer.title)} sport={findMerchant(offer.merchantId)?.sport ?? ''} label={sportName(findMerchant(offer.merchantId)?.sport ?? '')} />}<span className="section-label">{t(offer.kind === 'membership' ? 'Membership' : offer.kind === 'product' ? 'Products' : 'Sessions & packages')}</span><h3>{t(offer.title)}</h3><p>{t(offer.description)}</p><div className="offer-bottom"><strong>{offer.price ? `RM ${offer.price}` : t('Free')}</strong><Button variant="outline" onClick={() => onSelect(offer)}>{t(offer.kind === 'product' ? 'Buy now' : 'View details')}<ArrowRight /></Button></div></article>;
+  return <article className="program-item offer-item">{offer.image ? <img className="program-photo" src={offer.image} alt={t(offer.title)} loading="lazy" /> : <EventAutoCover title={t(offer.title)} sport={findMerchant(offer.merchantId)?.sport ?? ''} label={sportName(findMerchant(offer.merchantId)?.sport ?? '')} />}<span className="section-label">{t(offer.kind === 'membership' ? 'Membership' : offer.kind === 'product' ? 'Products' : 'Sessions & packages')}</span><h3>{t(offer.title)}</h3><p>{t(offer.description)}</p><div className="offer-bottom"><strong>{offer.price ? `RM ${offer.price}` : t('Free')}</strong>{detailLink ? <Link to="/store/$productId" params={{ productId: offer.id }} className="inline-flex items-center gap-2 rounded-md border px-4 py-2 text-sm font-medium hover:bg-accent">View Details<ArrowRight size={16}/></Link> : <Button variant="outline" onClick={() => onSelect(offer)}>{t(offer.kind === 'product' ? 'Buy now' : 'View details')}<ArrowRight /></Button>}</div></article>;
 }
