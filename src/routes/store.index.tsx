@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useState } from 'react';
-import { Heart, ShoppingCart, UserRound, Package, Ticket, MapPin, ShoppingBag } from 'lucide-react';
+import { Heart, ShoppingCart, UserRound, Package, PackageCheck, Ticket, MapPin, ShoppingBag } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { OfferCard, QuickCheckout } from '@/components/quick-checkout';
 import { merchantOffers, type Offer } from '@/lib/phase-two';
@@ -22,7 +22,7 @@ export const Route = createFileRoute('/store/')({
   ] }),
   component: StorePage,
 });
-type StoreSection = 'shop'|'cart'|'wishlist'|'orders'|'vouchers'|'addresses';
+type StoreSection = 'shop'|'cart'|'wishlist'|'orders'|'vouchers'|'addresses'|'sellerOrders';
 function StorePage() {
   const t = useCommunityText();
   const [offer, setOffer] = useState<Offer | null>(null);
@@ -39,6 +39,7 @@ function StorePage() {
     { id: 'orders', label: 'Orders', icon: Package },
     { id: 'vouchers', label: 'Vouchers', icon: Ticket },
     { id: 'addresses', label: 'Addresses', icon: MapPin },
+    { id: 'sellerOrders', label: 'Seller orders', icon: PackageCheck },
   ] as const;
   return <section className="section site-container store-page">
     <div className="section-head">
