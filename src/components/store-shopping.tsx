@@ -62,13 +62,18 @@ export function useStoreState() {
   const setQty = (id: string, quantity: number) => commit(s => ({ ...s, cart: quantity < 1 ? s.cart.filter(x => x.productId !== id) : s.cart.map(x => x.productId === id ? { ...x, quantity: Math.min(99, quantity) } : x) }));
   return { state, setState, toggleWish, addCart, setQty, ready };
 }
-export function StoreProductActions({ product, compact = false }: { product: ShopProduct; compact?: boolean }) {
+export function StoreProductActions({ product, compact = false, quantity = 1 }: { product: ShopProduct; compact?: boolean; quantity?: number }) {
   const { state, toggleWish, addCart } = useStoreState();
+  const [added, setAdded] = useState(false);
   const wished = state.wishlist.includes(product.id);
+  function handleAdd() {
+    addCart(product.id, quantity);
+    setAdded(true);
+    window.setTimeout(() => setAdded(false), 2200);
+  }
   return <div className="flex flex-wrap gap-2">
     <Button size={compact ? 'sm' : 'default'} variant="outline" aria-label="Add to wishlist" onClick={() => toggleWish(product.id)}><Heart className={wished ? 'fill-current text-red-500' : ''} />{wished ? 'Saved' : 'Wishlist'}</Button>
-    <Button size={compact ? 'sm' : 'default'} variant="outline" onClick={() => addCart(product.id)}><ShoppingCart />Add to cart</Button>
-
+    <Button size={compact ? 'sm' : 'default'} className={compact ? '' : 'flex-1'} onClick={handleAdd}><ShoppingCart />{added ? 'Added to cart' : 'Add to cart'}{!compact && quantity > 1 ? ` · ${quantity}` : ''}</Button>
   </div>;
 }
 import { cancelMyStoreOrder, createStoreOrders, listMySellerOrders, listMyStoreOrders, updateSellerStoreOrder } from '@/lib/store-orders.functions';
