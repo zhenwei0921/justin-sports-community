@@ -6,7 +6,7 @@ import { EventAutoCover } from '@/components/event-cover';
 import { merchantOffers } from '@/lib/phase-two';
 import { productOffer } from '@/lib/shop-products';
 import { findMerchant } from '@/lib/catalog';
-import { members } from '@/lib/members';
+import { resolveStoreSellerName, useStoreSellerDirectory } from '@/lib/store-seller';
 import { useCommunityText } from '@/lib/community';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
@@ -32,18 +32,8 @@ function StorePage() {
   const listed = useQuery({ queryKey: ['shop-products'], queryFn: () => loadProducts() });
   const { state } = useStoreState();
   const accountProducts = listed.data ?? [];
-  const sellerName = (key: string) => {
-    const knownName = findMerchant(key)?.name ?? members.find(member => member.id === key)?.name;
-    if (knownName) return knownName;
-    // Published club identities may be stored as: "club - display name - short-id".
-    const parts = key.split(' - ').map(part => part.trim()).filter(Boolean);
-    if (parts.length >= 3 && /^(club|academy|member)$/i.test(parts[0])) {
-      return parts.slice(1, -1).join(' ').toLocaleUpperCase();
-    }
-    // Never expose raw UUIDs or internal identity keys as a seller name.
-    if (/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(key) || /^[a-z]+\s*[-_:]\s*[0-9a-f-]{8,}$/i.test(key)) return '';
-    return key;
-  };
+  const sellerDirectory = useStoreSellerDirectory();
+  const sellerName = (key: string) => resolveStoreSellerName(key, sellerDirectory);
   const offers = merchantOffers.filter(o => o.kind === 'product' || o.kind === 'membership');
   const nav = [
     { id: 'shop', label: 'Shop', icon: ShoppingBag },
