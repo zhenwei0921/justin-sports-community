@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { Heart, ShoppingCart, UserRound, Package, PackageCheck, Ticket, MapPin, ShoppingBag, ArrowUpRight } from 'lucide-react';
+import { Heart, ShoppingCart, Package, PackageCheck, Ticket, MapPin, ShoppingBag, ArrowUpRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { OfferCard } from '@/components/quick-checkout';
+import { EventAutoCover } from '@/components/event-cover';
 import { merchantOffers } from '@/lib/phase-two';
 import { productOffer } from '@/lib/shop-products';
 import { findMerchant } from '@/lib/catalog';
 import { useCommunityText } from '@/lib/community';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { AddProduct, ProductPhotos } from '@/components/add-product';
+import { ProductPhotos } from '@/components/add-product';
 import { listShopProducts } from '@/lib/shop-products.functions';
 import { StoreAccountPanel, useStoreState } from '@/components/store-shopping';
 
@@ -45,7 +45,7 @@ function StorePage() {
   return <section className="section site-container store-page">
     <div className="section-head">
       <div><p className="section-label mb-4">{t('JustIn Store')}</p><h1 className="section-heading">{section === 'shop' ? <>{t('GEAR UP.')} <em>{t('JOIN IN.')}</em></> : <>{t(nav.find(x=>x.id===section)?.label ?? 'Store')}</>}</h1></div>
-      <div className="flex flex-wrap gap-2"><AddProduct/></div>
+      <div className="flex flex-wrap gap-2"></div>
       <p className="section-intro">{t('Training shirts, memberships and more from our clubs and academies. Sample prices — no real payments yet.')}</p>
     </div>
     <nav className="flex items-center gap-2 overflow-x-auto border-b border-border px-1 py-3 mb-6" aria-label={t('Store sections')}>
@@ -57,18 +57,28 @@ function StorePage() {
       <div className="program-grid">
         {accountProducts.map(p => {
           const offer = productOffer(p);
-          return <div key={p.id}>
-            <OfferCard offer={offer} onSelect={() => {}} detailLink />
+          return <article className="program-item" key={p.id}>
+            <Link to="/store/$productId" params={{ productId: p.id }}>
+              {p.image ? <img className="program-photo" src={p.image} alt={t(p.title)} loading="lazy"/> : <EventAutoCover title={t(p.title)} sport="badminton" label={t('Products')}/>}
+              <span className="section-label">PRODUCT</span><h3>{t(p.title)}</h3>
+            </Link>
+            <strong>RM {p.price.toFixed(2)}</strong><p>{t(p.description)}</p>
+            <Link to="/store/$productId" params={{ productId: p.id }} className="text-sm font-semibold text-primary">View Details ↗</Link>
             <ProductPhotos product={p}/>
-            <Link to="/members/$id" params={{ id: p.sellerKey }} className="text-primary store-merchant">{t('View seller')}<ArrowUpRight size={14}/></Link>
-          </div>;
+            <Link to="/members/$id" params={{id:p.sellerKey}} className="text-primary store-merchant">{t('View seller')} ↗</Link>
+          </article>;
         })}
         {offers.map(o => {
           const merchant = findMerchant(o.merchantId);
-          return <div key={o.id}>
-            <OfferCard offer={o} onSelect={() => {}} detailLink />
-            {merchant && <Link to="/merchants/$id" params={{ id: merchant.id }} className="text-primary store-merchant">{merchant.name}<ArrowUpRight size={14}/></Link>}
-          </div>;
+          return <article className="program-item offer-item" key={o.id}>
+            <Link to="/store/$productId" params={{productId:o.id}}>
+              {o.image ? <img className="program-photo" src={o.image} alt={t(o.title)} loading="lazy"/> : <EventAutoCover title={t(o.title)} sport={merchant?.sport ?? 'badminton'} label={t(o.kind === 'membership' ? 'Membership' : 'Products')}/>}
+              <span className="section-label">{t(o.kind === 'membership' ? 'Membership' : 'Products')}</span><h3>{t(o.title)}</h3>
+            </Link>
+            <p>{t(o.description)}</p>
+            <div className="offer-bottom"><strong>{o.price ? `RM ${o.price.toFixed(2)}` : t('Free')}</strong><Link to="/store/$productId" params={{productId:o.id}} className="text-primary">View Details ↗</Link></div>
+            {merchant && <Link to="/merchants/$id" params={{id:merchant.id}} className="text-primary store-merchant">{merchant.name}</Link>}
+          </article>;
         })}
       </div>
       {!accountProducts.length && <p className="text-muted-foreground mt-6">No member products listed yet. Browse club memberships and programmes above.</p>}
