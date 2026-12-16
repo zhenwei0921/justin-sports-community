@@ -6,6 +6,7 @@ import { EventAutoCover } from '@/components/event-cover';
 import { merchantOffers } from '@/lib/phase-two';
 import { productOffer } from '@/lib/shop-products';
 import { findMerchant } from '@/lib/catalog';
+import { members } from '@/lib/members';
 import { useCommunityText } from '@/lib/community';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
@@ -31,6 +32,7 @@ function StorePage() {
   const listed = useQuery({ queryKey: ['shop-products'], queryFn: () => loadProducts() });
   const { state } = useStoreState();
   const accountProducts = listed.data ?? [];
+  const sellerName = (key: string) => findMerchant(key)?.name ?? members.find(member => member.id === key)?.name ?? key;
   const offers = merchantOffers.filter(o => o.kind === 'product' || o.kind === 'membership');
   const nav = [
     { id: 'shop', label: 'Shop', icon: ShoppingBag },
@@ -63,9 +65,9 @@ function StorePage() {
               <span className="section-label">PRODUCT</span><h3>{t(p.title)}</h3>
             </Link>
             <strong>RM {p.price.toFixed(2)}</strong><p>{t(p.description)}</p>
-            <Link to="/store/$productId" params={{ productId: p.id }} className="text-sm font-semibold text-primary">View Details ↗</Link>
+            <Link to="/store/$productId" params={{ productId: p.id }} className="store-view-details text-sm font-semibold text-white">View Details ↗</Link>
             <ProductPhotos product={p}/>
-            <Link to="/members/$id" params={{id:p.sellerKey}} className="text-primary store-merchant">{t('View seller')} ↗</Link>
+            <Link to="/members/$id" params={{id:p.sellerKey}} className="text-primary store-merchant">{sellerName(p.sellerKey)}</Link>
           </article>;
         })}
         {offers.map(o => {
@@ -76,7 +78,7 @@ function StorePage() {
               <span className="section-label">{t(o.kind === 'membership' ? 'Membership' : 'Products')}</span><h3>{t(o.title)}</h3>
             </Link>
             <p>{t(o.description)}</p>
-            <div className="offer-bottom"><strong>{o.price ? `RM ${o.price.toFixed(2)}` : t('Free')}</strong><Link to="/store/$productId" params={{productId:o.id}} className="text-primary">View Details ↗</Link></div>
+            <div className="offer-bottom"><strong>{o.price ? `RM ${o.price.toFixed(2)}` : t('Free')}</strong><Link to="/store/$productId" params={{productId:o.id}} className="store-view-details text-white">View Details ↗</Link></div>
             {merchant && <Link to="/merchants/$id" params={{id:merchant.id}} className="text-primary store-merchant">{merchant.name}</Link>}
           </article>;
         })}
