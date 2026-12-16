@@ -14,6 +14,19 @@ export const productSchema = z.object({
 export type ProductPhoto = { path: string; url: string };
 export type ShopProduct = { id: string; sellerKey: string; title: string; price: number; description: string; image: string; photos: ProductPhoto[]; createdAt: string };
 export const productOffer = (p: ShopProduct): Offer => ({ id: `product-${p.id}`, merchantId: '', title: p.title, description: p.description, price: p.price, image: p.image || undefined, kind: 'product' });
+/** Convert a built-in demo catalogue offer to the same product shape used by PDP, cart and wishlist. */
+export function demoOfferProduct(offer: Offer): ShopProduct {
+  return {
+    id: `demo-offer-${offer.id}`,
+    sellerKey: offer.merchantId,
+    title: offer.title,
+    price: offer.price,
+    description: offer.description,
+    image: offer.image ?? '',
+    photos: offer.image ? [{ path: 'demo-cover', url: offer.image }] : [],
+    createdAt: '2026-01-01T00:00:00.000Z',
+  };
+}
 export function validateProductPhoto(file: File) {
   if (!(PRODUCT_PHOTO_TYPES as readonly string[]).includes(file.type)) throw new Error('Use a JPG, PNG or WebP photo.');
   if (file.size > PRODUCT_PHOTO_MAX) throw new Error('Photo must be 5 MB or smaller.');
