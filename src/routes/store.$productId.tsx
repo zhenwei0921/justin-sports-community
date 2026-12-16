@@ -23,7 +23,7 @@ function ProductPage() {
         <h1 className="text-3xl md:text-4xl font-bold">{product.title}</h1>
         <p className="text-2xl font-semibold">RM {product.price.toFixed(2)}</p>
         <p className="text-muted-foreground whitespace-pre-wrap">{product.description || 'No product description provided.'}</p>
-        <div className="border-t border-b py-5"><p className="text-sm text-muted-foreground">Seller</p><Link to="/members/$id" params={{id:product.sellerKey}} className="inline-flex items-center gap-2 font-semibold"><Store size={17}/>{product.sellerKey}<span aria-hidden>↗</span></Link><p className="text-xs text-muted-foreground mt-1">View seller profile and their Products tab.</p></div>
+        <div className="border-t border-b py-5"><p className="text-sm text-muted-foreground">Seller</p><Link to="/merchants/$id" params={{id:product.sellerKey}} className="inline-flex items-center gap-2 font-semibold"><Store size={17}/>{product.sellerKey}<span aria-hidden>↗</span></Link><p className="text-xs text-muted-foreground mt-1">Open this merchant’s Products tab.</p></div>
         <StoreProductActions product={product}/>
         <p className="text-xs text-muted-foreground">Checkout and payment processing are not yet connected. Add to cart and wishlist are saved on this device.</p>
       </div>
