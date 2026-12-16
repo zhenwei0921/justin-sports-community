@@ -23,9 +23,20 @@ export function StoreWall() {
   const listed = useQuery({ queryKey: ['shop-products'], queryFn: () => loadProducts() });
   const { state } = useStoreState();
   const products = listed.data ?? [];
-  const sellerName = (key: string) => findMerchant(key)?.name ?? members.find(member => member.id === key)?.name ?? key;
+  const sellerName = (key: string) => {
+    const knownName = findMerchant(key)?.name ?? members.find(member => member.id === key)?.name;
+    if (knownName) return knownName;
+    // Published club identities may be stored as: "club - display name - short-id".
+    const parts = key.split(' - ').map(part => part.trim()).filter(Boolean);
+    if (parts.length >= 3 && /^(club|academy|member)$/i.test(parts[0])) {
+      return parts.slice(1, -1).join(' ').toLocaleUpperCase();
+    }
+    // Never expose raw UUIDs or internal identity keys as a seller name.
+    if (/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(key) || /^[a-z]+\s*[-_:]\s*[0-9a-f-]{8,}$/i.test(key)) return '';
+    return key;
+  };
   const items: Item[] = [
-    ...products.map(p => ({ offer: productOffer(p), seller: { to: '/members/$id' as const, id: p.sellerKey, name: sellerName(p.sellerKey) }, product: p })),
+    ...products.map(p => { const name = sellerName(p.sellerKey); return { offer: productOffer(p), seller: name ? { to: '/members/$id' as const, id: p.sellerKey, name } : null, product: p }; }),
     ...merchantOffers.filter(o => o.kind === 'product' || o.kind === 'membership').map(o => { const m = findMerchant(o.merchantId); return { offer: o, seller: m ? { to: '/merchants/$id' as const, id: m.id, name: m.name } : null }; }),
   ];
   const nav = [
