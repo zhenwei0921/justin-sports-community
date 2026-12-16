@@ -3,14 +3,14 @@ import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { ArrowUpRight, Heart, ShoppingBag, ShoppingCart, UserRound, Package, PackageCheck, Ticket, MapPin } from 'lucide-react';
+import { EventAutoCover } from '@/components/event-cover';
 import { Button } from '@/components/ui/button';
 import { merchantOffers, type Offer } from '@/lib/phase-two';
 import { findMerchant } from '@/lib/catalog';
 import { listShopProducts } from '@/lib/shop-products.functions';
 import { productOffer, type ShopProduct } from '@/lib/shop-products';
 import { useCommunityText } from '@/lib/community';
-import { autoTone } from '@/lib/post-backgrounds';
-import { StoreAccountPanel, StoreProductActions, useStoreState } from '@/components/store-shopping';
+import { StoreAccountPanel, useStoreState } from '@/components/store-shopping';
 
 type Item = { offer: Offer; seller: { to: '/merchants/$id' | '/members/$id'; id: string; name: string } | null; product?: ShopProduct };
 
@@ -45,11 +45,11 @@ export function StoreWall() {
     {section === 'shop' ? <>
       <div className="plaza-matrix" role="tabpanel" aria-label={t('Store')}>{[0, 1].map(column => <div className="plaza-column" key={column}>{items.filter((_, i) => i % 2 === column).map(({ offer: o, seller, product }) => {
         return <article className="plaza-card" key={o.id}>
-          {product ? <Link to="/store/$productId" params={{ productId: product.id }} className="plaza-media"><img src={o.image || '/placeholder.svg'} alt={t(o.title)} loading="lazy" /></Link> : <Link to="/store/$productId" params={{ productId: o.id }} className="plaza-media">{o.image ? <img src={o.image} alt={t(o.title)} loading="lazy" /> : <div className="plaza-text-cover" data-tone={autoTone(o.id)}><span>{t(o.kind === 'membership' ? 'Membership' : 'Products')}</span><strong>{t(o.title)}</strong><small>{o.price ? `RM ${o.price}` : t('Free')} · JUSTIN STORE</small></div>}</Link>}
+          {product ? <Link to="/store/$productId" params={{ productId: product.id }} className="plaza-media"><img src={o.image || '/placeholder.svg'} alt={t(o.title)} loading="lazy" /></Link> : <Link to="/store/$productId" params={{ productId: o.id }} className="plaza-media">{o.image ? <img src={o.image} alt={t(o.title)} loading="lazy" /> : <EventAutoCover title={t(o.title)} sport={findMerchant(o.merchantId)?.sport ?? ''} label={t(o.kind === 'membership' ? 'Membership' : 'Products')} />}</Link>}
           <div className="plaza-card-body">
             <div className="plaza-card-meta"><span>{t(o.kind === 'membership' ? 'Membership' : 'Products')}</span>{seller && <Link to={seller.to} params={{ id: seller.id }} className="plaza-club-tag">{seller.name}<ArrowUpRight size={12} /></Link>}</div>
             <Link to="/store/$productId" params={{ productId: product?.id ?? o.id }} className="plaza-caption">{t(o.title)}</Link>
-            <div className="plaza-card-actions"><strong>{o.price ? `RM ${o.price}` : t('Free')}</strong>{product ? <StoreProductActions product={product} compact /> : <Link to="/store/$productId" params={{ productId: o.id }} className="text-sm font-semibold text-primary">{t('View details')} ↗</Link>}</div>
+            <div className="plaza-card-actions"><strong>{o.price ? `RM ${o.price}` : t('Free')}</strong><Link to="/store/$productId" params={{ productId: product?.id ?? o.id }} className="text-sm font-semibold text-primary">View Details ↗</Link></div>
           </div>
         </article>;
       })}</div>)}</div>
