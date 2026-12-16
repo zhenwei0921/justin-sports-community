@@ -1,10 +1,8 @@
-import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { ArrowUpRight, Heart, ShoppingBag, ShoppingCart, UserRound, Package, PackageCheck, Ticket, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { QuickCheckout } from '@/components/quick-checkout';
 import { merchantOffers, type Offer } from '@/lib/phase-two';
 import { findMerchant } from '@/lib/catalog';
 import { listShopProducts } from '@/lib/shop-products.functions';
@@ -18,7 +16,6 @@ type Item = { offer: Offer; seller: { to: '/merchants/$id' | '/members/$id'; id:
 /** Store 2.0 embedded in Community: icon sub-navigation and the familiar two-column masonry wall. */
 export function StoreWall() {
   const t = useCommunityText();
-  const [offer, setOffer] = useState<Offer | null>(null);
   const [section, setSection] = useState<'shop'|'cart'|'wishlist'|'orders'|'vouchers'|'addresses'|'sellerOrders'|'myProducts'>('shop');
   const loadProducts = useServerFn(listShopProducts);
   const listed = useQuery({ queryKey: ['shop-products'], queryFn: () => loadProducts() });
@@ -57,6 +54,5 @@ export function StoreWall() {
       })}</div>)}</div>
       {!items.length && <div className="arena-empty"><h2>{t('No products yet.')}</h2></div>}
     </> : <StoreAccountPanel products={products} initialTab={section} />}
-    <QuickCheckout offer={offer} onClose={() => setOffer(null)} />
   </>;
 }
