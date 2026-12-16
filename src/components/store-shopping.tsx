@@ -3,7 +3,7 @@ import { useServerFn } from '@tanstack/react-start';
 import { useAccount } from '@/components/account-provider';
 import { loadStoreAccount, saveStoreAccount } from '@/lib/store-account.functions';
 import { Link } from '@tanstack/react-router';
-import { Heart, ShoppingCart, Package, Ticket, MapPin, Trash2, Minus, Plus } from 'lucide-react';
+import { Heart, ShoppingCart, Package, PackageCheck, Ticket, MapPin, Trash2, Minus, Plus, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { ShopProduct } from '@/lib/shop-products';
 
@@ -71,7 +71,55 @@ export function StoreProductActions({ product, compact = false }: { product: Sho
 
   </div>;
 }
-export function StoreAccountPanel({ products, initialTab = 'cart' }: { products: ShopProduct[]; initialTab?: 'orders'|'cart'|'vouchers'|'addresses'|'wishlist' }) {
+import { listMySellerOrders, updateSellerStoreOrder } from '@/lib/store-orders.functions';
+
+
+type SellerOrderRow = { id:string; order_number:string; buyer_id:string; items:{productId:string;title:string;price:number;quantity:number;imagePath?:string}[]; delivery_address:{name:string;phone:string;address:string;city:string;postcode:string}; subtotal:number; status:string; tracking_number:string|null; created_at:string };
+function SellerOrdersPanel() {
+  const { user } = useAccount();
+  const loadOrders = useServerFn(listMySellerOrders);
+  const updateOrder = useServerFn(updateSellerStoreOrder);
+  const [orders,setOrders] = useState<SellerOrderRow[]>([]);
+  const [loading,setLoading] = useState(true);
+  const [error,setError] = useState('');
+  const [busyId,setBusyId] = useState<string|null>(null);
+  const [tracking,setTracking] = useState<Record<string,string>>({});
+  async function refresh() {
+    if (!user) { setLoading(false); return; }
+    setLoading(true); setError('');
+    try { setOrders(await loadOrders() as SellerOrderRow[]); }
+    catch(e) { setError(e instanceof Error ? e.message : 'Seller orders could not be loaded.'); }
+    finally { setLoading(false); }
+  }
+  useEffect(() => { void refresh(); }, [user?.id]);
+  async function changeStatus(order:SellerOrderRow,status:'Processing'|'Shipped'|'Delivered'|'Cancelled') {
+    setBusyId(order.id); setError('');
+    try {
+      await updateOrder({ data:{ orderId:order.id,status,...(status==='Shipped'?{trackingNumber:tracking[order.id]??''}:{}) } });
+      await refresh();
+    } catch(e) { setError(e instanceof Error ? e.message : 'Order update failed.'); }
+    finally { setBusyId(null); }
+  }
+  if (!user) return <div className="rounded-xl border p-4 text-sm text-muted-foreground">Sign in with the seller account that listed the products to manage incoming orders.</div>;
+  return <div className="space-y-4">
+    <div className="flex items-center justify-between gap-3"><div><h2 className="font-semibold">Seller order management</h2><p className="text-sm text-muted-foreground">Orders for products listed by your signed-in account.</p></div><Button size="sm" variant="outline" onClick={()=>void refresh()} disabled={loading}><RefreshCw size={15}/>Refresh</Button></div>
+    {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
+    {loading?<p className="text-sm text-muted-foreground">Loading seller orders…</p>:!orders.length?<p className="rounded-xl border p-4 text-sm text-muted-foreground">No orders have been placed for your products yet.</p>:orders.map(order=><article key={order.id} className="rounded-xl border p-4 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2"><div><b>{order.order_number}</b><p className="text-xs text-muted-foreground">{new Date(order.created_at).toLocaleString()}</p></div><span className="rounded-full bg-muted px-3 py-1 text-xs">{order.status}</span></div>
+      <div className="space-y-2">{order.items.map((item,index)=><div key={item.productId+'-'+index} className="flex justify-between gap-3 text-sm"><span className="min-w-0">{item.title} × {item.quantity}</span><b>RM {(item.price*item.quantity).toFixed(2)}</b></div>)}</div>
+      <div className="border-t pt-3 text-sm"><b>Deliver to</b><p>{order.delivery_address.name} · {order.delivery_address.phone}</p><p>{order.delivery_address.address}, {order.delivery_address.city} {order.delivery_address.postcode}</p></div>
+      <div className="flex flex-wrap items-center justify-between gap-3"><b>RM {Number(order.subtotal).toFixed(2)}</b><div className="flex flex-wrap gap-2">
+        {order.status==='Pending payment'&&<><Button size="sm" onClick={()=>void changeStatus(order,'Processing')} disabled={busyId===order.id}>Confirm & prepare</Button><Button size="sm" variant="outline" onClick={()=>void changeStatus(order,'Cancelled')} disabled={busyId===order.id}>Cancel</Button></>}
+        {order.status==='Processing'&&<><input aria-label="Tracking number" placeholder="Tracking number (optional)" className="h-9 w-44 rounded-md border bg-background px-2 text-sm" value={tracking[order.id]??order.tracking_number??''} onChange={e=>setTracking(s=>({...s,[order.id]:e.target.value}))}/><Button size="sm" onClick={()=>void changeStatus(order,'Shipped')} disabled={busyId===order.id}>Mark shipped</Button></>}
+        {order.status==='Shipped'&&<Button size="sm" onClick={()=>void changeStatus(order,'Delivered')} disabled={busyId===order.id}>Mark delivered</Button>}
+      </div></div>
+      {order.tracking_number&&<p className="text-xs text-muted-foreground">Tracking: {order.tracking_number}</p>}
+    </article>)}
+    <p className="text-xs text-muted-foreground">Payment gateway is not connected. Confirm payment outside JustIn before accepting an order for preparation.</p>
+  </div>;
+}
+
+export function StoreAccountPanel({ products, initialTab = 'cart' }: { products: ShopProduct[]; initialTab?: 'orders'|'cart'|'vouchers'|'addresses'|'wishlist'|'sellerOrders' }) {
   const { state, setState, setQty } = useStoreState();
   const tab = initialTab;
   const [address, setAddress] = useState({ name:'', phone:'', address:'', city:'', postcode:'' });
@@ -87,14 +135,14 @@ export function StoreAccountPanel({ products, initialTab = 'cart' }: { products:
     const itemSnapshots = cartItems.map(x => ({ productId: x.productId, title: x.product.title, image: x.product.image, price: x.product.price, quantity: x.quantity }));
     setState(s => ({ ...s, orders: [{ id: 'JI-' + Date.now().toString().slice(-8), createdAt: new Date().toISOString(), items: s.cart, itemSnapshots, deliveryAddress: selectedAddress, total, status: 'Pending payment' }, ...s.orders], cart: [] }));
   }
-  const sectionTitle = ({ cart: 'Cart', wishlist: 'Wishlist', orders: 'My Orders', vouchers: 'Voucher Wallet', addresses: 'Address Book' } as const)[tab];
+  const sectionTitle = ({ cart: 'Cart', wishlist: 'Wishlist', orders: 'My Orders', vouchers: 'Voucher Wallet', addresses: 'Address Book', sellerOrders: 'Seller Orders' } as const)[tab];
   return <section className="site-container section">
     <p className="section-label">JUSTIN STORE</p><h1 className="section-heading">{sectionTitle}</h1>
     
     {tab==='cart' && <div className="space-y-4">{cartItems.length ? <>{cartItems.map(x=><article key={x.productId} className="flex gap-4 border rounded-xl p-3 items-center"><img src={x.product.image} alt="" className="w-20 h-20 rounded-lg object-cover"/><div className="flex-1 min-w-0"><b>{x.product.title}</b><p>RM {x.product.price.toFixed(2)}</p><div className="flex items-center gap-2 mt-2"><Button size="icon" variant="outline" onClick={()=>setQty(x.productId,x.quantity-1)}><Minus/></Button>{x.quantity}<Button size="icon" variant="outline" onClick={()=>setQty(x.productId,x.quantity+1)}><Plus/></Button></div></div><Button variant="ghost" size="icon" onClick={()=>setQty(x.productId,0)}><Trash2/></Button></article>)}<div className="rounded-xl border p-3 space-y-2"><div className="flex items-center justify-between gap-2"><b>Delivery address</b><span className="text-xs text-muted-foreground">{state.addresses.length} saved</span></div>{state.addresses.length ? <select aria-label="Select delivery address" className="w-full rounded-md border bg-background px-3 py-2 text-sm" value={selectedAddress?.id ?? ''} onChange={e=>setSelectedAddressId(e.target.value)}>{state.addresses.map(a=><option key={a.id} value={a.id}>{a.name} · {a.address}, {a.city}{a.isDefault?' (Default)':''}</option>)}</select> : <p className="text-sm text-muted-foreground">Add a delivery address in Addresses before placing an order.</p>}{selectedAddress&&<p className="text-sm text-muted-foreground">{selectedAddress.phone} · {selectedAddress.address}, {selectedAddress.city} {selectedAddress.postcode}</p>}</div><div className="flex justify-between font-bold text-lg"><span>Subtotal</span><span>RM {total.toFixed(2)}</span></div><Button onClick={placeDemoOrder} disabled={!selectedAddress}>Place demo order</Button><p className="text-sm text-muted-foreground">Demo order only — payment gateway is not connected.</p></> : <p>Your cart is empty.</p>}</div>}
     {tab==='wishlist' && <div className="program-grid">{products.filter(p=>state.wishlist.includes(p.id)).map(p=><article className="program-item" key={p.id}><Link to="/store/$productId" params={{productId:p.id}}><img className="program-photo" src={p.image} alt={p.title}/><h3>{p.title}</h3></Link><b>RM {p.price.toFixed(2)}</b><StoreProductActions product={p} compact/></article>)}{!state.wishlist.length && <p>Your wishlist is empty.</p>}</div>}
     {tab==='orders' && <div className="space-y-3">{state.orders.map(o=>{const expanded=expandedOrderId===o.id;const count=o.itemSnapshots?.reduce((n,x)=>n+x.quantity,0) ?? o.items.reduce((n,x)=>n+x.quantity,0);const stageIndex=ORDER_STAGES.indexOf(o.status as (typeof ORDER_STAGES)[number]);return <article className="border rounded-xl p-4" key={o.id}><div className="flex flex-wrap items-center justify-between gap-2"><div><b>{o.id}</b><p className="text-xs text-muted-foreground">{new Date(o.createdAt).toLocaleString()}</p></div><span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">{o.status}</span></div>{o.status==='Cancelled' ? <p className="mt-3 rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">This order was cancelled.</p> : <div className="mt-4 grid grid-cols-4 gap-2" aria-label="Order progress">{ORDER_STAGES.map((stage,index)=><div key={stage} className="min-w-0"><div className={`h-1.5 rounded-full ${stageIndex>=index?'bg-primary':'bg-muted'}`} /><p className={`mt-1 text-[10px] leading-tight ${stageIndex===index?'font-semibold text-foreground':'text-muted-foreground'}`}>{stage}</p></div>)}</div>}<div className="mt-3 flex flex-wrap items-center justify-between gap-3"><p className="text-sm">{count} item(s) · <b>RM {o.total.toFixed(2)}</b></p><div className="flex gap-2"><Button size="sm" variant="outline" onClick={()=>setExpandedOrderId(expanded?null:o.id)}>{expanded?'Hide details':'View details'}</Button>{o.status==='Pending payment' && <Button size="sm" variant="ghost" onClick={()=>setState(s=>({...s,orders:s.orders.map(x=>x.id===o.id?{...x,status:'Cancelled'}:x)}))}>Cancel order</Button>}</div></div>{expanded && <div className="mt-4 border-t pt-4 space-y-3">{o.itemSnapshots?.length ? <div className="space-y-2">{o.itemSnapshots.map((item,i)=><div key={item.productId+'-'+i} className="flex items-center gap-3 text-sm"><img src={item.image} alt="" className="h-12 w-12 rounded-lg object-cover"/><span className="min-w-0 flex-1">{item.title} × {item.quantity}</span><b>RM {(item.price*item.quantity).toFixed(2)}</b></div>)}</div> : <p className="text-sm text-muted-foreground">Item details are unavailable for this older order.</p>}{o.deliveryAddress ? <div className="border-t pt-3 text-sm"><b>Delivery address</b><p>{o.deliveryAddress.name} · {o.deliveryAddress.phone}</p><p>{o.deliveryAddress.address}, {o.deliveryAddress.city} {o.deliveryAddress.postcode}</p></div> : <p className="text-sm text-muted-foreground">No delivery address was saved for this order.</p>}<div className="border-t pt-3 flex justify-between font-semibold"><span>Order total</span><span>RM {o.total.toFixed(2)}</span></div></div>}</article>})}{!state.orders.length && <p>No orders yet.</p>}</div>}
-    {tab==='vouchers' && <div className="border rounded-xl p-4"><Ticket/><h3 className="font-semibold mt-2">Your voucher wallet</h3><p className="text-muted-foreground text-sm">Vouchers issued to your account will appear here. No sample discounts are applied.</p></div>}
+    {tab==='sellerOrders' && <SellerOrdersPanel/>}\n    {tab==='vouchers' && <div className="border rounded-xl p-4"><Ticket/><h3 className="font-semibold mt-2">Your voucher wallet</h3><p className="text-muted-foreground text-sm">Vouchers issued to your account will appear here. No sample discounts are applied.</p></div>}
     {tab==='addresses' && <div className="grid gap-4 md:grid-cols-2"><form className="grid gap-2" onSubmit={e=>{e.preventDefault();setState(s=>({...s,addresses:editingAddressId?s.addresses.map(a=>a.id===editingAddressId?{...a,...address}:a):[...s.addresses,{...address,id:crypto.randomUUID(),isDefault:s.addresses.length===0}]}));setAddress({name:'',phone:'',address:'',city:'',postcode:''});setEditingAddressId(null);}}><h3 className="font-semibold">{editingAddressId?'Edit delivery address':'Add delivery address'}</h3>{(['name','phone','address','city','postcode'] as const).map(k=><input key={k} required placeholder={k==='name'?'Full name':k==='phone'?'Phone number':k==='address'?'Street address':k==='city'?'City / State':'Postcode'} value={address[k]} onChange={e=>setAddress(a=>({...a,[k]:e.target.value}))} className="border rounded-md px-3 py-2 bg-background"/>)}<div className="flex gap-2"><Button type="submit">{editingAddressId?'Update address':'Save address'}</Button>{editingAddressId&&<Button type="button" variant="outline" onClick={()=>{setEditingAddressId(null);setAddress({name:'',phone:'',address:'',city:'',postcode:''});}}>Cancel</Button>}</div></form><div className="space-y-2">{state.addresses.map(a=><article key={a.id} className="border rounded-xl p-3"><b>{a.name} {a.isDefault?'· Default':''}</b><p>{a.phone}</p><p>{a.address}, {a.city} {a.postcode}</p><div className="flex flex-wrap gap-2 mt-2"><Button size="sm" variant="outline" onClick={()=>{setEditingAddressId(a.id);setAddress({name:a.name,phone:a.phone,address:a.address,city:a.city,postcode:a.postcode});}}>Edit</Button><Button size="sm" variant="outline" onClick={()=>setState(s=>({...s,addresses:s.addresses.map(x=>({...x,isDefault:x.id===a.id}))}))}>Set default</Button><Button size="sm" variant="ghost" onClick={()=>{setState(s=>({...s,addresses:s.addresses.filter(x=>x.id!==a.id)}));if(editingAddressId===a.id){setEditingAddressId(null);setAddress({name:'',phone:'',address:'',city:'',postcode:''});}}}>Delete</Button></div></article>)}{!state.addresses.length&&<p>No saved addresses yet.</p>}</div></div>}
   </section>;
 }
