@@ -44,7 +44,7 @@ function StorePage() {
         <strong>RM {p.price.toFixed(2)}</strong><p>{p.description}</p>
         <StoreProductActions product={p} compact/>
         <ProductPhotos product={p}/>
-        <Link to="/members/$id" params={{id:p.sellerKey}} className="text-primary store-merchant">View store / merchant products ↗</Link>
+        <Link to="/merchants/$id" params={{id:p.sellerKey}} className="text-primary store-merchant">View store / merchant products ↗</Link>
       </article>)}
       {products.map(o => { const merchant = findMerchant(o.merchantId); return <div key={o.id}><OfferCard offer={o} onSelect={setOffer}/>{merchant && <Link to="/merchants/$id" params={{id:merchant.id}} className="text-primary store-merchant">{merchant.name}</Link>}</div>; })}
     </div>
