@@ -60,6 +60,22 @@ export const createStoreOrders = createServerFn({ method: 'POST' }).middleware([
     return { orders: inserted.data ?? [] };
   });
 
+/** Buyers may cancel only their own orders while payment is still pending. */
+export const cancelMyStoreOrder = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ orderNumber: z.string().trim().min(1).max(40) }).parse(input))
+  .handler(async ({ data, context }) => {
+    const db = context.supabase as any;
+    const result = await db.from('store_orders')
+      .update({ status: 'Cancelled', updated_at: new Date().toISOString() })
+      .eq('order_number', data.orderNumber)
+      .eq('buyer_id', context.userId)
+      .eq('status', 'Pending payment')
+      .select('id,order_number,status,updated_at')
+      .maybeSingle();
+    if (result.error || !result.data) throw new Error('This order can no longer be cancelled.');
+    return result.data;
+  });
+
 /** Buyer view: RLS limits this result to the signed-in buyer. */
 export const listMyStoreOrders = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
