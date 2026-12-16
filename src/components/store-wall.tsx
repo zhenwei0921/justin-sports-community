@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { ArrowUpRight, Heart, ShoppingBag, ShoppingCart, UserRound, Package, Ticket, MapPin } from 'lucide-react';
+import { ArrowUpRight, Heart, ShoppingBag, ShoppingCart, UserRound, Package, PackageCheck, Ticket, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { QuickCheckout } from '@/components/quick-checkout';
 import { merchantOffers, type Offer } from '@/lib/phase-two';
@@ -19,7 +19,7 @@ type Item = { offer: Offer; seller: { to: '/merchants/$id' | '/members/$id'; id:
 export function StoreWall() {
   const t = useCommunityText();
   const [offer, setOffer] = useState<Offer | null>(null);
-  const [section, setSection] = useState<'shop'|'cart'|'wishlist'|'orders'|'vouchers'|'addresses'>('shop');
+  const [section, setSection] = useState<'shop'|'cart'|'wishlist'|'orders'|'vouchers'|'addresses'|'sellerOrders'>('shop');
   const loadProducts = useServerFn(listShopProducts);
   const listed = useQuery({ queryKey: ['shop-products'], queryFn: () => loadProducts() });
   const { state } = useStoreState();
@@ -35,6 +35,7 @@ export function StoreWall() {
     { id: 'orders', label: 'Orders', icon: Package },
     { id: 'vouchers', label: 'Vouchers', icon: Ticket },
     { id: 'addresses', label: 'Addresses', icon: MapPin },
+    { id: 'sellerOrders', label: 'Seller orders', icon: PackageCheck },
   ] as const;
   return <>
     <nav className="flex items-center gap-2 overflow-x-auto border-b border-border px-1 py-3" aria-label={t('Store sections')}>
