@@ -6,6 +6,8 @@ import { ArrowLeft, ChevronLeft, ChevronRight, ImageOff, Store } from 'lucide-re
 import { Button } from '@/components/ui/button';
 import { listShopProducts } from '@/lib/shop-products.functions';
 import { StoreProductActions } from '@/components/store-shopping';
+import { merchantOffers } from '@/lib/phase-two';
+import { findMerchant } from '@/lib/catalog';
 
 export const Route = createFileRoute('/store/$productId')({ component: ProductPage });
 
@@ -14,11 +16,14 @@ function ProductPage() {
   const load = useServerFn(listShopProducts);
   const { data = [], isPending, isError, refetch } = useQuery({ queryKey: ['shop-products'], queryFn: () => load() });
   const product = data.find(p => p.id === productId);
+  const offer = merchantOffers.find(item => item.id === productId && (item.kind === 'product' || item.kind === 'membership'));
+  const merchant = offer ? findMerchant(offer.merchantId) : null;
   const [activePhoto, setActivePhoto] = useState(0);
   const [quantity, setQuantity] = useState(1);
 
   if (isPending) return <section className="section site-container"><div className="animate-pulse grid gap-8 md:grid-cols-2"><div className="aspect-square rounded-2xl bg-muted"/><div className="space-y-4"><div className="h-8 w-2/3 rounded bg-muted"/><div className="h-6 w-1/3 rounded bg-muted"/><div className="h-24 rounded bg-muted"/></div></div></section>;
   if (isError) return <section className="section site-container"><p className="text-destructive">Product details could not be loaded.</p><Button variant="outline" onClick={() => void refetch()}>Try again</Button><div className="mt-4"><Link to="/store">Back to Store</Link></div></section>;
+  if (!product && offer) return <section className="section site-container"><Link to="/store" className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground"><ArrowLeft size={16}/>Back to Store</Link><div className="grid items-start gap-8 md:grid-cols-2"><div className="overflow-hidden rounded-2xl border bg-muted">{offer.image ? <img src={offer.image} alt={offer.title} className="aspect-square w-full object-cover"/> : <div className="grid aspect-square place-items-center p-8 text-center"><span className="section-label">JUSTIN STORE</span><h2 className="mt-3 text-3xl font-bold">{offer.title}</h2></div>}</div><div className="space-y-5"><p className="section-label">JUSTIN STORE · {offer.kind === 'membership' ? 'MEMBERSHIP' : 'CLUB PRODUCT'}</p><h1 className="text-3xl font-bold">{offer.title}</h1><p className="text-2xl font-bold">RM {offer.price.toFixed(2)}</p><p className="whitespace-pre-wrap text-sm leading-7 text-muted-foreground">{offer.description}</p>{merchant && <div className="rounded-xl border p-4"><p className="text-xs text-muted-foreground">PROVIDED BY</p><Link to="/merchants/$id" params={{id:merchant.id}} className="font-semibold text-primary">{merchant.name} ↗</Link></div>}<p className="rounded-xl bg-muted p-4 text-sm text-muted-foreground">This is a club catalogue offer. The merchant must publish it as a real Store product before Add to Cart and seller order tracking can be enabled. No payment or membership is activated from this preview.</p></div></div></section>;
   if (!product) return <section className="section site-container"><h1 className="text-2xl font-bold">Product not found</h1><p className="mt-2 text-muted-foreground">This product may have been removed or is no longer available.</p><Link className="mt-4 inline-flex text-primary" to="/store">Back to Store</Link></section>;
 
   const photos = product.photos.length ? product.photos : product.image ? [{ path: 'cover', url: product.image }] : [];
@@ -62,7 +67,7 @@ function ProductPage() {
             </div>
           </div>
           <StoreProductActions product={product} quantity={quantity}/>
-          <p className="text-xs text-muted-foreground">Add to Cart saves this quantity to your JustIn Store cart. Payment and checkout are not connected yet.</p>
+          <p className="text-xs text-muted-foreground">Add to Cart saves this quantity to your JustIn Store cart. Checkout is a test flow; no payment gateway is connected.</p>
         </div>
 
         <div className="rounded-2xl border p-4">
