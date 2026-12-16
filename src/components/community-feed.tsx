@@ -36,6 +36,19 @@ export function CommunityFeed({ selectedPost }: { selectedPost?: string }) {
   const [clubSport, setClubSport] = useState('All');
   const [videoOnly, setVideoOnly] = useState(false);
   const [storeOpen, setStoreOpen] = useState(false);
+  // Restore the embedded Community > Store tab and its scroll position after a product detail visit.
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem('justin-community-store-return');
+      if (!saved) return;
+      sessionStorage.removeItem('justin-community-store-return');
+      const position = JSON.parse(saved) as { scrollY?: number };
+      setStoreOpen(true);
+      requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo({ top: Math.max(0, position.scrollY ?? 0), behavior: 'instant' as ScrollBehavior })));
+    } catch {
+      sessionStorage.removeItem('justin-community-store-return');
+    }
+  }, []);
   const [sport, setSport] = useState('');
   const [sort, setSort] = useState<CommunityPreferences['sort']>('interests');
   const [filtersOpen, setFiltersOpen] = useState(false);
