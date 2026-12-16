@@ -6,6 +6,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -135,6 +136,8 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const pathname = useRouterState({ select: state => state.location.pathname });
+  const isProductDetails = /^\/store\/[^/]+\/?$/.test(pathname);
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -142,10 +145,10 @@ function RootComponent() {
         <AccountProvider>
         <AppExperienceProvider>
         <LinYuChatProvider>
-        <Header />
-        <main><RouteBack /><Outlet /></main>
-        <Footer />
-        <SportSurvey />
+        {!isProductDetails && <Header />}
+        <main className={isProductDetails ? 'min-h-screen' : undefined}>{!isProductDetails && <RouteBack />}<Outlet /></main>
+        {!isProductDetails && <Footer />}
+        {!isProductDetails && <SportSurvey />
         </LinYuChatProvider>
         </AppExperienceProvider>
         </AccountProvider>
