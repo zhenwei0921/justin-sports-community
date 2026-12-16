@@ -4,7 +4,7 @@ import { Heart, ShoppingCart, Package, PackageCheck, Ticket, MapPin, ShoppingBag
 import { Button } from '@/components/ui/button';
 import { EventAutoCover } from '@/components/event-cover';
 import { merchantOffers } from '@/lib/phase-two';
-import { productOffer } from '@/lib/shop-products';
+import { demoOfferProduct, productOffer } from '@/lib/shop-products';
 import { findMerchant } from '@/lib/catalog';
 import { resolveStoreSellerName, useStoreSellerDirectory } from '@/lib/store-seller';
 import { useCommunityText } from '@/lib/community';
@@ -31,10 +31,11 @@ function StorePage() {
   const loadProducts = useServerFn(listShopProducts);
   const listed = useQuery({ queryKey: ['shop-products'], queryFn: () => loadProducts() });
   const { state } = useStoreState();
-  const accountProducts = listed.data ?? [];
+  const listedProducts = listed.data ?? [];
+  const offers = merchantOffers.filter(o => o.kind === 'product' || o.kind === 'membership');
+  const accountProducts = [...listedProducts, ...offers.map(demoOfferProduct)];
   const sellerDirectory = useStoreSellerDirectory();
   const sellerName = (key: string) => resolveStoreSellerName(key, sellerDirectory);
-  const offers = merchantOffers.filter(o => o.kind === 'product' || o.kind === 'membership');
   const nav = [
     { id: 'shop', label: 'Shop', icon: ShoppingBag },
     { id: 'cart', label: 'Cart', icon: ShoppingCart, count: state.cart.reduce((n,x)=>n+x.quantity,0) },
@@ -58,7 +59,7 @@ function StorePage() {
     </nav>
     {section === 'shop' ? <>
       <div className="program-grid">
-        {accountProducts.map(p => {
+        {listedProducts.map(p => {
           const offer = productOffer(p);
           return <article className="program-item" key={p.id}>
             <Link to="/store/$productId" params={{ productId: p.id }}>
@@ -84,7 +85,7 @@ function StorePage() {
           </article>;
         })}
       </div>
-      {!accountProducts.length && <p className="text-muted-foreground mt-6">No member products listed yet. Browse club memberships and programmes above.</p>}
+      {!listedProducts.length && !offers.length && <p className="text-muted-foreground mt-6">No member products listed yet. Browse club memberships and programmes above.</p>}
     </>: <StoreAccountPanel products={accountProducts} initialTab={section} />}
   </section>;
 }
