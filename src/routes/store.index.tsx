@@ -9,7 +9,7 @@ import { findMerchant } from '@/lib/catalog';
 import { useCommunityText } from '@/lib/community';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { ProductPhotos } from '@/components/add-product';
+import { AddProduct, ProductPhotos } from '@/components/add-product';
 import { listShopProducts } from '@/lib/shop-products.functions';
 import { StoreAccountPanel, useStoreState } from '@/components/store-shopping';
 
@@ -45,7 +45,7 @@ function StorePage() {
   return <section className="section site-container store-page">
     <div className="section-head">
       <div><p className="section-label mb-4">{t('JustIn Store')}</p><h1 className="section-heading">{section === 'shop' ? <>{t('GEAR UP.')} <em>{t('JOIN IN.')}</em></> : <>{t(nav.find(x=>x.id===section)?.label ?? 'Store')}</>}</h1></div>
-      <div className="flex flex-wrap gap-2"></div>
+      <div className="flex flex-wrap gap-2"><AddProduct/></div>
       <p className="section-intro">{t('Training shirts, memberships and more from our clubs and academies. Sample prices — no real payments yet.')}</p>
     </div>
     <nav className="flex items-center gap-2 overflow-x-auto border-b border-border px-1 py-3 mb-6" aria-label={t('Store sections')}>
