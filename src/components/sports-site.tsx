@@ -1,3 +1,4 @@
+import { merchantAvatar } from '@/lib/default-avatar';
 import { sportWordmarks } from '@/lib/catalog';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -100,7 +101,7 @@ export function SportCard({ sport }: { sport: Sport }) {
 }
 export function MerchantCard({ m }: { m: Merchant }) {
   const { t } = useLang();
-  return <Link to="/merchants/$id" params={{ id: m.id }} className="club-tile merchant-card">{m.image && <img src={m.image} alt={m.name} width={768} height={768} loading="lazy" />}{m.official && <span className="tile-tag">{t('Official')}</span>}<div className="tile-content"><h3>{m.name}</h3><p>{t(m.region)}</p></div></Link>;
+  return <Link to="/merchants/$id" params={{ id: m.id }} className="club-tile merchant-card"><img src={m.image || merchantAvatar(m.sport)} alt={m.name} width={768} height={768} loading="lazy" />{m.official && <span className="tile-tag">{t('Official')}</span>}<div className="tile-content"><h3>{m.name}</h3><p>{t(m.region)}</p></div></Link>;
 }
 export function ClubPage({ id }: { id: string }) {
   const { t, lang } = useLang();
