@@ -11,7 +11,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { AddProduct, ProductPhotos } from '@/components/add-product';
 import { listShopProducts } from '@/lib/shop-products.functions';
-import { StoreAccountPanel, StoreProductActions, useStoreState } from '@/components/store-shopping';
+import { StoreAccountPanel, useStoreState } from '@/components/store-shopping';
 
 export const Route = createFileRoute('/store/')({
   head: () => ({ meta: [
