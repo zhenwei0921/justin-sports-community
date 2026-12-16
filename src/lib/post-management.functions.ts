@@ -44,6 +44,7 @@ export const managePost = createServerFn({ method: 'POST' }).middleware([require
         for (const item of data.photoItems) if (item.source === 'new' && !validatePostPhotoPath(item.path, context.userId)) throw new Error('These photos do not belong to you.');
         edit.photos = photos;
       }
+      if (data.tags) edit.tags = data.tags;
       if (data.videoPoster !== undefined) {
         if (data.videoPoster && !validatePostPhotoPath(data.videoPoster, context.userId)) throw new Error('Invalid video cover.');
         edit.video_poster_path = data.videoPoster;

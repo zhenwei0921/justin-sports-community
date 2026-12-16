@@ -1537,3 +1537,6 @@ html, body { overscroll-behavior-x: none; }
 .cc-lib-picked img { width: 100%; height: 100%; object-fit: cover; }
 .cc-lib-picked > div > button { position: absolute; top: 2px; right: 2px; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 999px; background: color-mix(in oklab, var(--background) 80%, transparent); }
 .cc-lib-pick { display: grid; place-items: center; align-content: center; gap: 0.25rem; border: 1px dashed var(--border); font-size: 0.7rem; font-weight: 700; color: var(--muted-foreground); }
+
+.post-editor-selects { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.post-editor-body select { width: 100%; min-width: 0; border: 1px solid var(--input); border-radius: var(--radius); padding: .5rem; background: var(--background); color: var(--foreground); font-weight: 400; margin-top: .25rem; }

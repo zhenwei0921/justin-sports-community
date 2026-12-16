@@ -9,6 +9,11 @@ import { MoreHorizontal, Pencil, Bookmark, Archive, Trash2, RotateCcw, X, Chevro
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from './ui/sheet';
 import { LocationPicker } from './location-picker';
 import { sports } from '@/lib/catalog';
+import { postBackgrounds } from '@/lib/post-backgrounds';
+import { useArenaEvents } from '@/lib/phase-two';
+import { useNow } from '@/hooks/use-now';
+import { eventPhase } from '@/lib/club-schedule';
+import { canOpenEvent } from '@/lib/event-registration';
 import { isAmbassador, postCategories } from '@/lib/posts';
 import { findCity } from '@/lib/geo';
 import { useLang } from '@/lib/i18n';
@@ -21,8 +26,8 @@ import { managePost } from '@/lib/post-management.functions';
 import { useOwnedPages } from '@/lib/publish-as';
 import { canManagePost } from '@/lib/profile-management';
 import { MAX_POST_PHOTOS, type Post } from '@/lib/members';
-import { useCommunityText } from '@/lib/community';
-import { compressCommunityPhoto, readMedia } from '@/lib/community-media';
+import { useCommunityText, type PostTag } from '@/lib/community';
+import { compressCommunityPhoto, readMedia, textPostCover } from '@/lib/community-media';
 import { supabase } from '@/integrations/supabase/client';
 
 type EditPhoto = { key: string; src: string; source: 'existing' | 'new'; index?: number };
@@ -38,9 +43,12 @@ export function PostSettings({ post, saved, onSave, onChanged }: { post: Post; s
   const [poster, setPoster] = useState(post.videoPoster ?? ''); const [posterChanged, setPosterChanged] = useState(false);
   const [audio, setAudio] = useState(post.audio ?? ''); const [audioName, setAudioName] = useState(post.audioName ?? ''); const [audioChanged, setAudioChanged] = useState(false);
   const [musicOpen, setMusicOpen] = useState(false);
+  const [background, setBackground] = useState(''); const [recapId, setRecapId] = useState(() => post.tags?.find(x => x.kind === 'recap')?.id ?? '');
+  const { events: allEvents } = useArenaEvents(); const nowMs = useNow();
   const drag = useDragReorder((from, to) => setPhotos(current => reorder(current, from, to)));
   const addPhotos = useRef<HTMLInputElement>(null); const replacePhoto = useRef<HTMLInputElement>(null); const replaceAt = useRef<number | null>(null);
   const pickPoster = useRef<HTMLInputElement>(null); const pickAudio = useRef<HTMLInputElement>(null);
+  const recapChoices = allEvents.filter(e => e.id === recapId || (canOpenEvent(e) && ['live', 'past'].includes(eventPhase(e.date, nowMs, e.endsAt))));
   const authorKey = post.cloud || isAmbassador(post.memberId) ? post.memberId : 'justin-sports';
   // Only the identity in use manages its own posts and the pages it owns; other identities on the account see no controls.
   if (!user || !canManagePost(authorKey, actor, owned.map(p => p.id))) return null;
@@ -49,7 +57,7 @@ export function PostSettings({ post, saved, onSave, onChanged }: { post: Post; s
   const stop = (e: { stopPropagation: () => void }) => e.stopPropagation();
   function openEdit() {
     setText(post.text); setSport(post.sport); setCategory(post.category ?? 'Lifestyle'); setRegion(post.region ?? ''); setPhotos(initialPhotos(post));
-    setPoster(post.videoPoster ?? ''); setPosterChanged(false); setAudio(post.audio ?? ''); setAudioName(post.audioName ?? ''); setAudioChanged(false); setError(''); later('edit');
+    setPoster(post.videoPoster ?? ''); setPosterChanged(false); setAudio(post.audio ?? ''); setAudioName(post.audioName ?? ''); setAudioChanged(false); setBackground(''); setRecapId(post.tags?.find(x => x.kind === 'recap')?.id ?? ''); setError(''); later('edit');
   }
   function move(at: number, to: number) {
     setPhotos(current => { const next = [...current]; const [item] = next.splice(at, 1); if (!item) return current; next.splice(to, 0, item); return next; });
@@ -69,13 +77,19 @@ export function PostSettings({ post, saved, onSave, onChanged }: { post: Post; s
       let rich = {};
       if (action === 'edit' && post.cloud) {
         const photoItems = [];
-        for (const photo of photos) {
+        const textOnly = !post.video && photos.length <= 1;
+        // A newly chosen text background replaces the generated cover (or creates one when the photo was removed).
+        const generated = textOnly && background && text.trim() ? await textPostCover(text.trim(), category, { background, sport }) : '';
+        const sourcePhotos: EditPhoto[] = generated ? [{ key: 'bg', src: generated, source: 'new' }] : photos;
+        for (const photo of sourcePhotos) {
           if (photo.source === 'existing' && photo.index !== undefined) photoItems.push({ source: 'existing' as const, index: photo.index });
           else photoItems.push({ source: 'new' as const, path: await upload(photo.src, 'photo', uploaded) });
         }
         const videoPoster = posterChanged ? (poster ? await upload(poster, 'photo', uploaded) : '') : undefined;
         const audioPath = audioChanged ? (audio ? await upload(audio, 'audio', uploaded) : '') : undefined;
-        rich = { sport, category: category as (typeof postCategories)[number], region: findCity(region)?.name ?? region, photoItems,
+        const otherTags = (post.tags ?? []).filter(x => x.kind !== 'recap' && !(generated && x.kind === 'bg'));
+        const tags: PostTag[] = [...otherTags, ...(recapId ? [{ kind: 'recap' as const, id: recapId }] : []), ...(generated ? [{ kind: 'bg' as const, id: background }] : [])];
+        rich = { sport, category: category as (typeof postCategories)[number], region: findCity(region)?.name ?? region, photoItems, tags,
           ...(videoPoster !== undefined ? { videoPoster } : {}), ...(audioPath !== undefined ? { audio: audioPath, audioName: audioPath ? audioName : '' } : {}) };
       }
       await change({ data: { postId: post.id, action, ...(action === 'edit' ? { text, ...rich } : {}) } });
@@ -141,8 +155,10 @@ export function PostSettings({ post, saved, onSave, onChanged }: { post: Post; s
           <input ref={pickPoster} className="hidden" type="file" accept="image/jpeg,image/png,image/webp" aria-label={L('Choose video cover', '选择视频封面')} onChange={e => void posterFile(e)} />
         </div>}
         <label className="post-editor-label">{L('Caption', '文案')}<Textarea aria-label="Edit caption" rows={4} maxLength={1500} value={text} onChange={e => setText(e.target.value)} onFocus={e => focusField(e.currentTarget)} /><span className="text-xs text-muted-foreground">{text.length}/1500</span></label>
-        {post.cloud && <><p className="post-editor-label">{L('Category', '分类')}</p><div className="post-editor-pills">{postCategories.filter(c => c !== 'AI Ambassador' || isAmbassador(post.memberId)).map(c => <button type="button" key={c} className={c === category ? 'active' : ''} onClick={() => setCategory(c)}>{t(c)}</button>)}</div>
-          <p className="post-editor-label">{L('Sport', '运动')}</p><div className="post-editor-pills">{sports.map(s => <button type="button" key={s.id} className={s.id === sport ? 'active' : ''} onClick={() => setSport(s.id)}>{zh && s.zh ? s.zh : s.name}</button>)}</div>
+        {post.cloud && <><div className="phase-form-row post-editor-selects"><label className="post-editor-label">{L('Sport', '运动')}<select value={sport} onChange={e => setSport(e.target.value)}>{sports.map(s => <option key={s.id} value={s.id}>{zh && s.zh ? s.zh : s.name}</option>)}</select></label>
+            <label className="post-editor-label">{L('Category', '分类')}<select value={category} onChange={e => setCategory(e.target.value)}>{postCategories.filter(c => c !== 'AI Ambassador' || isAmbassador(post.memberId)).map(c => <option key={c} value={c}>{t(c)}</option>)}</select></label></div>
+          {!post.video && photos.length <= 1 && <div className="composer-backgrounds" role="radiogroup" aria-label={L('Text background', '文字背景')}><span>{L('Text background (replaces the generated cover)', '文字背景（会替换自动生成的封面）')}</span><div>{postBackgrounds.map(b => <button type="button" key={b.id} role="radio" aria-checked={background === b.id} aria-label={zh ? b.zh : b.en} className={background === b.id ? 'is-active' : ''} style={{ backgroundImage: b.id === 'photo' && sports.find(x => x.id === sport)?.image ? `linear-gradient(160deg, rgb(8 16 12 / 45%), rgb(8 16 12 / 70%)), url(${sports.find(x => x.id === sport)?.image})` : `linear-gradient(150deg, ${b.colors[0]}, ${b.colors[1]})` }} onClick={() => setBackground(b.id)}><small>{zh ? b.zh : b.en}</small></button>)}</div></div>}
+          {(recapChoices.length > 0 || recapId) && <label className="post-editor-label">{L('Link to an event (photo recap)', '关联活动（返图）')}<select value={recapId} onChange={e => setRecapId(e.target.value)} aria-label={L('Link to an event', '关联活动')}><option value="">{L('Not linked', '不关联')}</option>{recapChoices.map(e => <option key={e.id} value={e.id}>{e.title}</option>)}</select></label>}
           <p className="post-editor-label">{L('Location', '地点')}</p><LocationPicker value={region} onChange={setRegion} zh={zh} allowAnywhere={false} citiesOnly />
           <div className="post-editor-media"><div className="post-editor-section-head"><p className="post-editor-label">{L('Background music', '背景音乐')}</p><Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setMusicOpen(true)}><Music2 />{L(audio ? 'Replace music' : 'Add music', audio ? '更换音乐' : '添加音乐')}</Button></div>
             {audio && <><audio className="post-editor-audio" src={audio} controls preload="metadata" /><div className="post-editor-audio-name"><span>{audioName || L('Current music', '当前音乐')}</span><Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => { setAudio(''); setAudioName(''); setAudioChanged(true); }}>{L('Remove music', '移除音乐')}</Button></div></>}

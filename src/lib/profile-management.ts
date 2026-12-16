@@ -1,4 +1,4 @@
-import { postCategories } from './posts';
+import { postCategories, postTagSchema } from './posts';
 import { z } from 'zod';
 
 export const profileKeySchema = z.string().min(1).max(100);
@@ -19,6 +19,8 @@ export const postManagementSchema = z.object({
   videoPoster: z.string().max(500).optional(),
   audio: z.string().max(500).optional(),
   audioName: z.string().max(200).optional(),
+  /** Full replacement tag list (event link, background, quick tags). */
+  tags: z.array(postTagSchema).max(10).optional(),
 }).refine(data => data.action !== 'edit' || data.text !== undefined, 'Add a caption.')
   .refine(data => !data.photoOrder || new Set(data.photoOrder).size === data.photoOrder.length, 'Each photo can appear once.')
   .refine(data => !(data.photoOrder && data.photoItems), 'Use one photo layout.')

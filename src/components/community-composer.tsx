@@ -95,7 +95,7 @@ export function CommunityComposer({ open: controlledOpen, onOpenChange, hideTrig
     try {
       const image = photos[0] ?? cover ?? (!video ? await textPostCover(text.trim(), category, { background, sport }) : undefined);
       // The video cover is metadata, not an extra photo: one selected photo + one video always makes two slides.
-      await addPost({ text: text.trim(), sport, category, region: findCity(city)?.name ?? city, photos: photos.length ? photos : !video && image ? [image] : [], ...(image ? { image } : {}), ...(video ? { video, ...(cover ? { videoPoster: cover } : {}) } : {}), ...(audio ? { audio, audioName } : {}), tags: [...tags, ...recapTag] });
+      await addPost({ text: text.trim(), sport, category, region: findCity(city)?.name ?? city, photos: photos.length ? photos : !video && image ? [image] : [], ...(image ? { image } : {}), ...(video ? { video, ...(cover ? { videoPoster: cover } : {}) } : {}), ...(audio ? { audio, audioName } : {}), tags: [...tags, ...recapTag, ...(!photos.length && !video && background !== 'photo' ? [{ kind: 'bg' as const, id: background }] : [])] });
       setOpen(false); setText(''); setPhotos([]); setVideo(undefined); setCover(undefined); setCustomCover(false); setAudio(undefined); setAudioName(''); setTags([]); setRecapId('');
     } catch (e) { setError(e instanceof Error ? e.message : t('Could not publish. Please try again.')); }
     finally { setBusy(false); }
