@@ -8,22 +8,8 @@ import { listShopProducts } from '@/lib/shop-products.functions';
 import { StoreProductActions } from '@/components/store-shopping';
 import { merchantOffers } from '@/lib/phase-two';
 import { findMerchant } from '@/lib/catalog';
-import { members } from '@/lib/members';
 
 export const Route = createFileRoute('/store/$productId')({ component: ProductPage });
-
-function getSellerDisplayName(key: string) {
-  const knownName = findMerchant(key)?.name ?? members.find(member => member.id === key)?.name;
-  if (knownName) return knownName;
-  // Existing published club identities can be stored as "club - display name - short-id".
-  const parts = key.split(' - ').map(part => part.trim()).filter(Boolean);
-  if (parts.length >= 3 && /^(club|academy|member)$/i.test(parts[0])) {
-    return parts.slice(1, -1).join(' ').toLocaleUpperCase();
-  }
-  // Never show an internal identity key as a public seller name.
-  if (/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(key) || /^[a-z]+\\s*[-_:]\\s*[0-9a-f-]{8,}$/i.test(key)) return '';
-  return key;
-}
 
 function ProductPage() {
   const { productId } = Route.useParams();
@@ -32,7 +18,6 @@ function ProductPage() {
   const product = data.find(p => p.id === productId);
   const offer = merchantOffers.find(item => item.id === productId && (item.kind === 'product' || item.kind === 'membership'));
   const merchant = offer ? findMerchant(offer.merchantId) : null;
-  const sellerDisplayName = product ? getSellerDisplayName(product.sellerKey) : '';
   const [activePhoto, setActivePhoto] = useState(0);
   const [quantity, setQuantity] = useState(1);
 
@@ -87,7 +72,7 @@ function ProductPage() {
 
         <div className="rounded-2xl border p-4">
           <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Sold by</p>
-          {sellerDisplayName ? <Link to="/members/$id" params={{id:product.sellerKey}} className="inline-flex items-center gap-2 font-semibold hover:text-primary"><span className="grid h-10 w-10 place-items-center rounded-full bg-muted"><Store size={18}/></span><span>{sellerDisplayName}</span><span aria-hidden>↗</span></Link> : <span className="inline-flex items-center gap-2 font-semibold"><span className="grid h-10 w-10 place-items-center rounded-full bg-muted"><Store size={18}/></span><span>JustIn Store Seller</span></span>}
+          <Link to="/merchants/$id" params={{id:product.sellerKey}} className="inline-flex items-center gap-2 font-semibold hover:text-primary"><span className="grid h-10 w-10 place-items-center rounded-full bg-muted"><Store size={18}/></span><span>{product.sellerKey.startsWith('club - ') ? product.sellerKey.split(' - ').slice(1, -1).join(' ').toLocaleUpperCase() : product.sellerKey}</span><span aria-hidden>↗</span></Link>
           <p className="mt-2 text-xs text-muted-foreground">Visit the seller page to explore their other products.</p>
         </div>
       </div>
