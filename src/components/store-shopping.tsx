@@ -186,7 +186,8 @@ export function StoreAccountPanel({ products, initialTab = 'cart' }: { products:
     setOrderError('');
     const itemSnapshots = cartItems.map(x => ({ productId: x.productId, title: x.product.title, image: x.product.image, price: x.product.price, quantity: x.quantity }));
     try {
-      if (user) {
+      const containsDemoProduct = cartItems.some(x => x.product.id.startsWith('demo-offer-'));
+      if (user && !containsDemoProduct) {
         const result = await createOrders({ data:{ items:cartItems.map(x=>({productId:x.productId,quantity:x.quantity})), address:{name:selectedAddress.name,phone:selectedAddress.phone,address:selectedAddress.address,city:selectedAddress.city,postcode:selectedAddress.postcode} } });
         const created: Order[] = (result.orders as any[]).map(row => ({
           id:row.order_number, createdAt:row.created_at,
