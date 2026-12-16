@@ -1,0 +1,95 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useServerFn } from '@tanstack/react-start';
+import { useAccount } from '@/components/account-provider';
+import { loadStoreAccount, saveStoreAccount } from '@/lib/store-account.functions';
+import { Link } from '@tanstack/react-router';
+import { Heart, ShoppingCart, Package, Ticket, MapPin, Trash2, Minus, Plus, ArrowRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import type { ShopProduct } from '@/lib/shop-products';
+
+type CartLine = { productId: string; quantity: number };
+type Address = { id: string; name: string; phone: string; address: string; city: string; postcode: string; isDefault: boolean };
+type Order = { id: string; createdAt: string; items: CartLine[]; total: number; status: string };
+type StoreState = { cart: CartLine[]; wishlist: string[]; addresses: Address[]; vouchers: { id: string; title: string; code: string; status: string }[]; orders: Order[] };
+const KEY = 'justin-store-v2';
+const empty: StoreState = { cart: [], wishlist: [], addresses: [], vouchers: [], orders: [] };
+function read(): StoreState { try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); return v && typeof v === 'object' ? { ...empty, ...v } : empty; } catch { return empty; } }
+const STORE_EVENT = 'justin-store-state-change';
+function publish(next: StoreState) {
+  try { localStorage.setItem(KEY, JSON.stringify(next)); window.dispatchEvent(new CustomEvent(STORE_EVENT, { detail: next })); } catch { /* storage may be unavailable */ }
+}
+export function useStoreState() {
+  const [state, setLocalState] = useState<StoreState>(empty);
+  const [ready, setReady] = useState(false);
+  const { user } = useAccount();
+  const loadRemote = useServerFn(loadStoreAccount);
+  const saveRemote = useServerFn(saveStoreAccount);
+  useEffect(() => {
+    const sync = (event: Event) => {
+      const next = (event as CustomEvent<StoreState>).detail;
+      if (next) setLocalState(next);
+    };
+    window.addEventListener(STORE_EVENT, sync);
+    setLocalState(read());
+    setReady(true);
+    return () => window.removeEventListener(STORE_EVENT, sync);
+  }, []);
+  useEffect(() => {
+    let alive = true;
+    if (!user) return;
+    void loadRemote().then(remote => {
+      if (!alive) return;
+      const next = { ...empty, ...remote };
+      setLocalState(next);
+      publish(next);
+    }).catch(() => { /* keep the local cart available if account storage is not migrated yet */ });
+    return () => { alive = false; };
+  }, [user?.id, loadRemote]);
+  const commit = (update: (current: StoreState) => StoreState) => {
+    setLocalState(current => {
+      const next = update(current);
+      publish(next);
+      if (user) void saveRemote(next).catch(() => undefined);
+      return next;
+    });
+  };
+  const setState = (update: StoreState | ((current: StoreState) => StoreState)) => {
+    commit(current => typeof update === 'function' ? (update as (current: StoreState) => StoreState)(current) : update);
+  };
+  const toggleWish = (id: string) => commit(s => ({ ...s, wishlist: s.wishlist.includes(id) ? s.wishlist.filter(x => x !== id) : [...s.wishlist, id] }));
+  const addCart = (id: string, qty = 1) => commit(s => ({ ...s, cart: s.cart.some(x => x.productId === id) ? s.cart.map(x => x.productId === id ? { ...x, quantity: Math.min(99, x.quantity + qty) } : x) : [...s.cart, { productId: id, quantity: qty }] }));
+  const setQty = (id: string, quantity: number) => commit(s => ({ ...s, cart: quantity < 1 ? s.cart.filter(x => x.productId !== id) : s.cart.map(x => x.productId === id ? { ...x, quantity: Math.min(99, quantity) } : x) }));
+  return { state, setState, toggleWish, addCart, setQty, ready };
+}
+export function StoreProductActions({ product, compact = false }: { product: ShopProduct; compact?: boolean }) {
+  const { state, toggleWish, addCart } = useStoreState();
+  const wished = state.wishlist.includes(product.id);
+  return <div className="flex flex-wrap gap-2">
+    <Button size={compact ? 'sm' : 'default'} variant="outline" aria-label="Add to wishlist" onClick={() => toggleWish(product.id)}><Heart className={wished ? 'fill-current text-red-500' : ''} />{wished ? 'Saved' : 'Wishlist'}</Button>
+    <Button size={compact ? 'sm' : 'default'} variant="outline" onClick={() => addCart(product.id)}><ShoppingCart />Add to cart</Button>
+    <Button size={compact ? 'sm' : 'default'} onClick={() => addCart(product.id)}>Buy now <ArrowRight /></Button>
+  </div>;
+}
+export function StoreAccountPanel({ products }: { products: ShopProduct[] }) {
+  const { state, setState, setQty, addCart } = useStoreState();
+  const [tab, setTab] = useState<'orders'|'cart'|'vouchers'|'addresses'|'wishlist'>('cart');
+  const [address, setAddress] = useState({ name:'', phone:'', address:'', city:'', postcode:'' });
+  const byId = useMemo(() => new Map(products.map(p => [p.id, p])), [products]);
+  const cartItems = state.cart.flatMap(line => { const p = byId.get(line.productId); return p ? [{ ...line, product: p }] : []; });
+  const total = cartItems.reduce((sum, x) => sum + x.product.price * x.quantity, 0);
+  const tabs = [{id:'orders',label:'My Orders',icon:Package},{id:'cart',label:'Cart',icon:ShoppingCart},{id:'vouchers',label:'Voucher Wallet',icon:Ticket},{id:'addresses',label:'Address Book',icon:MapPin},{id:'wishlist',label:'Wishlist',icon:Heart}] as const;
+  function placeDemoOrder() {
+    if (!cartItems.length) return;
+    setState(s => ({ ...s, orders: [{ id: 'JI-' + Date.now().toString().slice(-8), createdAt: new Date().toISOString(), items: s.cart, total, status: 'Pending payment' }, ...s.orders], cart: [] }));
+    setTab('orders');
+  }
+  return <section className="site-container section">
+    <p className="section-label">JUSTIN STORE</p><h1 className="section-heading">MY <em>SHOPPING</em></h1>
+    <div className="flex flex-wrap gap-2 my-6">{tabs.map(t => <Button key={t.id} variant={tab===t.id?'default':'outline'} onClick={()=>setTab(t.id)}><t.icon size={16}/>{t.label}</Button>)}</div>
+    {tab==='cart' && <div className="space-y-4">{cartItems.length ? <>{cartItems.map(x=><article key={x.productId} className="flex gap-4 border rounded-xl p-3 items-center"><img src={x.product.image} alt="" className="w-20 h-20 rounded-lg object-cover"/><div className="flex-1 min-w-0"><b>{x.product.title}</b><p>RM {x.product.price.toFixed(2)}</p><div className="flex items-center gap-2 mt-2"><Button size="icon" variant="outline" onClick={()=>setQty(x.productId,x.quantity-1)}><Minus/></Button>{x.quantity}<Button size="icon" variant="outline" onClick={()=>setQty(x.productId,x.quantity+1)}><Plus/></Button></div></div><Button variant="ghost" size="icon" onClick={()=>setQty(x.productId,0)}><Trash2/></Button></article>)}<div className="flex justify-between font-bold text-lg"><span>Subtotal</span><span>RM {total.toFixed(2)}</span></div><Button onClick={placeDemoOrder}>Continue to checkout</Button><p className="text-sm text-muted-foreground">Demo order only — payment gateway is not connected.</p></> : <p>Your cart is empty.</p>}</div>}
+    {tab==='wishlist' && <div className="program-grid">{products.filter(p=>state.wishlist.includes(p.id)).map(p=><article className="program-item" key={p.id}><Link to="/store/$productId" params={{productId:p.id}}><img className="program-photo" src={p.image} alt={p.title}/><h3>{p.title}</h3></Link><b>RM {p.price.toFixed(2)}</b><StoreProductActions product={p} compact/></article>)}{!state.wishlist.length && <p>Your wishlist is empty.</p>}</div>}
+    {tab==='orders' && <div className="space-y-3">{state.orders.map(o=><article className="border rounded-xl p-4" key={o.id}><div className="flex justify-between"><b>{o.id}</b><span>{o.status}</span></div><p className="text-sm text-muted-foreground">{new Date(o.createdAt).toLocaleString()}</p><p>{o.items.reduce((n,x)=>n+x.quantity,0)} item(s) · RM {o.total.toFixed(2)}</p></article>)}{!state.orders.length && <p>No orders yet.</p>}</div>}
+    {tab==='vouchers' && <div className="border rounded-xl p-4"><Ticket/><h3 className="font-semibold mt-2">Your voucher wallet</h3><p className="text-muted-foreground text-sm">Vouchers issued to your account will appear here. No sample discounts are applied.</p></div>}
+    {tab==='addresses' && <div className="grid gap-4 md:grid-cols-2"><form className="grid gap-2" onSubmit={e=>{e.preventDefault();setState(s=>({...s,addresses:[...s.addresses,{...address,id:crypto.randomUUID(),isDefault:s.addresses.length===0}]}));setAddress({name:'',phone:'',address:'',city:'',postcode:''});}}><h3 className="font-semibold">Add delivery address</h3>{(['name','phone','address','city','postcode'] as const).map(k=><input key={k} required placeholder={k==='name'?'Full name':k==='phone'?'Phone number':k==='address'?'Street address':k==='city'?'City / State':'Postcode'} value={address[k]} onChange={e=>setAddress(a=>({...a,[k]:e.target.value}))} className="border rounded-md px-3 py-2 bg-background"/ >)}<Button type="submit">Save address</Button></form><div className="space-y-2">{state.addresses.map(a=><article key={a.id} className="border rounded-xl p-3"><b>{a.name} {a.isDefault?'· Default':''}</b><p>{a.phone}</p><p>{a.address}, {a.city} {a.postcode}</p><div className="flex gap-2 mt-2"><Button size="sm" variant="outline" onClick={()=>setState(s=>({...s,addresses:s.addresses.map(x=>({...x,isDefault:x.id===a.id}))}))}>Set default</Button><Button size="sm" variant="ghost" onClick={()=>setState(s=>({...s,addresses:s.addresses.filter(x=>x.id!==a.id)}))}>Delete</Button></div></article>)}{!state.addresses.length&&<p>No saved addresses yet.</p>}</div></div>}
+  </section>;
+}
