@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { Heart, ShoppingCart, UserRound, Package, PackageCheck, Ticket, MapPin, ShoppingBag } from 'lucide-react';
+import { Heart, ShoppingCart, UserRound, Package, PackageCheck, Ticket, MapPin, ShoppingBag, ArrowUpRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { OfferCard } from '@/components/quick-checkout';
 import { merchantOffers } from '@/lib/phase-two';
+import { productOffer } from '@/lib/shop-products';
 import { findMerchant } from '@/lib/catalog';
 import { useCommunityText } from '@/lib/community';
 import { useQuery } from '@tanstack/react-query';
@@ -53,16 +55,23 @@ function StorePage() {
     </nav>
     {section === 'shop' ? <>
       <div className="program-grid">
-        {accountProducts.map(p => <article className="program-item" key={p.id}>
-          <Link to="/store/$productId" params={{productId:p.id}}><img className="program-photo" src={p.image || '/placeholder.svg'} alt={p.title} loading="lazy"/><span className="section-label">PRODUCT</span><h3>{p.title}</h3></Link>
-          <strong>RM {p.price.toFixed(2)}</strong><p>{p.description}</p>
-          <StoreProductActions product={p} compact/>
-          <ProductPhotos product={p}/>
-          <Link to="/merchants/$id" params={{id:p.sellerKey}} className="text-primary store-merchant">View store / merchant products ↗</Link>
-        </article>)}
-        {offers.map(o => { const merchant = findMerchant(o.merchantId); return <article className="program-item offer-item" key={o.id}><Link to="/store/$productId" params={{productId:o.id}}>{o.image ? <img className="program-photo" src={o.image} alt={t(o.title)} loading="lazy"/> : <div className="program-photo grid place-items-center bg-muted p-5 text-center font-semibold">{t(o.title)}</div>}<span className="section-label">{t(o.kind === 'membership' ? 'Membership' : 'Products')}</span><h3>{t(o.title)}</h3></Link><p>{t(o.description)}</p><div className="offer-bottom"><strong>RM {o.price.toFixed(2)}</strong><Link to="/store/$productId" params={{productId:o.id}} className="text-primary">View details ↗</Link></div>{merchant && <Link to="/merchants/$id" params={{id:merchant.id}} className="text-primary store-merchant">{merchant.name}</Link>}</article>; })}
+        {accountProducts.map(p => {
+          const offer = productOffer(p);
+          return <div key={p.id}>
+            <OfferCard offer={offer} onSelect={() => {}} detailLink />
+            <ProductPhotos product={p}/>
+            <Link to="/members/$id" params={{ id: p.sellerKey }} className="text-primary store-merchant">{t('View seller')}<ArrowUpRight size={14}/></Link>
+          </div>;
+        })}
+        {offers.map(o => {
+          const merchant = findMerchant(o.merchantId);
+          return <div key={o.id}>
+            <OfferCard offer={o} onSelect={() => {}} detailLink />
+            {merchant && <Link to="/merchants/$id" params={{ id: merchant.id }} className="text-primary store-merchant">{merchant.name}<ArrowUpRight size={14}/></Link>}
+          </div>;
+        })}
       </div>
       {!accountProducts.length && <p className="text-muted-foreground mt-6">No member products listed yet. Browse club memberships and programmes above.</p>}
-    </> : <StoreAccountPanel products={accountProducts} initialTab={section} />}
+    </>: <StoreAccountPanel products={accountProducts} initialTab={section} />}
   </section>;
 }
