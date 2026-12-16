@@ -27,18 +27,19 @@ create policy "Sellers can read orders for their products" on public.store_order
 drop policy if exists "Sellers can update order fulfilment" on public.store_orders;
 create policy "Sellers can update order fulfilment" on public.store_orders
   for update to authenticated using (auth.uid() = seller_id) with check (auth.uid() = seller_id);
+drop policy if exists "Buyers can cancel pending orders" on public.store_orders;
+create policy "Buyers can cancel pending orders" on public.store_orders
+  for update to authenticated using (auth.uid() = buyer_id) with check (auth.uid() = buyer_id);
 revoke insert, update on public.store_orders from authenticated;
 grant select on public.store_orders to authenticated;
 grant update (status, tracking_number, updated_at) on public.store_orders to authenticated;
 
--- Prevent a seller from rewriting the buyer, seller, item snapshots, address or totals,
--- and enforce the same fulfilment transitions even if the REST API is called directly.
 create or replace function public.guard_store_order_fulfilment()
 returns trigger
 language plpgsql
 security invoker
 set search_path = public
-as $
+as $$
 begin
   if new.id is distinct from old.id
     or new.order_number is distinct from old.order_number
@@ -51,16 +52,26 @@ begin
     raise exception 'Order details are immutable.';
   end if;
 
-  if not (
-    (old.status = 'Pending payment' and new.status in ('Processing','Cancelled'))
-    or (old.status = 'Processing' and new.status in ('Shipped','Cancelled'))
-    or (old.status = 'Shipped' and new.status = 'Delivered')
-  ) then
-    raise exception 'Invalid order status transition.';
+  if auth.uid() = old.buyer_id then
+    if old.status <> 'Pending payment'
+      or new.status <> 'Cancelled'
+      or new.tracking_number is distinct from old.tracking_number then
+      raise exception 'Buyers may only cancel pending orders.';
+    end if;
+  elsif auth.uid() = old.seller_id then
+    if not (
+      (old.status = 'Pending payment' and new.status in ('Processing','Cancelled'))
+      or (old.status = 'Processing' and new.status in ('Shipped','Cancelled'))
+      or (old.status = 'Shipped' and new.status = 'Delivered')
+    ) then
+      raise exception 'Invalid seller order status transition.';
+    end if;
+  else
+    raise exception 'Not authorized to update this order.';
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists store_orders_guard_fulfilment on public.store_orders;
 create trigger store_orders_guard_fulfilment
