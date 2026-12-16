@@ -20,7 +20,7 @@ function ProductPage() {
   const load = useServerFn(listShopProducts);
   const { data = [], isPending, isError, refetch } = useQuery({ queryKey: ['shop-products'], queryFn: () => load() });
   const listedProduct = data.find(p => p.id === productId);
-  const offer = merchantOffers.find(item => item.id === productId && (item.kind === 'product' || item.kind === 'membership'));
+  const offer = merchantOffers.find(item => (item.id === productId || `demo-offer-${item.id}` === productId) && (item.kind === 'product' || item.kind === 'membership'));
   const product = listedProduct ?? (offer ? demoOfferProduct(offer) : undefined);
   const merchant = offer ? findMerchant(offer.merchantId) : null;
   const sellerDirectory = useStoreSellerDirectory();
