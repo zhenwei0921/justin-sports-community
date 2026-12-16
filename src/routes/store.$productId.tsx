@@ -86,7 +86,7 @@ function ProductPage() {
 
   return <main className="min-h-screen w-full bg-background pb-28 text-foreground">
     <header className="sticky top-0 z-40 flex h-14 w-full items-center justify-between border-b border-border bg-background/95 px-4 backdrop-blur md:px-8">
-      <Link to="/store" aria-label="返回商城" className="grid h-9 w-9 place-items-center rounded-full"><ArrowLeft size={21}/></Link>
+      <button type="button" onClick={() => { if (window.history.length > 1) window.history.back(); else window.location.assign("/store"); }} aria-label="返回上一页" className="grid h-9 w-9 place-items-center rounded-full"><ArrowLeft size={21}/></button>
       <nav className="flex items-center gap-4 text-sm font-medium">{showAnchors ? (['商品','评价','详情'] as const).map(anchor => <button key={anchor} onClick={() => jumpTo(anchor)} className={activeAnchor === anchor ? 'border-b-2 border-primary py-3 text-primary' : 'py-3 text-muted-foreground'}>{anchor}</button>) : <span>商品详情</span>}</nav>
       <div className="flex items-center gap-1"><Link to="/store" aria-label="购物车" className="relative grid h-9 w-9 place-items-center"><ShoppingCart size={19}/>{cartCount > 0 && <span className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] leading-4 text-white">{cartCount > 99 ? '99+' : cartCount}</span>}</Link><button onClick={() => void shareProduct()} aria-label="分享商品" className="grid h-9 w-9 place-items-center"><Share2 size={18}/></button></div>
     </header>
