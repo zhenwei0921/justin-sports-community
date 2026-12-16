@@ -9,7 +9,7 @@ import { merchantOffers, type Offer } from '@/lib/phase-two';
 import { findMerchant } from '@/lib/catalog';
 import { resolveStoreSellerName, useStoreSellerDirectory } from '@/lib/store-seller';
 import { listShopProducts } from '@/lib/shop-products.functions';
-import { productOffer, type ShopProduct } from '@/lib/shop-products';
+import { demoOfferProduct, productOffer, type ShopProduct } from '@/lib/shop-products';
 import { useCommunityText } from '@/lib/community';
 import { StoreAccountPanel, useStoreState } from '@/components/store-shopping';
 
@@ -64,6 +64,6 @@ export function StoreWall() {
         </article>;
       })}</div>)}</div>
       {!items.length && <div className="arena-empty"><h2>{t('No products yet.')}</h2></div>}
-    </> : <StoreAccountPanel products={products} initialTab={section} />}
+    </> : <StoreAccountPanel products={[...products, ...merchantOffers.filter(o => o.kind === 'product' || o.kind === 'membership').map(demoOfferProduct)]} initialTab={section} />}
   </>;
 }
