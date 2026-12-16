@@ -23,7 +23,7 @@ function ProductPage() {
   const merchant = offer ? findMerchant(offer.merchantId) : null;
   const sellerDirectory = useStoreSellerDirectory();
   const sellerDisplayName = product ? resolveStoreSellerName(product.sellerKey, sellerDirectory) : '';
-  const { state, addCart, setState } = useStoreState();
+  const { state, addCart, setState, toggleWish } = useStoreState();
   const [activePhoto, setActivePhoto] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [skuOpen, setSkuOpen] = useState(false);
@@ -33,6 +33,7 @@ function ProductPage() {
   const [detailExpanded, setDetailExpanded] = useState(true);
   const touchStartX = useRef<number | null>(null);
   const cartCount = state.cart.reduce((sum, line) => sum + line.quantity, 0);
+  const isWished = !!product && state.wishlist.includes(product.id);
   const photos = product ? (product.photos.length ? product.photos : product.image ? [{ path: 'cover', url: product.image }] : []) : [];
   const related = useMemo(() => product ? data.filter(item => item.id !== product.id).slice(0, 8) : [], [data, product?.id]);
 
@@ -132,12 +133,11 @@ function ProductPage() {
       <div className="px-4 py-5 text-center text-[11px] text-muted-foreground">已展示全部商品信息</div>
     </div>
 
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-      <div className="mx-auto flex w-full max-w-[1440px] items-center gap-2 px-4 py-3 md:px-8">
-        <Link to="/members/$id" params={{id:product.sellerKey}} className="flex w-12 flex-col items-center gap-0.5 text-[10px] text-muted-foreground"><Store size={19}/>店铺</Link>
-        <button onClick={() => toast('客服入口', { description: '请通过店铺页面联系商家。' })} className="flex w-12 flex-col items-center gap-0.5 text-[10px] text-muted-foreground"><MessageCircle size={19}/>客服</button>
-        <Link to="/store" className="relative flex w-12 flex-col items-center gap-0.5 text-[10px] text-muted-foreground"><ShoppingCart size={19}/>购物车{cartCount > 0 && <span className="absolute right-1 top-[-5px] rounded-full bg-primary px-1 text-[9px] text-white">{cartCount}</span>}</Link>
-        <div className="ml-auto flex flex-1 gap-2"><button onClick={addSelectedToCart} className="flex-1 rounded-full bg-secondary px-2 py-3 text-xs font-bold text-primary">加入购物车</button><button onClick={addSelectedToCart} className="flex-1 rounded-full bg-primary px-2 py-3 text-xs font-bold text-white">立即购买</button></div>
+    <div className="fixed inset-x-0 bottom-0 z-[60] border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
+      <div className="mx-auto flex w-full max-w-[1440px] items-center gap-3 px-4 py-3 md:px-8">
+        <Link to="/members/$id" params={{id:product.sellerKey}} className="flex w-12 shrink-0 flex-col items-center gap-0.5 text-[10px] text-muted-foreground"><Store size={19}/>店铺</Link>
+        <button type="button" onClick={() => toggleWish(product.id)} aria-pressed={isWished} className={`flex w-12 shrink-0 flex-col items-center gap-0.5 text-[10px] ${isWished ? 'text-primary' : 'text-muted-foreground'}`}><Heart size={20} className={isWished ? 'fill-current' : ''}/>收藏</button>
+        <button type="button" onClick={addSelectedToCart} className="ml-auto min-h-11 flex-1 rounded-full bg-primary px-4 py-3 text-sm font-bold text-primary-foreground">加入购物车</button>
       </div>
     </div>
 
