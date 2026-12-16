@@ -151,10 +151,8 @@ export function StoreAccountPanel({ products, initialTab = 'cart' }: { products:
   }
   useEffect(() => {
     if (tab !== 'orders' || !user) return;
-    let alive = true;
     void refreshBuyerOrders().catch(() => undefined);
-    return () => { alive = false; };
-  }, [tab,user?.id,loadBuyerOrders]);
+  }, [tab,user?.id,loadBuyerOrders,byId]);
   async function placeDemoOrder() {
     if (!cartItems.length || !selectedAddress) return;
     setOrderError('');
