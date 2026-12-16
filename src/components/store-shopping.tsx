@@ -3,7 +3,7 @@ import { useServerFn } from '@tanstack/react-start';
 import { useAccount } from '@/components/account-provider';
 import { loadStoreAccount, saveStoreAccount } from '@/lib/store-account.functions';
 import { Link } from '@tanstack/react-router';
-import { Heart, ShoppingCart, Package, Ticket, MapPin, Trash2, Minus, Plus, ArrowRight } from 'lucide-react';
+import { Heart, ShoppingCart, Package, Ticket, MapPin, Trash2, Minus, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { ShopProduct } from '@/lib/shop-products';
 
@@ -67,7 +67,7 @@ export function StoreProductActions({ product, compact = false }: { product: Sho
   return <div className="flex flex-wrap gap-2">
     <Button size={compact ? 'sm' : 'default'} variant="outline" aria-label="Add to wishlist" onClick={() => toggleWish(product.id)}><Heart className={wished ? 'fill-current text-red-500' : ''} />{wished ? 'Saved' : 'Wishlist'}</Button>
     <Button size={compact ? 'sm' : 'default'} variant="outline" onClick={() => addCart(product.id)}><ShoppingCart />Add to cart</Button>
-    <Button size={compact ? 'sm' : 'default'} onClick={() => addCart(product.id)}>Buy now <ArrowRight /></Button>
+
   </div>;
 }
 export function StoreAccountPanel({ products, initialTab = 'cart' }: { products: ShopProduct[]; initialTab?: 'orders'|'cart'|'vouchers'|'addresses'|'wishlist' }) {
@@ -86,7 +86,7 @@ export function StoreAccountPanel({ products, initialTab = 'cart' }: { products:
   return <section className="site-container section">
     <p className="section-label">JUSTIN STORE</p><h1 className="section-heading">{sectionTitle}</h1>
     
-    {tab==='cart' && <div className="space-y-4">{cartItems.length ? <>{cartItems.map(x=><article key={x.productId} className="flex gap-4 border rounded-xl p-3 items-center"><img src={x.product.image} alt="" className="w-20 h-20 rounded-lg object-cover"/><div className="flex-1 min-w-0"><b>{x.product.title}</b><p>RM {x.product.price.toFixed(2)}</p><div className="flex items-center gap-2 mt-2"><Button size="icon" variant="outline" onClick={()=>setQty(x.productId,x.quantity-1)}><Minus/></Button>{x.quantity}<Button size="icon" variant="outline" onClick={()=>setQty(x.productId,x.quantity+1)}><Plus/></Button></div></div><Button variant="ghost" size="icon" onClick={()=>setQty(x.productId,0)}><Trash2/></Button></article>)}<div className="flex justify-between font-bold text-lg"><span>Subtotal</span><span>RM {total.toFixed(2)}</span></div><Button onClick={placeDemoOrder}>Continue to checkout</Button><p className="text-sm text-muted-foreground">Demo order only — payment gateway is not connected.</p></> : <p>Your cart is empty.</p>}</div>}
+    {tab==='cart' && <div className="space-y-4">{cartItems.length ? <>{cartItems.map(x=><article key={x.productId} className="flex gap-4 border rounded-xl p-3 items-center"><img src={x.product.image} alt="" className="w-20 h-20 rounded-lg object-cover"/><div className="flex-1 min-w-0"><b>{x.product.title}</b><p>RM {x.product.price.toFixed(2)}</p><div className="flex items-center gap-2 mt-2"><Button size="icon" variant="outline" onClick={()=>setQty(x.productId,x.quantity-1)}><Minus/></Button>{x.quantity}<Button size="icon" variant="outline" onClick={()=>setQty(x.productId,x.quantity+1)}><Plus/></Button></div></div><Button variant="ghost" size="icon" onClick={()=>setQty(x.productId,0)}><Trash2/></Button></article>)}<div className="flex justify-between font-bold text-lg"><span>Subtotal</span><span>RM {total.toFixed(2)}</span></div><Button onClick={placeDemoOrder}>Place demo order</Button><p className="text-sm text-muted-foreground">Demo order only — payment gateway is not connected.</p></> : <p>Your cart is empty.</p>}</div>}
     {tab==='wishlist' && <div className="program-grid">{products.filter(p=>state.wishlist.includes(p.id)).map(p=><article className="program-item" key={p.id}><Link to="/store/$productId" params={{productId:p.id}}><img className="program-photo" src={p.image} alt={p.title}/><h3>{p.title}</h3></Link><b>RM {p.price.toFixed(2)}</b><StoreProductActions product={p} compact/></article>)}{!state.wishlist.length && <p>Your wishlist is empty.</p>}</div>}
     {tab==='orders' && <div className="space-y-3">{state.orders.map(o=><article className="border rounded-xl p-4" key={o.id}><div className="flex justify-between"><b>{o.id}</b><span>{o.status}</span></div><p className="text-sm text-muted-foreground">{new Date(o.createdAt).toLocaleString()}</p><p>{o.items.reduce((n,x)=>n+x.quantity,0)} item(s) · RM {o.total.toFixed(2)}</p></article>)}{!state.orders.length && <p>No orders yet.</p>}</div>}
     {tab==='vouchers' && <div className="border rounded-xl p-4"><Ticket/><h3 className="font-semibold mt-2">Your voucher wallet</h3><p className="text-muted-foreground text-sm">Vouchers issued to your account will appear here. No sample discounts are applied.</p></div>}
