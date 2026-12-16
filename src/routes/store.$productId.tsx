@@ -8,6 +8,7 @@ import { listShopProducts } from '@/lib/shop-products.functions';
 import { StoreProductActions } from '@/components/store-shopping';
 import { merchantOffers } from '@/lib/phase-two';
 import { findMerchant } from '@/lib/catalog';
+import { resolveStoreSellerName, useStoreSellerDirectory } from '@/lib/store-seller';
 
 export const Route = createFileRoute('/store/$productId')({ component: ProductPage });
 
@@ -18,6 +19,8 @@ function ProductPage() {
   const product = data.find(p => p.id === productId);
   const offer = merchantOffers.find(item => item.id === productId && (item.kind === 'product' || item.kind === 'membership'));
   const merchant = offer ? findMerchant(offer.merchantId) : null;
+  const sellerDirectory = useStoreSellerDirectory();
+  const sellerDisplayName = product ? resolveStoreSellerName(product.sellerKey, sellerDirectory) : '';
   const [activePhoto, setActivePhoto] = useState(0);
   const [quantity, setQuantity] = useState(1);
 
@@ -72,7 +75,7 @@ function ProductPage() {
 
         <div className="rounded-2xl border p-4">
           <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Sold by</p>
-          <Link to="/merchants/$id" params={{id:product.sellerKey}} className="inline-flex items-center gap-2 font-semibold hover:text-primary"><span className="grid h-10 w-10 place-items-center rounded-full bg-muted"><Store size={18}/></span><span>{product.sellerKey.startsWith('club - ') ? product.sellerKey.split(' - ').slice(1, -1).join(' ').toLocaleUpperCase() : product.sellerKey}</span><span aria-hidden>↗</span></Link>
+          <Link to="/merchants/$id" params={{id:product.sellerKey}} className="inline-flex items-center gap-2 font-semibold hover:text-primary"><span className="grid h-10 w-10 place-items-center rounded-full bg-muted"><Store size={18}/></span><span>{sellerDisplayName}</span><span aria-hidden>↗</span></Link>
           <p className="mt-2 text-xs text-muted-foreground">Visit the seller page to explore their other products.</p>
         </div>
       </div>
