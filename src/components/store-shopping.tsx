@@ -70,9 +70,9 @@ export function StoreProductActions({ product, compact = false }: { product: Sho
     <Button size={compact ? 'sm' : 'default'} onClick={() => addCart(product.id)}>Buy now <ArrowRight /></Button>
   </div>;
 }
-export function StoreAccountPanel({ products }: { products: ShopProduct[] }) {
+export function StoreAccountPanel({ products, initialTab = 'cart' }: { products: ShopProduct[]; initialTab?: 'orders'|'cart'|'vouchers'|'addresses'|'wishlist' }) {
   const { state, setState, setQty, addCart } = useStoreState();
-  const [tab, setTab] = useState<'orders'|'cart'|'vouchers'|'addresses'|'wishlist'>('cart');
+  const [tab, setTab] = useState<'orders'|'cart'|'vouchers'|'addresses'|'wishlist'>(initialTab);
   const [address, setAddress] = useState({ name:'', phone:'', address:'', city:'', postcode:'' });
   const byId = useMemo(() => new Map(products.map(p => [p.id, p])), [products]);
   const cartItems = state.cart.flatMap(line => { const p = byId.get(line.productId); return p ? [{ ...line, product: p }] : []; });
