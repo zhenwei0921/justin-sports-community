@@ -435,6 +435,13 @@
       "when": 1797313330545,
       "tag": "0061_day22_part2_channel_permissions_delivery",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1797408330016,
+      "tag": "0062_day24_library_direct_uploads",
+      "breakpoints": true
     }
   ]
 }

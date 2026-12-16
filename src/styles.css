@@ -1509,3 +1509,31 @@ html, body { overscroll-behavior-x: none; }
 .post-editor-body { min-height: 0; }
 .post-editor-photos { touch-action: pan-x pan-y; }
 .app-bottom-nav > a { -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+
+/* Day 24 Library: Photos / Videos switch, event album cards, in-place upload drawer. */
+.cc-lib-kind { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--muted); }
+.cc-lib-kind button { display: flex; align-items: center; gap: 0.35rem; min-height: 2.5rem; padding: 0 0.85rem; border-radius: 999px; font-size: 0.8rem; font-weight: 800; color: var(--muted-foreground); touch-action: manipulation; }
+.cc-lib-kind button[aria-pressed="true"] { background: var(--background); color: var(--primary); }
+.cc-lib-kind small { font-weight: 600; opacity: 0.7; }
+.cc-albums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+@media (min-width: 640px) { .cc-albums { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.cc-album { position: relative; display: block; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 1rem; border: 1px solid var(--border); background: var(--muted); text-align: left; }
+.cc-album img { width: 100%; height: 100%; object-fit: cover; }
+.cc-album > span { position: absolute; inset: auto 0 0 0; display: grid; gap: 0.1rem; padding: 1.6rem 0.65rem 0.6rem; background: linear-gradient(to top, color-mix(in oklab, var(--background) 92%, transparent), transparent); }
+.cc-album b { font-size: 0.85rem; line-height: 1.2; color: var(--foreground); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cc-album small { font-size: 0.68rem; font-weight: 700; color: var(--primary); }
+.cc-album-back { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.75rem; justify-self: start; font-size: 0.8rem; font-weight: 700; color: var(--muted-foreground); }
+.cc-album-head h3 { font-size: 1.1rem; font-weight: 800; }
+.cc-album-head p { display: flex; align-items: center; gap: 0.3rem; margin-top: 0.15rem; font-size: 0.78rem; color: var(--muted-foreground); }
+.cc-lib-videos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; border-radius: 1rem; overflow: hidden; }
+.cc-lib-video { position: relative; aspect-ratio: 3 / 4; overflow: hidden; background: var(--muted); }
+.cc-lib-video > :first-child { width: 100%; height: 100%; }
+.cc-lib-video video, .cc-lib-video img { width: 100%; height: 100%; object-fit: cover; }
+.cc-lib-video > span { position: absolute; top: 0.35rem; right: 0.35rem; display: grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 999px; background: color-mix(in oklab, var(--background) 70%, transparent); color: var(--primary); pointer-events: none; }
+.cc-lib-upload { display: grid; gap: 0.75rem; padding: 1rem 1rem calc(1.25rem + env(safe-area-inset-bottom)); max-height: 88dvh; overflow-y: auto; }
+.cc-lib-upload select { width: 100%; min-height: 2.75rem; padding: 0 0.6rem; border: 1px solid var(--border); border-radius: 0.6rem; background: var(--background); color: var(--foreground); font-size: 1rem; }
+.cc-lib-picked { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; }
+.cc-lib-picked > div, .cc-lib-pick { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 0.6rem; }
+.cc-lib-picked img { width: 100%; height: 100%; object-fit: cover; }
+.cc-lib-picked > div > button { position: absolute; top: 2px; right: 2px; display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 999px; background: color-mix(in oklab, var(--background) 80%, transparent); }
+.cc-lib-pick { display: grid; place-items: center; align-content: center; gap: 0.25rem; border: 1px dashed var(--border); font-size: 0.7rem; font-weight: 700; color: var(--muted-foreground); }

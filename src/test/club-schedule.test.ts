@@ -6,10 +6,13 @@ const at = (d: number, h: number, month = 11) => new Date(2026, month, d, h, 0).
 
 describe('club timetable rules', () => {
   it('sorts events into upcoming, happening now, past and regular sessions', () => {
-    expect(eventPhase(at(6, 20), now)).toBe('upcoming');
-    expect(eventPhase(at(5, 16), now)).toBe('live');
-    expect(eventPhase(at(5, 14), now)).toBe('live');
-    expect(eventPhase(at(4, 20), now)).toBe('past');
+    // Event phases follow the site's UTC+8 day, so the times are written with that offset instead of the machine's zone.
+    const z = (d: number, h: number) => `2026-12-${String(d).padStart(2, '0')}T${String(h).padStart(2, '0')}:00:00+08:00`;
+    const zNow = Date.parse(z(5, 18));
+    expect(eventPhase(z(6, 20), zNow)).toBe('upcoming');
+    expect(eventPhase(z(5, 16), zNow)).toBe('live');
+    expect(eventPhase(z(5, 14), zNow)).toBe('live');
+    expect(eventPhase(z(4, 20), zNow)).toBe('past');
     expect(eventPhase('Sat · 6:30am', now)).toBe('regular');
   });
   it('counts calendar days for the countdown label', () => {

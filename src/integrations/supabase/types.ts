@@ -422,7 +422,9 @@ export type Database = {
           body: string
           club_id: string
           created_at: string
+          event_id: string | null
           id: string
+          library_only: boolean
           photos: string[]
           title: string
           user_id: string
@@ -434,7 +436,9 @@ export type Database = {
           body: string
           club_id: string
           created_at?: string
+          event_id?: string | null
           id?: string
+          library_only?: boolean
           photos?: string[]
           title: string
           user_id: string
@@ -445,7 +449,9 @@ export type Database = {
           body?: string
           club_id?: string
           created_at?: string
+          event_id?: string | null
           id?: string
+          library_only?: boolean
           photos?: string[]
           title?: string
           user_id?: string

@@ -201,7 +201,7 @@ export function ClubChat({ clubId, clubName, initialTab, initialChannel, focusPo
       {!shown.length && <p className="text-muted-foreground">{q ? t('No members match your search.', '没有找到匹配的成员。') : t('No members yet.', '暂无成员。')}</p>}
     </div>}
     {tab === 'events' && <ClubEvents clubId={clubId} clubName={clubName} zh={lang === 'zh'} />}
-    {tab === 'library' && <ClubLibrary clubId={clubId} zh={lang === 'zh'} canUpload={canUpload && d.status === 'approved'} onAdd={() => { setTab('feed'); setCompose(true); }} />}
+    {tab === 'library' && <ClubLibrary clubId={clubId} zh={lang === 'zh'} canUpload={canUpload && d.status === 'approved'} />}
     {tab === 'manage' && d.manager && <div className="grid gap-4">
       {canVoice && <CommunityBrandEditor clubId={clubId} zh={lang === 'zh'} />}
       <h3 className="font-display text-xl">{t('Club level', '俱乐部段位')}</h3>

@@ -65,6 +65,9 @@ export const forumPostSchema = z.object({
   body: z.string().trim().min(1).max(4000),
   announcement: z.boolean().default(false),
   photos: z.array(z.string().max(250)).max(20).default([]),
+  /** Library uploads are stored with the forum's photo rules but stay out of the Feed and send no notification. */
+  libraryOnly: z.boolean().default(false),
+  eventId: z.string().regex(/^[A-Za-z0-9_-]{1,120}$/).optional(),
 });
 export const forumDeleteSchema = z.object({ clubId, identity, postId: z.string().uuid() });
 export const forumReplySchema = forumDeleteSchema.extend({ body: z.string().trim().min(1).max(1000) });

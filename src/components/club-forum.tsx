@@ -27,6 +27,8 @@ export function ClubForum({ clubId, manager, readOnly = false, focusPost, canUpl
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const key = ['club-forum', clubId, identity];
   const forum = useQuery({ queryKey: key, queryFn: () => load({ data: { clubId, identity } }), enabled: !!identity, refetchInterval: 240000 });
+  // Photos uploaded straight to the Library never show as Feed posts.
+  const feed = (forum.data ?? []).filter(p => !p.libraryOnly);
   const focusFound = !!focusPost && !!forum.data?.some(p => p.id === focusPost);
   // Notification deep link: scroll the linked announcement into view once it has loaded.
   useEffect(() => { if (focusFound) document.getElementById(`forum-${focusPost}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, [focusFound, focusPost]);
@@ -85,7 +87,7 @@ export function ClubForum({ clubId, manager, readOnly = false, focusPost, canUpl
       </div>
     </form></DialogContent></Dialog>}
     {error && <p role="alert" className="text-destructive">{error}</p>}
-    {forum.isLoading ? <p>{t('Loading…', '加载中…')}</p> : forum.error ? <p role="alert">{forum.error.message}</p> : forum.data?.length ? <ul className="grid gap-3">{[...forum.data].sort((a, b) => Number(b.announcement) - Number(a.announcement)).map(p => <li key={p.id} id={`forum-${p.id}`} className={`cc-post ${p.announcement ? 'cc-announce' : ''} ${p.id === focusPost ? 'border-primary ring-2 ring-primary/40' : 'border-border'}`}>
+    {forum.isLoading ? <p>{t('Loading…', '加载中…')}</p> : forum.error ? <p role="alert">{forum.error.message}</p> : feed.length ? <ul className="grid gap-3">{[...feed].sort((a, b) => Number(b.announcement) - Number(a.announcement)).map(p => <li key={p.id} id={`forum-${p.id}`} className={`cc-post ${p.announcement ? 'cc-announce' : ''} ${p.id === focusPost ? 'border-primary ring-2 ring-primary/40' : 'border-border'}`}>
       <div className="flex items-start justify-between gap-2">
         <strong className="flex flex-wrap items-center gap-2">{p.announcement && <span className="cc-announce-badge"><Megaphone size={12} />{t('Pinned · Announcement', '置顶 · 公告')}</span>}{p.title}</strong>
         {p.canDelete && <Button size="icon" variant="ghost" aria-label={t('Delete post', '删除帖子')} disabled={busy} onClick={() => run(() => remove({ data: { clubId, identity, postId: p.id } }))}><Trash2 /></Button>}

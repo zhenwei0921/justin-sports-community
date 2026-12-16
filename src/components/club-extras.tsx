@@ -1,7 +1,7 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { CalendarDays, CalendarPlus, ChevronDown, Copy, Globe, ImagePlus, Lock, MapPin, Navigation, Pencil, Radio, Trash2, Users } from 'lucide-react';
+import { ArrowLeft, CalendarDays, CalendarPlus, ChevronDown, Film, Play, X, Copy, Globe, ImagePlus, Lock, MapPin, Navigation, Pencil, Radio, Trash2, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -15,11 +15,15 @@ import { eventOffer, hostedEventSchema, type Offer } from '@/lib/phase-two';
 import { findCity } from '@/lib/geo';
 import { LocationPicker } from '@/components/location-picker';
 import { QuickCheckout } from '@/components/quick-checkout';
-import { loadClubForum } from '@/lib/club-chat.functions';
+import { createForumPost, loadClubForum } from '@/lib/club-chat.functions';
+import { supabase } from '@/integrations/supabase/client';
+import { compressCommunityPhoto } from '@/lib/community-media';
+import { VideoCard } from '@/components/video-card';
+import { eventAlbums, type LibraryPhoto } from '@/lib/club-library';
 import { useAccount } from '@/components/account-provider';
 import { PhotoViewer } from '@/components/photo-viewer';
 import { dayKey, dayStrip, daysUntil, eventPhase, groupByMonth } from '@/lib/club-schedule';
-import { recapPhotos } from '@/lib/event-recap';
+import { recapEventId, recapPhotos } from '@/lib/event-recap';
 import { useCommunity } from '@/lib/members';
 
 type ClubEvent = ArenaEvent & { canEdit?: boolean | undefined };
@@ -36,7 +40,7 @@ async function shrinkPhoto(file: File): Promise<string> {
   } finally { URL.revokeObjectURL(url); }
 }
 
-type ClubPhoto = { src: string; caption: string; author: string; avatar: string; date: string; announcement: boolean };
+type ClubPhoto = LibraryPhoto;
 
 /** Real club photos (from Feed posts) and events, shared by the Events and Library tabs through one cache. */
 function useClubMedia(clubId: string) {
@@ -44,7 +48,7 @@ function useClubMedia(clubId: string) {
   const load = useServerFn(loadClubForum), list = useServerFn(listClubEvents);
   const forum = useQuery({ queryKey: ['club-forum', clubId, identity], queryFn: () => load({ data: { clubId, identity } }), enabled: !!identity });
   const hosted = useQuery({ queryKey: ['hosted-events', 'club', clubId, identity], queryFn: () => list({ data: { clubId, identity } }), enabled: !!identity });
-  const photos = useMemo<ClubPhoto[]>(() => (forum.data ?? []).flatMap(p => p.photos.map(src => ({ src, caption: p.title, author: p.name, avatar: p.avatar, date: p.createdAt, announcement: p.announcement }))), [forum.data]);
+  const photos = useMemo<ClubPhoto[]>(() => (forum.data ?? []).flatMap(p => p.photos.map(src => ({ src, caption: p.title, author: p.name, avatar: p.avatar, date: p.createdAt, announcement: p.announcement, eventId: p.eventId }))), [forum.data]);
   return { identity, forum, hosted, photos };
 }
 
@@ -182,31 +186,118 @@ function EventForm({ clubId, clubName, zh, event, onDone }: { clubId: string; cl
   </form>;
 }
 
-export function ClubLibrary({ clubId, zh, canUpload, onAdd }: { clubId: string; zh: boolean; canUpload: boolean; onAdd: () => void }) {
+export function ClubLibrary({ clubId, zh, canUpload }: { clubId: string; zh: boolean; canUpload: boolean }) {
   const t = (en: string, cn: string) => zh ? cn : en;
+  const locale = zh ? 'zh-CN' : 'en-MY';
   const { forum, hosted, photos } = useClubMedia(clubId);
+  const [kind, setKind] = useState<'photos' | 'videos'>('photos');
   const [filter, setFilter] = useState<'all' | 'events' | 'news'>('all');
+  const [album, setAlbum] = useState<string | null>(null);
   const [open, setOpen] = useState<number | null>(null);
+  const [adding, setAdding] = useState(false);
   const events = useMemo(() => [...(hosted.data?.events ?? []), ...arenaEvents.filter(e => e.merchantId === clubId)], [hosted.data, clubId]);
   const { posts } = useCommunity();
-  // Event photos are the ones posted as an explicit recap of one of this club's events; nothing is matched by date.
-  const tagged = useMemo(() => {
-    const titles = new Map(events.map(e => [e.id, e.title]));
-    const recaps: (ClubPhoto & { event?: string | undefined })[] = recapPhotos(posts).filter(r => titles.has(r.eventId)).map(r => ({ src: r.src, caption: r.caption, author: '', avatar: '', date: r.date, announcement: false, event: titles.get(r.eventId) }));
+  // A photo belongs to an event only when it was linked on purpose: a recap post, or an event chosen while uploading here. Nothing is matched by date.
+  const tagged = useMemo<ClubPhoto[]>(() => {
+    const ids = new Set(events.map(e => e.id));
+    const recaps: ClubPhoto[] = recapPhotos(posts).filter(r => ids.has(r.eventId)).map(r => ({ src: r.src, caption: r.caption, author: '', avatar: '', date: r.date, announcement: false, eventId: r.eventId }));
     const known = new Set(recaps.map(r => r.src));
-    return [...recaps, ...photos.filter(p => !known.has(p.src)).map((p): ClubPhoto & { event?: string | undefined } => ({ ...p }))];
+    return [...recaps, ...photos.filter(p => !known.has(p.src))];
   }, [photos, events, posts]);
-  const months = groupByMonth(tagged.filter(p => filter === 'all' || (filter === 'events' ? !!p.event : p.announcement)));
-  const shown = months.flatMap(m => m.items);
-  const tabs = [['all', t('All photos', '全部照片')], ['events', t('Event photos', '活动返图')], ['news', t('Announcements', '公告')]] as const;
+  const titles = useMemo(() => new Map(events.map(e => [e.id, e.title])), [events]);
+  const albums = useMemo(() => eventAlbums(tagged, events), [tagged, events]);
+  const current = filter === 'events' ? albums.find(a => a.event.id === album) : undefined;
+  const videos = useMemo(() => posts.filter(p => !!p.video && !p.archived && (p.memberId === clubId || titles.has(recapEventId(p) ?? ''))).sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0)), [posts, clubId, titles]);
+  const months = groupByMonth(tagged.filter(p => filter === 'all' || p.announcement));
+  const shown = current ? current.photos : months.flatMap(m => m.items);
+  const day = (d: string) => isStamp(d) ? new Date(d).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : d;
+  const tabs = [['all', t('All photos', '全部照片')], ['events', t('Event albums', '活动相册')], ['news', t('Announcements', '公告')]] as const;
+  const grid = (items: ClubPhoto[], badge: boolean) => <div className="cc-library">{items.map(p => <button key={p.src} type="button" aria-label={`${t('Open', '放大')} ${p.caption}`} onClick={() => setOpen(shown.indexOf(p))}><img src={p.src} alt="" loading="lazy" />{badge && p.eventId && titles.has(p.eventId) && <span><CalendarDays size={10} />{titles.get(p.eventId)}</span>}</button>)}</div>;
   return <div className="grid gap-3">
-    <div className="flex items-center justify-between gap-2"><p className="text-sm text-muted-foreground">{photos.length} {t('photos shared by the community', '张社群照片')}</p>{canUpload && <Button size="sm" variant="sport" onClick={onAdd}><ImagePlus />{t('Add photos', '上传照片')}</Button>}</div>
-    <div className="cc-lib-tabs" role="group" aria-label={t('Filter photos', '筛选照片')}>{tabs.map(([id, label]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => { setFilter(id); setOpen(null); }}>{label}</button>)}</div>
-    {forum.isLoading ? <p>{t('Loading…', '加载中…')}</p> : forum.error ? <p className="text-muted-foreground">{t('Join this club to see its library.', '加入社团后即可查看资料馆。')}</p> : !photos.length ? <p className="text-muted-foreground">{t('No photos yet. Photos posted in the Feed are collected here.', '还没有照片。在动态里发布的照片会自动收集到这里。')}</p> : !shown.length ? <p className="text-muted-foreground">{filter === 'events' ? t('No event photos yet. Photos posted within three days of an event appear here.', '还没有活动返图。活动开始后三天内发布的照片会出现在这里。') : t('No announcement photos yet.', '还没有公告照片。')}</p>
-      : months.map(m => <section key={m.month} className="grid gap-2">
-        <h3 className="cc-group-title">{new Date(`${m.month}-01T00:00`).toLocaleDateString(zh ? 'zh-CN' : 'en-MY', { year: 'numeric', month: 'long' })}<small>{m.items.length}</small></h3>
-        <div className="cc-library">{m.items.map(p => <button key={p.src} type="button" aria-label={`${t('Open', '放大')} ${p.caption}`} onClick={() => setOpen(shown.indexOf(p))}><img src={p.src} alt="" loading="lazy" />{p.event && <span><CalendarDays size={10} />{p.event}</span>}</button>)}</div>
-      </section>)}
+    <div className="flex items-center justify-between gap-2">
+      <div className="cc-lib-kind" role="group" aria-label={t('Library section', '资料库分类')}>
+        <button type="button" aria-pressed={kind === 'photos'} onClick={() => setKind('photos')}><ImagePlus size={14} />{t('Photos', '照片')}<small>{tagged.length}</small></button>
+        <button type="button" aria-pressed={kind === 'videos'} onClick={() => { setKind('videos'); setOpen(null); }}><Film size={14} />{t('Videos', '视频')}<small>{videos.length}</small></button>
+      </div>
+      {canUpload && <Button size="sm" variant="sport" onClick={() => setAdding(true)}><ImagePlus />{t('Add photos', '上传照片')}</Button>}
+    </div>
+    {kind === 'videos' ? (videos.length ? <div className="cc-lib-videos">{videos.map(v => <div key={v.id} className="cc-lib-video"><VideoCard id={v.id} src={v.video ?? ''} poster={v.videoPoster} alt={v.text || t('Club video', '社群视频')} /><span aria-hidden="true"><Play size={12} /></span></div>)}</div> : <p className="text-muted-foreground">{t('No videos yet. Videos posted by this club or as an event recap appear here.', '还没有视频。社群发布的视频和活动返图视频会出现在这里。')}</p>) : <>
+      <div className="cc-lib-tabs" role="group" aria-label={t('Filter photos', '筛选照片')}>{tabs.map(([id, label]) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => { setFilter(id); setAlbum(null); setOpen(null); }}>{label}</button>)}</div>
+      {forum.isLoading ? <p>{t('Loading…', '加载中…')}</p> : forum.error ? <p className="text-muted-foreground">{t('Join this club to see its library.', '加入社团后即可查看资料馆。')}</p>
+        : current ? <section className="grid gap-3">
+          <button type="button" className="cc-album-back" onClick={() => { setAlbum(null); setOpen(null); }}><ArrowLeft size={16} />{t('All event albums', '全部活动相册')}</button>
+          <header className="cc-album-head"><h3>{current.event.title}</h3><p><CalendarDays size={13} />{day(current.event.date)} · {current.photos.length} {t('photos', '张照片')}</p></header>
+          {grid(current.photos, false)}
+        </section>
+        : filter === 'events' ? (albums.length ? <div className="cc-albums">{albums.map(a => <button key={a.event.id} type="button" className="cc-album" aria-label={`${t('Open album', '打开相册')} ${a.event.title}`} onClick={() => { setAlbum(a.event.id); setOpen(null); }}>
+          <img src={a.cover} alt="" loading="lazy" /><span><b>{a.event.title}</b><small>{day(a.event.date)} · {a.photos.length} {t('photos', '张')}</small></span>
+        </button>)}</div> : <p className="text-muted-foreground">{t('No event albums yet. Choose an event when you add photos, or post an event recap.', '还没有活动相册。上传照片时选择关联活动，或发布活动返图即可生成。')}</p>)
+        : !tagged.length ? <p className="text-muted-foreground">{t('No photos yet. Add photos here, or post them in the Feed.', '还没有照片。可在这里直接上传，或在动态里发布。')}</p>
+        : !shown.length ? <p className="text-muted-foreground">{t('No announcement photos yet.', '还没有公告照片。')}</p>
+        : months.map(m => <section key={m.month} className="grid gap-2">
+          <h3 className="cc-group-title">{new Date(`${m.month}-01T00:00`).toLocaleDateString(locale, { year: 'numeric', month: 'long' })}<small>{m.items.length}</small></h3>
+          {grid(m.items, true)}
+        </section>)}
+    </>}
     <PhotoViewer photos={shown} index={open} onChange={setOpen} />
+    <LibraryUpload clubId={clubId} zh={zh} events={events} open={adding} onOpenChange={setAdding} />
   </div>;
+}
+
+/** Uploads straight into the Library from a drawer: the photos never become a Feed post and nobody is notified. */
+function LibraryUpload({ clubId, zh, events, open, onOpenChange }: { clubId: string; zh: boolean; events: ArenaEvent[]; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const t = (en: string, cn: string) => zh ? cn : en;
+  const qc = useQueryClient();
+  const { user, actor: identity } = useAccount();
+  const create = useServerFn(createForumPost);
+  const input = useRef<HTMLInputElement>(null);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [eventId, setEventId] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function pick(files: File[]) {
+    setError('');
+    try {
+      if (files.length + picked.length > 20) throw new Error(t('Choose up to 20 photos.', '最多选择20张照片。'));
+      const next: string[] = [];
+      for (const file of files) {
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024) throw new Error(t('Choose JPG, PNG or WebP photos under 10 MB.', '请选择小于10 MB的JPG、PNG或WebP照片。'));
+        next.push(await compressCommunityPhoto(file));
+      }
+      setPicked(current => [...current, ...next]);
+    } catch (e) { setError(e instanceof Error ? e.message : t('Photo could not be added.', '无法添加照片。')); }
+  }
+  async function upload() {
+    if (!user || !identity || !picked.length || busy) return;
+    setBusy(true); setError('');
+    const uploaded: string[] = []; let saved = false;
+    try {
+      for (const source of picked) {
+        const blob = await (await fetch(source)).blob();
+        const path = `${user.id}/club-forums/${clubId}/${crypto.randomUUID()}.jpg`;
+        const result = await supabase.storage.from('member-media').upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+        if (result.error) throw new Error(t('Photo upload failed. Please try again.', '照片上传失败，请重试。'));
+        uploaded.push(path);
+      }
+      const title = (events.find(e => e.id === eventId)?.title || 'Library photos').slice(0, 120);
+      await create({ data: { clubId, identity, title, body: title, announcement: false, photos: uploaded, libraryOnly: true, ...(eventId ? { eventId } : {}) } });
+      saved = true; setPicked([]); setEventId(''); onOpenChange(false);
+      await qc.invalidateQueries({ queryKey: ['club-forum', clubId] });
+    } catch (e) { setError(e instanceof Error ? e.message : t('Please try again.', '请重试。')); }
+    finally { if (!saved && uploaded.length) await supabase.storage.from('member-media').remove(uploaded); setBusy(false); }
+  }
+  return <Drawer open={open} onOpenChange={o => { if (!busy) onOpenChange(o); }}><DrawerContent className="cc-lib-upload">
+    <DrawerTitle>{t('Add photos to the Library', '上传照片到资料库')}</DrawerTitle>
+    <DrawerDescription>{t('Saved straight to the Library. They are not posted in the Feed.', '直接存入资料库，不会发布到动态。')}</DrawerDescription>
+    <input ref={input} type="file" multiple accept="image/jpeg,image/png,image/webp" className="hidden" aria-label={t('Library photos', '资料库照片')} onChange={e => { const files = Array.from(e.target.files ?? []); e.target.value = ''; void pick(files); }} />
+    <div className="cc-lib-picked">
+      {picked.map((src, i) => <div key={src}><img src={src} alt={t(`Selected photo ${i + 1}`, `已选照片 ${i + 1}`)} /><button type="button" disabled={busy} aria-label={t(`Remove photo ${i + 1}`, `移除照片 ${i + 1}`)} onClick={() => setPicked(c => c.filter((_, n) => n !== i))}><X size={14} /></button></div>)}
+      {picked.length < 20 && <button type="button" className="cc-lib-pick" disabled={busy} onClick={() => input.current?.click()}><ImagePlus />{picked.length ? `${picked.length}/20` : t('Choose photos', '选择照片')}</button>}
+    </div>
+    <label className="grid gap-1 text-sm">{t('Event (optional)', '关联活动（可选）')}
+      <select value={eventId} disabled={busy} onChange={e => setEventId(e.target.value)}><option value="">{t('No event', '不关联活动')}</option>{events.map(e => <option key={e.id} value={e.id}>{e.title}</option>)}</select>
+    </label>
+    {error && <p role="alert" className="text-destructive text-sm">{error}</p>}
+    <Button type="button" variant="sport" disabled={busy || !picked.length} onClick={() => void upload()}>{busy ? t('Uploading…', '上传中…') : t('Save to Library', '存入资料库')}</Button>
+  </DrawerContent></Drawer>;
 }

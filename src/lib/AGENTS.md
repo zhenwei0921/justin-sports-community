@@ -6,7 +6,7 @@
 - AI Ambassador topic rules (Lin Yu-only publishing, dual listing) live in src/lib/posts.ts and are enforced again in the publish server function; UI filters alone are not trusted.
 - App-mode chat fits the soft keyboard through --vvh/--vv-top/kb-open set once in AppExperience; chat avatars use QuickProfile (drawer in app mode, plain link on the website).
 - New-chat recipients come from searchChatPeople (name search over public display fields, ranked in inbox.ts); never ask users to type IDs.
-- Club community photo uploads follow club_settings.members_can_upload via canAttachPhotos, re-checked in createForumPost; the Library tab only aggregates forum photos, so there is one permission path.
+- Club photo uploads follow club_settings.members_can_upload via canAttachPhotos, re-checked in createForumPost. Library uploads are club_posts rows with library_only (hidden from the Feed, no notification) and an optional explicit event_id checked against the club's events, so Feed and Library share one storage and permission path; album grouping lives in club-library.ts.
 - Club events carry club_id + members_only on hosted_events; RLS hides members-only rows from non-members and listClubEvents re-checks per identity (canSeeClubEvent). Club managers edit via can_manage_club_events, which excludes platform admins from independent clubs.
 - Club mute and ownership transfer run only through set_club_mute / transfer_club_ownership; owner_id never changes through a plain update.
 - Club chat channels are club_channels rows plus a built-in General (messages with no channel); read markers and unread counts are per channel via channelSince, so Inbox and the chat room never disagree.

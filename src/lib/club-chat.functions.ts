@@ -1,3 +1,4 @@
+import { arenaEvents } from '@/lib/catalog';
 import { createServerFn } from '@tanstack/react-start';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
@@ -145,7 +146,7 @@ export const loadClubForum = createServerFn({ method: 'POST' }).middleware([requ
   // Visitors to an open club cannot read member-only storage, so their photo links are signed server-side after the open check.
   const storage = visitor ? (await import('@/integrations/supabase/client.server')).supabaseAdmin.storage : db.storage;
   const role = manager ? 'manager' as const : moderator ? 'moderator' as const : 'member' as const;
-  const posts = await db.from('club_posts').select('id,user_id,author_key,title,body,announcement,created_at,photos').eq('club_id', data.clubId).order('announcement', { ascending: false }).order('created_at', { ascending: false }).limit(100);
+  const posts = await db.from('club_posts').select('id,user_id,author_key,title,body,announcement,created_at,photos,library_only,event_id').eq('club_id', data.clubId).order('announcement', { ascending: false }).order('created_at', { ascending: false }).limit(100);
   if (posts.error) throw new Error('Forum could not be loaded.');
   const ids = (posts.data ?? []).map(p => p.id);
   const titleRows = await db.from('club_members').select('member_key,title,title_style').eq('club_id', data.clubId).neq('title', '');
@@ -162,7 +163,7 @@ export const loadClubForum = createServerFn({ method: 'POST' }).middleware([requ
     const signed = paths.length ? await storage.from('member-media').createSignedUrls(paths, 300) : null;
     if (signed?.error) throw new Error('Forum photos could not be loaded.');
     const author = people.get(p.author_key);
-    return { id: p.id, key: p.author_key, name: author?.name || 'Member', avatar: author?.avatar ?? '', memberTitle: titles.get(p.author_key) ?? '', title: p.title, body: p.body, announcement: p.announcement, createdAt: p.created_at, canDelete: forumRights(role, p.author_key === data.identity).canDelete, likeCount: postLikes.length, liked: postLikes.some(l => l.liker_key === data.identity), replies: postReplies, photos: (signed?.data ?? []).flatMap(photo => photo.signedUrl ? [photo.signedUrl] : []) };
+    return { id: p.id, key: p.author_key, name: author?.name || 'Member', avatar: author?.avatar ?? '', memberTitle: titles.get(p.author_key) ?? '', title: p.title, body: p.body, announcement: p.announcement, libraryOnly: p.library_only, eventId: p.event_id ?? undefined, createdAt: p.created_at, canDelete: forumRights(role, p.author_key === data.identity).canDelete, likeCount: postLikes.length, liked: postLikes.some(l => l.liker_key === data.identity), replies: postReplies, photos: (signed?.data ?? []).flatMap(photo => photo.signedUrl ? [photo.signedUrl] : []) };
   }));
 });
 
@@ -172,11 +173,18 @@ export const createForumPost = createServerFn({ method: 'POST' }).middleware([re
   const [membership, manager, moderator] = await Promise.all([db.rpc('is_club_member_as', { _club: data.clubId, _key: data.identity }), managerAs(db, data.clubId, data.identity), moderatorAs(db, data.clubId, data.identity)]);
   if (membership.data !== true && !manager) throw new Error('Join the club to post in its forum.');
   if (data.photos.length && !canAttachPhotos(manager || moderator, (await db.from('club_settings').select('members_can_upload').eq('club_id', data.clubId).maybeSingle()).data?.members_can_upload ?? true)) throw new Error('Only club managers can add photos in this community.');
+  if (data.libraryOnly && !data.photos.length) throw new Error('Choose at least one photo.');
+  if (data.eventId) {
+    const own = data.eventId.startsWith('hosted-')
+      ? !!(await db.from('hosted_events').select('id').eq('id', data.eventId.slice('hosted-'.length)).or(`club_id.eq.${data.clubId},host_key.eq.${data.clubId}`).maybeSingle()).data
+      : arenaEvents.some(e => e.id === data.eventId && e.merchantId === data.clubId);
+    if (!own) throw new Error('Choose an event from this club.');
+  }
   for (const path of data.photos) {
     const object = await db.storage.from('member-media').download(path);
     if (object.error || !object.data?.size || !['image/jpeg', 'image/png', 'image/webp'].includes(object.data.type)) throw new Error('Upload a valid forum photo before posting.');
   }
-  const r = await db.from('club_posts').insert({ club_id: data.clubId, user_id: context.userId, author_key: data.identity, title: data.title, body: data.body, announcement: data.announcement && (manager || moderator), photos: data.photos });
+  const r = await db.from('club_posts').insert({ club_id: data.clubId, user_id: context.userId, author_key: data.identity, title: data.title, body: data.body, announcement: !data.libraryOnly && data.announcement && (manager || moderator), photos: data.photos, library_only: data.libraryOnly, event_id: data.eventId ?? null });
   if (r.error) throw new Error('Join the club to post in its forum.');
   return { ok: true };
 });
