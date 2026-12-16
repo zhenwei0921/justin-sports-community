@@ -32,7 +32,18 @@ function StorePage() {
   const listed = useQuery({ queryKey: ['shop-products'], queryFn: () => loadProducts() });
   const { state } = useStoreState();
   const accountProducts = listed.data ?? [];
-  const sellerName = (key: string) => findMerchant(key)?.name ?? members.find(member => member.id === key)?.name ?? key;
+  const sellerName = (key: string) => {
+    const knownName = findMerchant(key)?.name ?? members.find(member => member.id === key)?.name;
+    if (knownName) return knownName;
+    // Published club identities may be stored as: "club - display name - short-id".
+    const parts = key.split(' - ').map(part => part.trim()).filter(Boolean);
+    if (parts.length >= 3 && /^(club|academy|member)$/i.test(parts[0])) {
+      return parts.slice(1, -1).join(' ').toLocaleUpperCase();
+    }
+    // Never expose raw UUIDs or internal identity keys as a seller name.
+    if (/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(key) || /^[a-z]+\s*[-_:]\s*[0-9a-f-]{8,}$/i.test(key)) return '';
+    return key;
+  };
   const offers = merchantOffers.filter(o => o.kind === 'product' || o.kind === 'membership');
   const nav = [
     { id: 'shop', label: 'Shop', icon: ShoppingBag },
@@ -67,7 +78,7 @@ function StorePage() {
             <strong>RM {p.price.toFixed(2)}</strong><p>{t(p.description)}</p>
             <Link to="/store/$productId" params={{ productId: p.id }} className="store-view-details text-sm font-semibold text-white">View Details ↗</Link>
             <ProductPhotos product={p}/>
-            <Link to="/members/$id" params={{id:p.sellerKey}} className="text-primary store-merchant">{sellerName(p.sellerKey)}</Link>
+            {sellerName(p.sellerKey) && <Link to="/members/$id" params={{id:p.sellerKey}} className="text-primary store-merchant">{sellerName(p.sellerKey)}</Link>}
           </article>;
         })}
         {offers.map(o => {
