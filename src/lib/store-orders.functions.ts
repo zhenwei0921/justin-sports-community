@@ -52,7 +52,9 @@ export const createStoreOrders = createServerFn({ method: 'POST' }).middleware([
       subtotal: Number(group.subtotal.toFixed(2)),
       status: 'Pending payment',
     }));
-    const inserted = await db.from('store_orders').insert(rows)
+    // Insert with the server-only service client after the authenticated buyer and every product owner/price were verified above.
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    const inserted = await supabaseAdmin.from('store_orders').insert(rows)
       .select('id,order_number,seller_id,items,delivery_address,subtotal,status,created_at');
     if (inserted.error) throw new Error('Your order could not be saved. Please try again.');
     return { orders: inserted.data ?? [] };
