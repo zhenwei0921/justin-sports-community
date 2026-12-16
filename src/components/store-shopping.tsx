@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useServerFn } from '@tanstack/react-start';
+import { useAccount } from '@/components/account-provider';
+import { loadStoreAccount, saveStoreAccount } from '@/lib/store-account.functions';
 import { Link } from '@tanstack/react-router';
 import { Heart, ShoppingCart, Package, Ticket, MapPin, Trash2, Minus, Plus, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -11,15 +14,52 @@ type StoreState = { cart: CartLine[]; wishlist: string[]; addresses: Address[]; 
 const KEY = 'justin-store-v2';
 const empty: StoreState = { cart: [], wishlist: [], addresses: [], vouchers: [], orders: [] };
 function read(): StoreState { try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); return v && typeof v === 'object' ? { ...empty, ...v } : empty; } catch { return empty; } }
+const STORE_EVENT = 'justin-store-state-change';
+function publish(next: StoreState) {
+  try { localStorage.setItem(KEY, JSON.stringify(next)); window.dispatchEvent(new CustomEvent(STORE_EVENT, { detail: next })); } catch { /* storage may be unavailable */ }
+}
 export function useStoreState() {
-  const [state, setState] = useState<StoreState>(empty);
+  const [state, setLocalState] = useState<StoreState>(empty);
   const [ready, setReady] = useState(false);
-  useEffect(() => { setState(read()); setReady(true); }, []);
-  useEffect(() => { if (ready) localStorage.setItem(KEY, JSON.stringify(state)); }, [state, ready]);
-  const toggleWish = (id: string) => setState(s => ({ ...s, wishlist: s.wishlist.includes(id) ? s.wishlist.filter(x => x !== id) : [...s.wishlist, id] }));
-  const addCart = (id: string, qty = 1) => setState(s => ({ ...s, cart: s.cart.some(x => x.productId === id) ? s.cart.map(x => x.productId === id ? { ...x, quantity: x.quantity + qty } : x) : [...s.cart, { productId: id, quantity: qty }] }));
-  const setQty = (id: string, quantity: number) => setState(s => ({ ...s, cart: quantity < 1 ? s.cart.filter(x => x.productId !== id) : s.cart.map(x => x.productId === id ? { ...x, quantity } : x) }));
-  return { state, setState, toggleWish, addCart, setQty };
+  const { user } = useAccount();
+  const loadRemote = useServerFn(loadStoreAccount);
+  const saveRemote = useServerFn(saveStoreAccount);
+  useEffect(() => {
+    const sync = (event: Event) => {
+      const next = (event as CustomEvent<StoreState>).detail;
+      if (next) setLocalState(next);
+    };
+    window.addEventListener(STORE_EVENT, sync);
+    setLocalState(read());
+    setReady(true);
+    return () => window.removeEventListener(STORE_EVENT, sync);
+  }, []);
+  useEffect(() => {
+    let alive = true;
+    if (!user) return;
+    void loadRemote().then(remote => {
+      if (!alive) return;
+      const next = { ...empty, ...remote };
+      setLocalState(next);
+      publish(next);
+    }).catch(() => { /* keep the local cart available if account storage is not migrated yet */ });
+    return () => { alive = false; };
+  }, [user?.id, loadRemote]);
+  const commit = (update: (current: StoreState) => StoreState) => {
+    setLocalState(current => {
+      const next = update(current);
+      publish(next);
+      if (user) void saveRemote(next).catch(() => undefined);
+      return next;
+    });
+  };
+  const setState = (update: StoreState | ((current: StoreState) => StoreState)) => {
+    commit(current => typeof update === 'function' ? (update as (current: StoreState) => StoreState)(current) : update);
+  };
+  const toggleWish = (id: string) => commit(s => ({ ...s, wishlist: s.wishlist.includes(id) ? s.wishlist.filter(x => x !== id) : [...s.wishlist, id] }));
+  const addCart = (id: string, qty = 1) => commit(s => ({ ...s, cart: s.cart.some(x => x.productId === id) ? s.cart.map(x => x.productId === id ? { ...x, quantity: Math.min(99, x.quantity + qty) } : x) : [...s.cart, { productId: id, quantity: qty }] }));
+  const setQty = (id: string, quantity: number) => commit(s => ({ ...s, cart: quantity < 1 ? s.cart.filter(x => x.productId !== id) : s.cart.map(x => x.productId === id ? { ...x, quantity: Math.min(99, quantity) } : x) }));
+  return { state, setState, toggleWish, addCart, setQty, ready };
 }
 export function StoreProductActions({ product, compact = false }: { product: ShopProduct; compact?: boolean }) {
   const { state, toggleWish, addCart } = useStoreState();
