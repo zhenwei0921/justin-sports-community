@@ -19,7 +19,7 @@ type Item = { offer: Offer; seller: { to: '/merchants/$id' | '/members/$id'; id:
 export function StoreWall() {
   const t = useCommunityText();
   const [offer, setOffer] = useState<Offer | null>(null);
-  const [section, setSection] = useState<'shop'|'cart'|'wishlist'|'orders'|'vouchers'|'addresses'|'sellerOrders'>('shop');
+  const [section, setSection] = useState<'shop'|'cart'|'wishlist'|'orders'|'vouchers'|'addresses'|'sellerOrders'|'myProducts'>('shop');
   const loadProducts = useServerFn(listShopProducts);
   const listed = useQuery({ queryKey: ['shop-products'], queryFn: () => loadProducts() });
   const { state } = useStoreState();
@@ -36,6 +36,7 @@ export function StoreWall() {
     { id: 'vouchers', label: 'Vouchers', icon: Ticket },
     { id: 'addresses', label: 'Addresses', icon: MapPin },
     { id: 'sellerOrders', label: 'Seller orders', icon: PackageCheck },
+    { id: 'myProducts', label: 'My products', icon: Package },
   ] as const;
   return <>
     <nav className="flex items-center gap-2 overflow-x-auto border-b border-border px-1 py-3" aria-label={t('Store sections')}>
