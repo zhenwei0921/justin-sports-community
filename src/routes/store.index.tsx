@@ -1,9 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
-import { useState } from 'react';
 import { Heart, ShoppingCart, UserRound, Package, PackageCheck, Ticket, MapPin, ShoppingBag } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { QuickCheckout } from '@/components/quick-checkout';
-import { merchantOffers, type Offer } from '@/lib/phase-two';
+import { merchantOffers } from '@/lib/phase-two';
 import { findMerchant } from '@/lib/catalog';
 import { useCommunityText } from '@/lib/community';
 import { useQuery } from '@tanstack/react-query';
@@ -25,7 +23,6 @@ export const Route = createFileRoute('/store/')({
 type StoreSection = 'shop'|'cart'|'wishlist'|'orders'|'vouchers'|'addresses'|'sellerOrders'|'myProducts';
 function StorePage() {
   const t = useCommunityText();
-  const [offer, setOffer] = useState<Offer | null>(null);
   const [section, setSection] = useState<StoreSection>('shop');
   const loadProducts = useServerFn(listShopProducts);
   const listed = useQuery({ queryKey: ['shop-products'], queryFn: () => loadProducts() });
@@ -66,6 +63,5 @@ function StorePage() {
       </div>
       {!accountProducts.length && <p className="text-muted-foreground mt-6">No member products listed yet. Browse club memberships and programmes above.</p>}
     </> : <StoreAccountPanel products={accountProducts} initialTab={section} />}
-    <QuickCheckout offer={offer} onClose={() => setOffer(null)} />
   </section>;
 }
