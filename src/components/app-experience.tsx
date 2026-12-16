@@ -82,7 +82,7 @@ export function AppExperienceProvider({ children }: { children: ReactNode }) {
       {appMode && <SportAppBar />}
       {children}
       <CreateActionHub />
-      <AppBottomNav />
+      {!/^\/store\/[^/]+\/?$/.test(pathname) && <AppBottomNav />}
       {appMode && !mobileApp && <Button variant="outline" className="app-exit" onClick={toggleAppMode}><Monitor />Back to website</Button>}
       {splash && <div className={`app-splash${!ready ? ' is-boot' : ''}`} role="status" aria-label="JustIn Sports is loading" onAnimationEnd={event => { if (event.animationName === 'app-splash-exit') setSplash(false); }}><img src="/splash-screen.jpg" alt="" fetchPriority="high" /></div>}
     </div>
