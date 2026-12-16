@@ -72,7 +72,7 @@ export function StoreProductActions({ product, compact = false }: { product: Sho
 }
 export function StoreAccountPanel({ products, initialTab = 'cart' }: { products: ShopProduct[]; initialTab?: 'orders'|'cart'|'vouchers'|'addresses'|'wishlist' }) {
   const { state, setState, setQty, addCart } = useStoreState();
-  const [tab, setTab] = useState<'orders'|'cart'|'vouchers'|'addresses'|'wishlist'>(initialTab);
+  const tab = initialTab;
   const [address, setAddress] = useState({ name:'', phone:'', address:'', city:'', postcode:'' });
   const byId = useMemo(() => new Map(products.map(p => [p.id, p])), [products]);
   const cartItems = state.cart.flatMap(line => { const p = byId.get(line.productId); return p ? [{ ...line, product: p }] : []; });
@@ -81,11 +81,10 @@ export function StoreAccountPanel({ products, initialTab = 'cart' }: { products:
   function placeDemoOrder() {
     if (!cartItems.length) return;
     setState(s => ({ ...s, orders: [{ id: 'JI-' + Date.now().toString().slice(-8), createdAt: new Date().toISOString(), items: s.cart, total, status: 'Pending payment' }, ...s.orders], cart: [] }));
-    setTab('orders');
   }
   return <section className="site-container section">
     <p className="section-label">JUSTIN STORE</p><h1 className="section-heading">MY <em>SHOPPING</em></h1>
-    <div className="flex flex-wrap gap-2 my-6">{tabs.map(t => <Button key={t.id} variant={tab===t.id?'default':'outline'} onClick={()=>setTab(t.id)}><t.icon size={16}/>{t.label}</Button>)}</div>
+    
     {tab==='cart' && <div className="space-y-4">{cartItems.length ? <>{cartItems.map(x=><article key={x.productId} className="flex gap-4 border rounded-xl p-3 items-center"><img src={x.product.image} alt="" className="w-20 h-20 rounded-lg object-cover"/><div className="flex-1 min-w-0"><b>{x.product.title}</b><p>RM {x.product.price.toFixed(2)}</p><div className="flex items-center gap-2 mt-2"><Button size="icon" variant="outline" onClick={()=>setQty(x.productId,x.quantity-1)}><Minus/></Button>{x.quantity}<Button size="icon" variant="outline" onClick={()=>setQty(x.productId,x.quantity+1)}><Plus/></Button></div></div><Button variant="ghost" size="icon" onClick={()=>setQty(x.productId,0)}><Trash2/></Button></article>)}<div className="flex justify-between font-bold text-lg"><span>Subtotal</span><span>RM {total.toFixed(2)}</span></div><Button onClick={placeDemoOrder}>Continue to checkout</Button><p className="text-sm text-muted-foreground">Demo order only — payment gateway is not connected.</p></> : <p>Your cart is empty.</p>}</div>}
     {tab==='wishlist' && <div className="program-grid">{products.filter(p=>state.wishlist.includes(p.id)).map(p=><article className="program-item" key={p.id}><Link to="/store/$productId" params={{productId:p.id}}><img className="program-photo" src={p.image} alt={p.title}/><h3>{p.title}</h3></Link><b>RM {p.price.toFixed(2)}</b><StoreProductActions product={p} compact/></article>)}{!state.wishlist.length && <p>Your wishlist is empty.</p>}</div>}
     {tab==='orders' && <div className="space-y-3">{state.orders.map(o=><article className="border rounded-xl p-4" key={o.id}><div className="flex justify-between"><b>{o.id}</b><span>{o.status}</span></div><p className="text-sm text-muted-foreground">{new Date(o.createdAt).toLocaleString()}</p><p>{o.items.reduce((n,x)=>n+x.quantity,0)} item(s) · RM {o.total.toFixed(2)}</p></article>)}{!state.orders.length && <p>No orders yet.</p>}</div>}
