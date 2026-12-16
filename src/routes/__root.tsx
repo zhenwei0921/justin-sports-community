@@ -148,7 +148,7 @@ function RootComponent() {
         {!isProductDetails && <Header />}
         <main className={isProductDetails ? 'min-h-screen' : undefined}>{!isProductDetails && <RouteBack />}<Outlet /></main>
         {!isProductDetails && <Footer />}
-        {!isProductDetails && <SportSurvey />
+        {!isProductDetails && <SportSurvey />}
         </LinYuChatProvider>
         </AppExperienceProvider>
         </AccountProvider>
