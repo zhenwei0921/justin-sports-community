@@ -18,21 +18,34 @@ function publicClient() {
   });
 }
 
-/** Every listed product, newest first, with signed photo URLs (photos are readable only while listed). */
+async function toShopProducts(rows: any[]): Promise<ShopProduct[]> {
+  const listed = rows.flatMap(row => ((row.photo_paths ?? []) as string[]).filter(path => path.startsWith(`${row.owner_id}/products/`) && !path.includes('..')));
+  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const signed = listed.length ? await supabaseAdmin.storage.from('member-media').createSignedUrls([...new Set(listed)], 3600) : { data: [] };
+  const urls = new Map((signed.data ?? []).filter(s => s.signedUrl && s.path).map(s => [s.path as string, s.signedUrl]));
+  return rows.map(row => {
+    const photos = ((row.photo_paths ?? []) as string[]).flatMap(path => urls.has(path) ? [{ path, url: urls.get(path) as string }] : []);
+    return { id: row.id, sellerKey: row.seller_key, title: row.title, price: Number(row.price), description: row.description, image: photos[0]?.url ?? '', photos, createdAt: row.created_at };
+  });
+}
+
+/** Every listed product, newest first, with signed photo URLs. */
 export const listShopProducts = createServerFn({ method: 'GET' }).handler(async (): Promise<ShopProduct[]> => {
   const client = publicClient();
   const r = await client.from('shop_products').select('id,owner_id,seller_key,title,price,description,photo_paths,created_at').order('created_at', { ascending: false }).limit(300);
   if (r.error) throw new Error('Products could not be loaded.');
-  // Storage has no open read for product photos: sign only listed photos inside the seller's own products folder.
-  const listed = (r.data ?? []).flatMap(row => ((row.photo_paths ?? []) as string[]).filter(path => path.startsWith(`${row.owner_id}/products/`) && !path.includes('..')));
-  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-  const signed = listed.length ? await supabaseAdmin.storage.from('member-media').createSignedUrls([...new Set(listed)], 3600) : { data: [] };
-  const urls = new Map((signed.data ?? []).filter(s => s.signedUrl && s.path).map(s => [s.path as string, s.signedUrl]));
-  return Promise.all((r.data ?? []).map(async row => {
-    const photos = ((row.photo_paths ?? []) as string[]).flatMap(path => urls.has(path) ? [{ path, url: urls.get(path) as string }] : []);
-    return { id: row.id, sellerKey: row.seller_key, title: row.title, price: Number(row.price), description: row.description, image: photos[0]?.url ?? '', photos, createdAt: row.created_at };
-  }));
+  return toShopProducts(r.data ?? []);
 });
+
+/** Authenticated seller inventory: only products owned by the signed-in merchant account. */
+export const listMyShopProducts = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<ShopProduct[]> => {
+    const r = await context.supabase.from('shop_products')
+      .select('id,owner_id,seller_key,title,price,description,photo_paths,created_at')
+      .eq('owner_id', context.userId).order('created_at', { ascending: false }).limit(300);
+    if (r.error) throw new Error('Your products could not be loaded.');
+    return toShopProducts(r.data ?? []);
+  });
 
 export const createShopProduct = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => z.object({ identity: z.string().trim().min(1).max(100), product: productSchema }).parse(i))
