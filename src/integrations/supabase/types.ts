@@ -1487,6 +1487,25 @@ export type Database = {
         }
         Relationships: []
       }
+      store_user_data: {
+        Row: {
+          payload: NonNullable<Json>
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          payload?: NonNullable<Json>
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          payload?: NonNullable<Json>
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string

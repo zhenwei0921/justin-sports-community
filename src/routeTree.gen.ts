@@ -37,6 +37,8 @@ import { Route as MerchantsIdRouteImport } from './routes/merchants.$id'
 import { Route as PostsIdRouteImport } from './routes/posts.$id'
 import { Route as SportsIndexRouteImport } from './routes/sports.index'
 import { Route as SportsIdRouteImport } from './routes/sports.$id'
+import { Route as StoreIndexRouteImport } from './routes/store.index'
+import { Route as StoreProductIdRouteImport } from './routes/store.$productId'
 import { Route as TaekwondoIndexRouteImport } from './routes/taekwondo.index'
 import { Route as TaekwondoTenetsRouteImport } from './routes/taekwondo.tenets'
 import { Route as VideosIdRouteImport } from './routes/videos.$id'
@@ -183,6 +185,16 @@ const SportsIdRoute = SportsIdRouteImport.update({
   path: '/sports/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StoreIndexRoute = StoreIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => StoreRoute,
+} as any)
+const StoreProductIdRoute = StoreProductIdRouteImport.update({
+  id: '/$productId',
+  path: '/$productId',
+  getParentRoute: () => StoreRoute,
+} as any)
 const TaekwondoIndexRoute = TaekwondoIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -227,7 +239,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/running': typeof RunningRoute
   '/search': typeof SearchRoute
-  '/store': typeof StoreRoute
+  '/store': typeof StoreRouteWithChildren
   '/taekwondo': typeof TaekwondoRouteWithChildren
   '/inbox': typeof AuthenticatedInboxRoute
   '/lin-yu-chat': typeof AuthenticatedLinYuChatRoute
@@ -241,9 +253,11 @@ export interface FileRoutesByFullPath {
   '/merchants/$id': typeof MerchantsIdRoute
   '/posts/$id': typeof PostsIdRoute
   '/sports/$id': typeof SportsIdRoute
+  '/store/$productId': typeof StoreProductIdRoute
   '/taekwondo/tenets': typeof TaekwondoTenetsRoute
   '/videos/$id': typeof VideosIdRoute
   '/sports/': typeof SportsIndexRoute
+  '/store/': typeof StoreIndexRoute
   '/taekwondo/': typeof TaekwondoIndexRoute
   '/api/public/lin-yu': typeof ApiPublicLinYuRoute
   '/members/$id/about': typeof MembersIdAboutRoute
@@ -262,7 +276,6 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/running': typeof RunningRoute
   '/search': typeof SearchRoute
-  '/store': typeof StoreRoute
   '/inbox': typeof AuthenticatedInboxRoute
   '/lin-yu-chat': typeof AuthenticatedLinYuChatRoute
   '/manage': typeof AuthenticatedManageRoute
@@ -275,9 +288,11 @@ export interface FileRoutesByTo {
   '/merchants/$id': typeof MerchantsIdRoute
   '/posts/$id': typeof PostsIdRoute
   '/sports/$id': typeof SportsIdRoute
+  '/store/$productId': typeof StoreProductIdRoute
   '/taekwondo/tenets': typeof TaekwondoTenetsRoute
   '/videos/$id': typeof VideosIdRoute
   '/sports': typeof SportsIndexRoute
+  '/store': typeof StoreIndexRoute
   '/taekwondo': typeof TaekwondoIndexRoute
   '/api/public/lin-yu': typeof ApiPublicLinYuRoute
   '/members/$id/about': typeof MembersIdAboutRoute
@@ -298,7 +313,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/running': typeof RunningRoute
   '/search': typeof SearchRoute
-  '/store': typeof StoreRoute
+  '/store': typeof StoreRouteWithChildren
   '/taekwondo': typeof TaekwondoRouteWithChildren
   '/_authenticated/inbox': typeof AuthenticatedInboxRoute
   '/_authenticated/lin-yu-chat': typeof AuthenticatedLinYuChatRoute
@@ -312,9 +327,11 @@ export interface FileRoutesById {
   '/merchants/$id': typeof MerchantsIdRoute
   '/posts/$id': typeof PostsIdRoute
   '/sports/$id': typeof SportsIdRoute
+  '/store/$productId': typeof StoreProductIdRoute
   '/taekwondo/tenets': typeof TaekwondoTenetsRoute
   '/videos/$id': typeof VideosIdRoute
   '/sports/': typeof SportsIndexRoute
+  '/store/': typeof StoreIndexRoute
   '/taekwondo/': typeof TaekwondoIndexRoute
   '/api/public/lin-yu': typeof ApiPublicLinYuRoute
   '/members/$id_/about': typeof MembersIdAboutRoute
@@ -349,9 +366,11 @@ export interface FileRouteTypes {
     | '/merchants/$id'
     | '/posts/$id'
     | '/sports/$id'
+    | '/store/$productId'
     | '/taekwondo/tenets'
     | '/videos/$id'
     | '/sports/'
+    | '/store/'
     | '/taekwondo/'
     | '/api/public/lin-yu'
     | '/members/$id/about'
@@ -370,7 +389,6 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/running'
     | '/search'
-    | '/store'
     | '/inbox'
     | '/lin-yu-chat'
     | '/manage'
@@ -383,9 +401,11 @@ export interface FileRouteTypes {
     | '/merchants/$id'
     | '/posts/$id'
     | '/sports/$id'
+    | '/store/$productId'
     | '/taekwondo/tenets'
     | '/videos/$id'
     | '/sports'
+    | '/store'
     | '/taekwondo'
     | '/api/public/lin-yu'
     | '/members/$id/about'
@@ -419,9 +439,11 @@ export interface FileRouteTypes {
     | '/merchants/$id'
     | '/posts/$id'
     | '/sports/$id'
+    | '/store/$productId'
     | '/taekwondo/tenets'
     | '/videos/$id'
     | '/sports/'
+    | '/store/'
     | '/taekwondo/'
     | '/api/public/lin-yu'
     | '/members/$id_/about'
@@ -442,7 +464,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   RunningRoute: typeof RunningRoute
   SearchRoute: typeof SearchRoute
-  StoreRoute: typeof StoreRoute
+  StoreRoute: typeof StoreRouteWithChildren
   TaekwondoRoute: typeof TaekwondoRouteWithChildren
   CommunitiesIdRoute: typeof CommunitiesIdRoute
   CommunityVideosRoute: typeof CommunityVideosRoute
@@ -656,6 +678,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SportsIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/store/': {
+      id: '/store/'
+      path: '/'
+      fullPath: '/store/'
+      preLoaderRoute: typeof StoreIndexRouteImport
+      parentRoute: typeof StoreRoute
+    }
+    '/store/$productId': {
+      id: '/store/$productId'
+      path: '/$productId'
+      fullPath: '/store/$productId'
+      preLoaderRoute: typeof StoreProductIdRouteImport
+      parentRoute: typeof StoreRoute
+    }
     '/taekwondo/': {
       id: '/taekwondo/'
       path: '/'
@@ -720,6 +756,18 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
+interface StoreRouteChildren {
+  StoreProductIdRoute: typeof StoreProductIdRoute
+  StoreIndexRoute: typeof StoreIndexRoute
+}
+
+const StoreRouteChildren: StoreRouteChildren = {
+  StoreProductIdRoute: StoreProductIdRoute,
+  StoreIndexRoute: StoreIndexRoute,
+}
+
+const StoreRouteWithChildren = StoreRoute._addFileChildren(StoreRouteChildren)
+
 interface TaekwondoRouteChildren {
   TaekwondoTenetsRoute: typeof TaekwondoTenetsRoute
   TaekwondoIndexRoute: typeof TaekwondoIndexRoute
@@ -748,7 +796,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   RunningRoute: RunningRoute,
   SearchRoute: SearchRoute,
-  StoreRoute: StoreRoute,
+  StoreRoute: StoreRouteWithChildren,
   TaekwondoRoute: TaekwondoRouteWithChildren,
   CommunitiesIdRoute: CommunitiesIdRoute,
   CommunityVideosRoute: CommunityVideosRoute,
