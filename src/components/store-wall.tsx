@@ -7,6 +7,7 @@ import { EventAutoCover } from '@/components/event-cover';
 import { Button } from '@/components/ui/button';
 import { merchantOffers, type Offer } from '@/lib/phase-two';
 import { findMerchant } from '@/lib/catalog';
+import { members } from '@/lib/members';
 import { listShopProducts } from '@/lib/shop-products.functions';
 import { productOffer, type ShopProduct } from '@/lib/shop-products';
 import { useCommunityText } from '@/lib/community';
@@ -22,8 +23,9 @@ export function StoreWall() {
   const listed = useQuery({ queryKey: ['shop-products'], queryFn: () => loadProducts() });
   const { state } = useStoreState();
   const products = listed.data ?? [];
+  const sellerName = (key: string) => findMerchant(key)?.name ?? members.find(member => member.id === key)?.name ?? key;
   const items: Item[] = [
-    ...products.map(p => ({ offer: productOffer(p), seller: { to: '/members/$id' as const, id: p.sellerKey, name: t('View seller') }, product: p })),
+    ...products.map(p => ({ offer: productOffer(p), seller: { to: '/members/$id' as const, id: p.sellerKey, name: sellerName(p.sellerKey) }, product: p })),
     ...merchantOffers.filter(o => o.kind === 'product' || o.kind === 'membership').map(o => { const m = findMerchant(o.merchantId); return { offer: o, seller: m ? { to: '/merchants/$id' as const, id: m.id, name: m.name } : null }; }),
   ];
   const nav = [
@@ -49,7 +51,7 @@ export function StoreWall() {
           <div className="plaza-card-body">
             <div className="plaza-card-meta"><span>{t(o.kind === 'membership' ? 'Membership' : 'Products')}</span>{seller && <Link to={seller.to} params={{ id: seller.id }} className="plaza-club-tag">{seller.name}<ArrowUpRight size={12} /></Link>}</div>
             <Link to="/store/$productId" params={{ productId: product?.id ?? o.id }} className="plaza-caption">{t(o.title)}</Link>
-            <div className="plaza-card-actions"><strong>{o.price ? `RM ${o.price}` : t('Free')}</strong><Link to="/store/$productId" params={{ productId: product?.id ?? o.id }} className="text-sm font-semibold text-primary">View Details ↗</Link></div>
+            <div className="plaza-card-actions"><strong>{o.price ? `RM ${o.price}` : t('Free')}</strong><Link to="/store/$productId" params={{ productId: product?.id ?? o.id }} className="store-view-details text-sm font-semibold text-white">View Details ↗</Link></div>
           </div>
         </article>;
       })}</div>)}</div>
