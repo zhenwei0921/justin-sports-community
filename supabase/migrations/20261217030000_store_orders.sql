@@ -27,4 +27,42 @@ create policy "Sellers can read orders for their products" on public.store_order
 drop policy if exists "Sellers can update order fulfilment" on public.store_orders;
 create policy "Sellers can update order fulfilment" on public.store_orders
   for update to authenticated using (auth.uid() = seller_id) with check (auth.uid() = seller_id);
-grant select, insert, update on public.store_orders to authenticated;
+revoke insert, update on public.store_orders from authenticated;
+grant select on public.store_orders to authenticated;
+grant update (status, tracking_number, updated_at) on public.store_orders to authenticated;
+
+-- Prevent a seller from rewriting the buyer, seller, item snapshots, address or totals,
+-- and enforce the same fulfilment transitions even if the REST API is called directly.
+create or replace function public.guard_store_order_fulfilment()
+returns trigger
+language plpgsql
+security invoker
+set search_path = public
+as $
+begin
+  if new.id is distinct from old.id
+    or new.order_number is distinct from old.order_number
+    or new.buyer_id is distinct from old.buyer_id
+    or new.seller_id is distinct from old.seller_id
+    or new.items is distinct from old.items
+    or new.delivery_address is distinct from old.delivery_address
+    or new.subtotal is distinct from old.subtotal
+    or new.created_at is distinct from old.created_at then
+    raise exception 'Order details are immutable.';
+  end if;
+
+  if not (
+    (old.status = 'Pending payment' and new.status in ('Processing','Cancelled'))
+    or (old.status = 'Processing' and new.status in ('Shipped','Cancelled'))
+    or (old.status = 'Shipped' and new.status = 'Delivered')
+  ) then
+    raise exception 'Invalid order status transition.';
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists store_orders_guard_fulfilment on public.store_orders;
+create trigger store_orders_guard_fulfilment
+before update on public.store_orders
+for each row execute function public.guard_store_order_fulfilment();
