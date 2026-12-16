@@ -6,6 +6,7 @@ import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Heart, ImageOff, Mes
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { listShopProducts } from '@/lib/shop-products.functions';
+import { demoOfferProduct } from '@/lib/shop-products';
 import { useStoreState } from '@/components/store-shopping';
 import { merchantOffers } from '@/lib/phase-two';
 import { findMerchant } from '@/lib/catalog';
@@ -18,11 +19,12 @@ function ProductPage() {
   const { productId } = Route.useParams();
   const load = useServerFn(listShopProducts);
   const { data = [], isPending, isError, refetch } = useQuery({ queryKey: ['shop-products'], queryFn: () => load() });
-  const product = data.find(p => p.id === productId);
+  const listedProduct = data.find(p => p.id === productId);
   const offer = merchantOffers.find(item => item.id === productId && (item.kind === 'product' || item.kind === 'membership'));
+  const product = listedProduct ?? (offer ? demoOfferProduct(offer) : undefined);
   const merchant = offer ? findMerchant(offer.merchantId) : null;
   const sellerDirectory = useStoreSellerDirectory();
-  const sellerDisplayName = product ? resolveStoreSellerName(product.sellerKey, sellerDirectory) : '';
+  const sellerDisplayName = product ? (merchant?.name || resolveStoreSellerName(product.sellerKey, sellerDirectory)) : '';
   const { state, addCart, setState, toggleWish } = useStoreState();
   const [activePhoto, setActivePhoto] = useState(0);
   const [quantity, setQuantity] = useState(1);
@@ -35,7 +37,7 @@ function ProductPage() {
   const cartCount = state.cart.reduce((sum, line) => sum + line.quantity, 0);
   const isWished = !!product && state.wishlist.includes(product.id);
   const photos = product ? (product.photos.length ? product.photos : product.image ? [{ path: 'cover', url: product.image }] : []) : [];
-  const related = useMemo(() => product ? data.filter(item => item.id !== product.id).slice(0, 8) : [], [data, product?.id]);
+  const related = useMemo(() => product ? data.filter(item => item.id !== listedProduct?.id).slice(0, 8) : [], [data, listedProduct?.id, product?.id]);
 
   useEffect(() => {
     const onScroll = () => {
@@ -81,7 +83,7 @@ function ProductPage() {
 
   if (isPending && !offer) return <section className="mx-auto min-h-screen w-full max-w-[1440px] bg-background p-4"><div className="aspect-[3/4] animate-pulse rounded-xl bg-gray-200"/><div className="mt-4 h-28 animate-pulse rounded-xl bg-card"/></section>;
   if (isError && !offer) return <section className="section site-container"><p className="text-destructive">Product details could not be loaded.</p><Button variant="outline" onClick={() => void refetch()}>Try again</Button><div className="mt-4"><Link to="/store">Back to Store</Link></div></section>;
-  if (!product && offer) return <section className="section site-container"><Link to="/store" className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground"><ArrowLeft size={16}/>Back to Store</Link><div className="grid items-start gap-8 md:grid-cols-2"><div className="overflow-hidden rounded-2xl border bg-muted">{offer.image ? <img src={offer.image} alt={offer.title} className="aspect-square w-full object-cover"/> : <div className="grid aspect-square place-items-center p-8 text-center"><span className="section-label">JUSTIN STORE</span><h2 className="mt-3 text-3xl font-bold">{offer.title}</h2></div>}</div><div className="space-y-5"><p className="section-label">JUSTIN STORE · {offer.kind === 'membership' ? 'MEMBERSHIP' : 'CLUB PRODUCT'}</p><h1 className="text-3xl font-bold">{offer.title}</h1><p className="text-2xl font-bold">RM {offer.price.toFixed(2)}</p><p className="whitespace-pre-wrap text-sm leading-7 text-muted-foreground">{offer.description}</p>{merchant && <div className="rounded-xl border p-4"><p className="text-xs text-muted-foreground">PROVIDED BY</p><Link to="/merchants/$id" params={{id:merchant.id}} className="font-semibold text-primary">{merchant.name} ↗</Link></div>}<p className="rounded-xl bg-muted p-4 text-sm text-muted-foreground">This is a club catalogue offer. The merchant must publish it as a real Store product before Add to Cart and seller order tracking can be enabled. No payment or membership is activated from this preview.</p></div></div></section>;
+
   if (!product) return <section className="section site-container"><h1 className="text-2xl font-bold">Product not found</h1><p className="mt-2 text-muted-foreground">This product may have been removed or is no longer available.</p><Link className="mt-4 inline-flex text-primary" to="/store">Back to Store</Link></section>;
 
   return <main className="min-h-screen w-full bg-background pb-28 text-foreground">
@@ -123,19 +125,19 @@ function ProductPage() {
       <section className="flex items-center gap-3 rounded-xl border border-border bg-card p-4">
         <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-secondary text-primary"><Store size={22}/></div>
         <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{sellerDisplayName || 'JustIn Store Seller'}</p><p className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground"><Star size={12} className="fill-amber-400 text-amber-400"/> 商家主页 · JustIn Store</p></div>
-        <Link to="/members/$id" params={{id:product.sellerKey}} className="shrink-0 rounded-full border border-primary px-3 py-2 text-xs font-semibold text-primary">进店逛逛</Link>
+        {merchant ? <Link to="/merchants/$id" params={{id:merchant.id}} className="shrink-0 rounded-full border border-primary px-3 py-2 text-xs font-semibold text-primary">进店逛逛</Link> : <Link to="/members/$id" params={{id:product.sellerKey}} className="shrink-0 rounded-full border border-primary px-3 py-2 text-xs font-semibold text-primary">进店逛逛</Link>}
       </section>
 
       <section id="product-details" className="scroll-mt-14 space-y-3 rounded-xl border border-border bg-card p-4">
         <button onClick={() => setDetailExpanded(value => !value)} className="flex w-full items-center justify-between"><h2 className="font-bold">商品详情</h2><ChevronDown size={18} className={detailExpanded ? 'rotate-180 transition-transform' : 'transition-transform'}/></button>
-        {detailExpanded && <><div className="grid grid-cols-[90px_1fr] gap-y-3 border-y border-border py-4 text-xs"><span className="text-muted-foreground">商品名称</span><span>{product.title}</span><span className="text-muted-foreground">商品价格</span><span>RM {product.price.toFixed(2)}</span><span className="text-muted-foreground">发布者</span><span>{sellerDisplayName || 'JustIn Store Seller'}</span><span className="text-muted-foreground">上架日期</span><span>{new Date(product.createdAt).toLocaleDateString()}</span></div><div className="whitespace-pre-wrap break-words text-sm leading-7 text-foreground">{product.description || '商家暂未填写商品介绍。'}</div>{photos.map((photo,index)=><img key={photo.path} src={photo.url} alt={`${product.title} 商品详情图 ${index+1}`} className="w-full rounded-lg object-contain"/>)}</>}
+        {detailExpanded && <><div className="grid grid-cols-[90px_1fr] gap-y-3 border-y border-border py-4 text-xs"><span className="text-muted-foreground">商品名称</span><span>{product.title}</span><span className="text-muted-foreground">商品价格</span><span>RM {product.price.toFixed(2)}</span><span className="text-muted-foreground">发布者</span><span>{sellerDisplayName || 'JustIn Store Seller'}</span><span className="text-muted-foreground">上架日期</span><span>{listedProduct ? new Date(product.createdAt).toLocaleDateString() : 'Demo 商品'}</span></div><div className="whitespace-pre-wrap break-words text-sm leading-7 text-foreground">{product.description || '商家暂未填写商品介绍。'}</div>{photos.map((photo,index)=><img key={photo.path} src={photo.url} alt={`${product.title} 商品详情图 ${index+1}`} className="w-full rounded-lg object-contain"/>)}</>}
       </section>
       <div className="px-4 py-5 text-center text-[11px] text-muted-foreground">已展示全部商品信息</div>
     </div>
 
     <div className="fixed inset-x-0 bottom-0 z-[60] border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
       <div className="mx-auto flex w-full max-w-[1440px] items-center gap-3 px-4 py-3 md:px-8">
-        <Link to="/members/$id" params={{id:product.sellerKey}} className="flex w-12 shrink-0 flex-col items-center gap-0.5 text-[10px] text-muted-foreground"><Store size={19}/>店铺</Link>
+        {merchant ? <Link to="/merchants/$id" params={{id:merchant.id}} className="flex w-12 shrink-0 flex-col items-center gap-0.5 text-[10px] text-muted-foreground"><Store size={19}/>店铺</Link> : <Link to="/members/$id" params={{id:product.sellerKey}} className="flex w-12 shrink-0 flex-col items-center gap-0.5 text-[10px] text-muted-foreground"><Store size={19}/>店铺</Link>}
         <button type="button" onClick={() => toggleWish(product.id)} aria-pressed={isWished} className={`flex w-12 shrink-0 flex-col items-center gap-0.5 text-[10px] ${isWished ? 'text-primary' : 'text-muted-foreground'}`}><Heart size={20} className={isWished ? 'fill-current' : ''}/>收藏</button>
         <button type="button" onClick={addSelectedToCart} className="ml-auto min-h-11 flex-1 rounded-full bg-primary px-4 py-3 text-sm font-bold text-primary-foreground">加入购物车</button>
       </div>
