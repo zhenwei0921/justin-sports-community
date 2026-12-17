@@ -8,7 +8,7 @@ create table if not exists public.shop_product_reviews (
   rating smallint not null check (rating between 1 and 5),
   body text not null default '' check (char_length(body) <= 1200),
   verified_purchase boolean not null default true,
-  moderation_status text not null default 'pending'
+  moderation_status text not null default 'approved'
     check (moderation_status in ('pending','approved','hidden')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
