@@ -207,20 +207,22 @@ export function StoreAccountPanel({ products, initialTab = 'cart' }: { products:
   const [orderError,setOrderError] = useState('');
   const [cancellingOrderId,setCancellingOrderId] = useState<string|null>(null);
   const tab = initialTab;
+  const catalogQuery = useQuery({ queryKey: ['shop-products'], queryFn: () => listShopProducts() });
   const [address, setAddress] = useState({ name:'', phone:'', address:'', city:'', postcode:'' });
   const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
   const [selectedAddressId, setSelectedAddressId] = useState('');
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
   useEffect(() => {
-    if (!products.length) return;
-    const available = new Set(products.map(p => p.id));
+    const catalog = products.length ? products : catalogQuery.data ?? [];
+    if (!products.length && !catalogQuery.isSuccess) return;
+    const available = new Set(catalog.map(p => p.id));
     setState(current => {
       const cart = current.cart.filter(line => available.has(line.productId));
       const wishlist = current.wishlist.filter(id => available.has(id));
       return cart.length === current.cart.length && wishlist.length === current.wishlist.length
         ? current : { ...current, cart, wishlist };
     });
-  }, [products]);
+  }, [products, catalogQuery.data, catalogQuery.isSuccess]);
   const byId = useMemo(() => new Map(products.map(p => [p.id, p])), [products]);
   const cartItems = state.cart.flatMap(line => { const p = byId.get(line.productId); return p ? [{ ...line, product: p }] : []; });
   const total = cartItems.reduce((sum, x) => sum + x.product.price * x.quantity, 0);
