@@ -21,12 +21,41 @@ type Address = { id: string; name: string; phone: string; address: string; city:
 type Order = { id: string; createdAt: string; items: CartLine[]; total: number; status: string; deliveryAddress?: Address | null; itemSnapshots?: { productId: string; title: string; image: string; price: number; quantity: number }[]; trackingNumber?: string | null };
 type StoreState = { cart: CartLine[]; wishlist: string[]; addresses: Address[]; vouchers: { id: string; title: string; code: string; status: string }[]; orders: Order[] };
 const KEY = 'justin-store-v2';
+const guestStorageKey = `${KEY}:guest`;
+const accountStorageKey = (userId: string) => `${KEY}:${userId}`;
 const ORDER_STAGES = ['Pending payment', 'Processing', 'Shipped', 'Delivered'] as const;
 const empty: StoreState = { cart: [], wishlist: [], addresses: [], vouchers: [], orders: [] };
-function read(): StoreState { try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); return v && typeof v === 'object' ? { ...empty, ...v } : empty; } catch { return empty; } }
+function read(key = KEY): StoreState {
+  try {
+    const raw = localStorage.getItem(key) ?? (key === KEY ? null : localStorage.getItem(KEY));
+    const value = raw ? JSON.parse(raw) : null;
+    return value && typeof value === 'object' ? { ...empty, ...value } : empty;
+  } catch { return empty; }
+}
+function mergeStoreStates(...states: StoreState[]): StoreState {
+  const cart = new Map<string, number>();
+  const wishlist = new Set<string>();
+  const addresses = new Map<string, Address>();
+  const vouchers = new Map<string, StoreState['vouchers'][number]>();
+  const orders = new Map<string, Order>();
+  for (const state of states) {
+    for (const line of state.cart ?? []) cart.set(line.productId, Math.max(cart.get(line.productId) ?? 0, line.quantity));
+    for (const id of state.wishlist ?? []) wishlist.add(id);
+    for (const item of state.addresses ?? []) addresses.set(item.id, item);
+    for (const item of state.vouchers ?? []) vouchers.set(item.code || item.id, item);
+    for (const item of state.orders ?? []) orders.set(item.id, item);
+  }
+  return {
+    cart: [...cart].map(([productId, quantity]) => ({ productId, quantity: Math.min(99, quantity) })),
+    wishlist: [...wishlist],
+    addresses: [...addresses.values()],
+    vouchers: [...vouchers.values()],
+    orders: [...orders.values()].sort((a,b) => b.createdAt.localeCompare(a.createdAt)).slice(0,200),
+  };
+}
 const STORE_EVENT = 'justin-store-state-change';
-function publish(next: StoreState) {
-  try { localStorage.setItem(KEY, JSON.stringify(next)); window.dispatchEvent(new CustomEvent(STORE_EVENT, { detail: next })); } catch { /* storage may be unavailable */ }
+function publish(next: StoreState, key: string) {
+  try { localStorage.setItem(key, JSON.stringify(next)); window.dispatchEvent(new CustomEvent(STORE_EVENT, { detail: next })); } catch { /* storage may be unavailable */ }
 }
 export function useStoreState() {
   const [state, setLocalState] = useState<StoreState>(empty);
@@ -40,25 +69,41 @@ export function useStoreState() {
       if (next) setLocalState(next);
     };
     window.addEventListener(STORE_EVENT, sync);
-    setLocalState(read());
+    setLocalState(read(user ? accountStorageKey(user.id) : guestStorageKey));
     setReady(true);
     return () => window.removeEventListener(STORE_EVENT, sync);
   }, []);
   useEffect(() => {
     let alive = true;
-    if (!user) return;
-    void loadRemote().then(remote => {
+    if (!user) {
+      setLocalState(read(guestStorageKey));
+      return () => { alive = false; };
+    }
+    const localAccount = read(accountStorageKey(user.id));
+    const guest = read(guestStorageKey);
+    const legacy = read(KEY);
+    void loadRemote().then(async remote => {
       if (!alive) return;
-      const next = { ...empty, ...remote };
+      const next = mergeStoreStates(guest, localAccount, legacy, { ...empty, ...remote });
       setLocalState(next);
-      publish(next);
-    }).catch(() => { /* keep the local cart available if account storage is not migrated yet */ });
+      publish(next, accountStorageKey(user.id));
+      try {
+        await saveRemote({ data: next });
+        localStorage.removeItem(guestStorageKey);
+        localStorage.removeItem(KEY);
+      } catch { /* Keep merged local data; retry on the next shopping change. */ }
+    }).catch(() => {
+      if (!alive) return;
+      const next = mergeStoreStates(guest, localAccount, legacy);
+      setLocalState(next);
+      publish(next, accountStorageKey(user.id));
+    });
     return () => { alive = false; };
-  }, [user?.id, loadRemote]);
+  }, [user?.id, loadRemote, saveRemote]);
   const commit = (update: (current: StoreState) => StoreState) => {
     setLocalState(current => {
       const next = update(current);
-      publish(next);
+      publish(next, user ? accountStorageKey(user.id) : guestStorageKey);
       if (user) void saveRemote({ data: next }).catch(() => undefined);
       return next;
     });
@@ -166,6 +211,16 @@ export function StoreAccountPanel({ products, initialTab = 'cart' }: { products:
   const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
   const [selectedAddressId, setSelectedAddressId] = useState('');
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!products.length) return;
+    const available = new Set(products.map(p => p.id));
+    setState(current => {
+      const cart = current.cart.filter(line => available.has(line.productId));
+      const wishlist = current.wishlist.filter(id => available.has(id));
+      return cart.length === current.cart.length && wishlist.length === current.wishlist.length
+        ? current : { ...current, cart, wishlist };
+    });
+  }, [products]);
   const byId = useMemo(() => new Map(products.map(p => [p.id, p])), [products]);
   const cartItems = state.cart.flatMap(line => { const p = byId.get(line.productId); return p ? [{ ...line, product: p }] : []; });
   const total = cartItems.reduce((sum, x) => sum + x.product.price * x.quantity, 0);
@@ -229,12 +284,12 @@ export function StoreAccountPanel({ products, initialTab = 'cart' }: { products:
   return <section className="site-container section">
     <p className="section-label">JUSTIN STORE</p><h1 className="section-heading">{sectionTitle}</h1>
     
-    {tab==='cart' && <div className="space-y-4">{cartItems.length ? <>{cartItems.map(x=><article key={x.productId} className="flex gap-4 border rounded-xl p-3 items-center"><img src={x.product.image} alt="" className="w-20 h-20 rounded-lg object-cover"/><div className="flex-1 min-w-0"><b>{x.product.title}</b><p>RM {x.product.price.toFixed(2)}</p><div className="flex items-center gap-2 mt-2"><Button size="icon" variant="outline" onClick={()=>setQty(x.productId,x.quantity-1)}><Minus/></Button>{x.quantity}<Button size="icon" variant="outline" onClick={()=>setQty(x.productId,x.quantity+1)}><Plus/></Button></div></div><Button variant="ghost" size="icon" onClick={()=>setQty(x.productId,0)}><Trash2/></Button></article>)}<div className="rounded-xl border p-3 space-y-2"><div className="flex items-center justify-between gap-2"><b>Delivery address</b><span className="text-xs text-muted-foreground">{state.addresses.length} saved</span></div>{state.addresses.length ? <select aria-label="Select delivery address" className="w-full rounded-md border bg-background px-3 py-2 text-sm" value={selectedAddress?.id ?? ''} onChange={e=>setSelectedAddressId(e.target.value)}>{state.addresses.map(a=><option key={a.id} value={a.id}>{a.name} · {a.address}, {a.city}{a.isDefault?' (Default)':''}</option>)}</select> : <p className="text-sm text-muted-foreground">Add a delivery address in Addresses before placing an order.</p>}{selectedAddress&&<p className="text-sm text-muted-foreground">{selectedAddress.phone} · {selectedAddress.address}, {selectedAddress.city} {selectedAddress.postcode}</p>}</div><div className="flex justify-between font-bold text-lg"><span>Subtotal</span><span>RM {total.toFixed(2)}</span></div><Button onClick={()=>void placeDemoOrder()} disabled={!selectedAddress}>Place demo order</Button>{orderError&&<p role="alert" className="text-sm text-destructive">{orderError}</p>}<p className="text-sm text-muted-foreground">Demo checkout — payment gateway is not connected. Signed-in orders are shared with the seller account.</p></> : <p>Your cart is empty.</p>}</div>}
-    {tab==='wishlist' && <div className="program-grid">{products.filter(p=>state.wishlist.includes(p.id)).map(p=><article className="program-item" key={p.id}><Link to="/store/$productId" params={{productId:p.id}}><img className="program-photo" src={p.image} alt={p.title}/><h3>{p.title}</h3></Link><b>RM {p.price.toFixed(2)}</b><StoreProductActions product={p} compact/></article>)}{!state.wishlist.length && <p>Your wishlist is empty.</p>}</div>}
+    {tab==='cart' && <div className="space-y-4">{cartItems.length ? <>{cartItems.map(x=><article key={x.productId} className="flex gap-4 border rounded-xl p-3 items-center">{x.product.image ? <img src={x.product.image} alt="" className="w-20 h-20 rounded-lg object-cover"/> : <div className="w-20 h-20 shrink-0 overflow-hidden rounded-lg"><EventAutoCover title={x.product.title} sport="badminton" label="Products"/></div>}<div className="flex-1 min-w-0"><b>{x.product.title}</b><p>RM {x.product.price.toFixed(2)}</p><div className="flex items-center gap-2 mt-2"><Button size="icon" variant="outline" onClick={()=>setQty(x.productId,x.quantity-1)}><Minus/></Button>{x.quantity}<Button size="icon" variant="outline" onClick={()=>setQty(x.productId,x.quantity+1)}><Plus/></Button></div></div><Button variant="ghost" size="icon" onClick={()=>setQty(x.productId,0)}><Trash2/></Button></article>)}<div className="rounded-xl border p-3 space-y-2"><div className="flex items-center justify-between gap-2"><b>Delivery address</b><span className="text-xs text-muted-foreground">{state.addresses.length} saved</span></div>{state.addresses.length ? <select aria-label="Select delivery address" className="w-full rounded-md border bg-background px-3 py-2 text-sm" value={selectedAddress?.id ?? ''} onChange={e=>setSelectedAddressId(e.target.value)}>{state.addresses.map(a=><option key={a.id} value={a.id}>{a.name} · {a.address}, {a.city}{a.isDefault?' (Default)':''}</option>)}</select> : <p className="text-sm text-muted-foreground">Add a delivery address in Addresses before placing an order.</p>}{selectedAddress&&<p className="text-sm text-muted-foreground">{selectedAddress.phone} · {selectedAddress.address}, {selectedAddress.city} {selectedAddress.postcode}</p>}</div><div className="flex justify-between font-bold text-lg"><span>Subtotal</span><span>RM {total.toFixed(2)}</span></div><Button onClick={()=>void placeDemoOrder()} disabled={!selectedAddress}>Place demo order</Button>{orderError&&<p role="alert" className="text-sm text-destructive">{orderError}</p>}<p className="text-sm text-muted-foreground">Demo checkout — payment gateway is not connected. Signed-in orders are shared with the seller account.</p></> : <p>Your cart is empty.</p>}</div>}
+    {tab==='wishlist' && <div className="program-grid">{products.filter(p=>state.wishlist.includes(p.id)).map(p=><article className="program-item" key={p.id}><Link to="/store/$productId" params={{productId:p.id}}>{p.image ? <img className="program-photo" src={p.image} alt={p.title}/> : <div className="program-photo overflow-hidden"><EventAutoCover title={p.title} sport="badminton" label="Products"/></div>}<h3>{p.title}</h3></Link><b>RM {p.price.toFixed(2)}</b><StoreProductActions product={p} compact/></article>)}{!state.wishlist.length && <p>Your wishlist is empty.</p>}</div>}
     {tab==='orders' && <div className="space-y-3">{orderError&&<p role="alert" className="text-sm text-destructive">{orderError}</p>}{user&&<div className="flex justify-end"><Button size="sm" variant="outline" onClick={()=>void refreshBuyerOrders().catch(()=>undefined)}><RefreshCw size={15}/>Refresh orders</Button></div>}{state.orders.map(o=>{const expanded=expandedOrderId===o.id;const count=o.itemSnapshots?.reduce((n,x)=>n+x.quantity,0) ?? o.items.reduce((n,x)=>n+x.quantity,0);const stageIndex=ORDER_STAGES.indexOf(o.status as (typeof ORDER_STAGES)[number]);return <article className="border rounded-xl p-4" key={o.id}><div className="flex flex-wrap items-center justify-between gap-2"><div><b>{o.id}</b><p className="text-xs text-muted-foreground">{new Date(o.createdAt).toLocaleString()}</p></div><span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">{o.status}</span></div>{o.status==='Cancelled' ? <p className="mt-3 rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">This order was cancelled.</p> : <div className="mt-4 grid grid-cols-4 gap-2" aria-label="Order progress">{ORDER_STAGES.map((stage,index)=><div key={stage} className="min-w-0"><div className={`h-1.5 rounded-full ${stageIndex>=index?'bg-primary':'bg-muted'}`} /><p className={`mt-1 text-[10px] leading-tight ${stageIndex===index?'font-semibold text-foreground':'text-muted-foreground'}`}>{stage}</p></div>)}</div>}<div className="mt-3 flex flex-wrap items-center justify-between gap-3"><p className="text-sm">{count} item(s) · <b>RM {o.total.toFixed(2)}</b></p><div className="flex gap-2"><Button size="sm" variant="outline" onClick={()=>setExpandedOrderId(expanded?null:o.id)}>{expanded?'Hide details':'View details'}</Button>{o.status==='Pending payment' && <Button size="sm" variant="ghost" disabled={cancellingOrderId===o.id} onClick={()=>void cancelOrder(o)}>{cancellingOrderId===o.id?'Cancelling…':'Cancel order'}</Button>}</div></div>{expanded && <div className="mt-4 border-t pt-4 space-y-3">{o.itemSnapshots?.length ? <div className="space-y-2">{o.itemSnapshots.map((item,i)=><div key={item.productId+'-'+i} className="flex items-center gap-3 text-sm"><img src={item.image} alt="" className="h-12 w-12 rounded-lg object-cover"/><span className="min-w-0 flex-1">{item.title} × {item.quantity}</span><b>RM {(item.price*item.quantity).toFixed(2)}</b></div>)}</div> : <p className="text-sm text-muted-foreground">Item details are unavailable for this older order.</p>}{o.deliveryAddress ? <div className="border-t pt-3 text-sm"><b>Delivery address</b><p>{o.deliveryAddress.name} · {o.deliveryAddress.phone}</p><p>{o.deliveryAddress.address}, {o.deliveryAddress.city} {o.deliveryAddress.postcode}</p></div> : <p className="text-sm text-muted-foreground">No delivery address was saved for this order.</p>}<div className="border-t pt-3 flex justify-between font-semibold"><span>Order total</span><span>RM {o.total.toFixed(2)}</span></div></div>}</article>})}{!state.orders.length && <p>No orders yet.</p>}</div>}
     {tab==='sellerOrders' && <SellerOrdersPanel/>}
     {tab==='myProducts' && <div className="space-y-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-semibold">My listed products</h2><p className="text-sm text-muted-foreground">Only products from the identity you are using now and the merchants it manages. Switch identity to see another seller's products.</p></div><AddProduct/></div>{!user ? <p className="rounded-xl border p-4 text-sm text-muted-foreground">Sign in with the merchant account that owns the products.</p> : myProductsQuery.isPending ? <p className="text-sm text-muted-foreground">Loading your products…</p> : myProductsQuery.isError ? <p role="alert" className="text-sm text-destructive">Your products could not be loaded. Refresh and try again.</p> : <div className="space-y-8">{sellerKeys.map(key => <section key={key}><h3 className="font-display text-2xl mb-3">{scope.nameOf(key) || account?.profile.name || 'Personal'}</h3><div className="program-grid">{[...mine, ...demoMine].filter(p => p.sellerKey === key).map(p => productCard(p, demoMine.includes(p)))}</div></section>)}{!sellerKeys.length && <p className="text-sm text-muted-foreground">No products yet for this identity or the merchants it manages.</p>}</div>}</div>}
-    {tab==='vouchers' && <div className="border rounded-xl p-4"><Ticket/><h3 className="font-semibold mt-2">Your voucher wallet</h3><p className="text-muted-foreground text-sm">Vouchers issued to your account will appear here. No sample discounts are applied.</p></div>}
+    {tab==='vouchers' && <div className="space-y-3"><h2 className="font-semibold">Your voucher wallet</h2>{state.vouchers.length ? state.vouchers.map(v=><article key={v.id} className="flex items-center gap-3 rounded-xl border p-4"><div className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-secondary text-primary"><Ticket/></div><div className="min-w-0 flex-1"><b>{v.title}</b><p className="mt-1 text-xs text-muted-foreground">Code: {v.code}</p></div><span className="rounded-full bg-secondary px-3 py-1 text-xs font-medium text-primary">{v.status}</span></article>) : <div className="rounded-xl border p-4"><Ticket/><p className="mt-2 text-sm font-semibold">还没有优惠券</p><p className="mt-1 text-sm text-muted-foreground">在商品详情页领取的优惠券会显示在这里。</p></div>}</div>}
     {tab==='addresses' && <div className="grid gap-4 md:grid-cols-2"><form className="grid gap-2" onSubmit={e=>{e.preventDefault();setState(s=>({...s,addresses:editingAddressId?s.addresses.map(a=>a.id===editingAddressId?{...a,...address}:a):[...s.addresses,{...address,id:crypto.randomUUID(),isDefault:s.addresses.length===0}]}));setAddress({name:'',phone:'',address:'',city:'',postcode:''});setEditingAddressId(null);}}><h3 className="font-semibold">{editingAddressId?'Edit delivery address':'Add delivery address'}</h3>{(['name','phone','address','city','postcode'] as const).map(k=><input key={k} required placeholder={k==='name'?'Full name':k==='phone'?'Phone number':k==='address'?'Street address':k==='city'?'City / State':'Postcode'} value={address[k]} onChange={e=>setAddress(a=>({...a,[k]:e.target.value}))} className="border rounded-md px-3 py-2 bg-background"/>)}<div className="flex gap-2"><Button type="submit">{editingAddressId?'Update address':'Save address'}</Button>{editingAddressId&&<Button type="button" variant="outline" onClick={()=>{setEditingAddressId(null);setAddress({name:'',phone:'',address:'',city:'',postcode:''});}}>Cancel</Button>}</div></form><div className="space-y-2">{state.addresses.map(a=><article key={a.id} className="border rounded-xl p-3"><b>{a.name} {a.isDefault?'· Default':''}</b><p>{a.phone}</p><p>{a.address}, {a.city} {a.postcode}</p><div className="flex flex-wrap gap-2 mt-2"><Button size="sm" variant="outline" onClick={()=>{setEditingAddressId(a.id);setAddress({name:a.name,phone:a.phone,address:a.address,city:a.city,postcode:a.postcode});}}>Edit</Button><Button size="sm" variant="outline" onClick={()=>setState(s=>({...s,addresses:s.addresses.map(x=>({...x,isDefault:x.id===a.id}))}))}>Set default</Button><Button size="sm" variant="ghost" onClick={()=>{setState(s=>({...s,addresses:s.addresses.filter(x=>x.id!==a.id)}));if(editingAddressId===a.id){setEditingAddressId(null);setAddress({name:'',phone:'',address:'',city:'',postcode:''});}}}>Delete</Button></div></article>)}{!state.addresses.length&&<p>No saved addresses yet.</p>}</div></div>}
   </section>;
 }
