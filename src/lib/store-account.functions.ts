@@ -51,7 +51,8 @@ export const saveStoreAccount = createServerFn({ method:'POST' }).middleware([re
   .handler(async ({ data, context }) => {
     const db = context.supabase as any;
     // Verify product IDs and derive prices on the server; never trust client-submitted totals.
-    const ids = [...new Set([...data.cart.map(x=>x.productId), ...data.wishlist, ...data.orders.flatMap(o=>o.items.map(i=>i.productId))])];
+    // Only active cart and wishlist selections must still exist; historical order snapshots remain valid after a seller removes a product.
+    const ids = [...new Set([...data.cart.map(x=>x.productId), ...data.wishlist])];
     const databaseIds = ids.filter((id): id is string => !id.startsWith('demo-offer-'));
     if (databaseIds.length) {
       const check = await db.from('shop_products').select('id').in('id',databaseIds);
