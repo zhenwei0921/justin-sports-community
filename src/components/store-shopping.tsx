@@ -121,14 +121,22 @@ export function StoreProductActions({ product, compact = false, quantity = 1 }: 
   const { state, toggleWish, addCart } = useStoreState();
   const [added, setAdded] = useState(false);
   const wished = state.wishlist.includes(product.id);
+  function handleWish() {
+    toggleWish(product.id);
+    toast.success(wished ? '已取消收藏' : '已加入收藏', { description: product.title });
+  }
   function handleAdd() {
-    if (product.stockQuantity === 0) return;
+    if (product.stockQuantity === 0) {
+      toast.error('该商品暂时售罄');
+      return;
+    }
     addCart(product.id, quantity);
     setAdded(true);
+    toast.success('已加入购物车', { description: product.title + ' × ' + quantity });
     window.setTimeout(() => setAdded(false), 2200);
   }
   return <div className="flex flex-wrap gap-2">
-    <Button size={compact ? 'sm' : 'default'} variant="outline" aria-label="Add to wishlist" onClick={() => toggleWish(product.id)}><Heart className={wished ? 'fill-current text-red-500' : ''} />{wished ? 'Saved' : 'Wishlist'}</Button>
+    <Button size={compact ? 'sm' : 'default'} variant="outline" aria-label="Add to wishlist" aria-pressed={wished} onClick={handleWish}><Heart className={wished ? 'fill-current text-red-500' : ''} />{wished ? 'Saved' : 'Wishlist'}</Button>
     <Button size={compact ? 'sm' : 'default'} className={compact ? '' : 'flex-1'} onClick={handleAdd} disabled={product.stockQuantity === 0}><ShoppingCart />{product.stockQuantity === 0 ? 'Sold out' : added ? 'Added to cart' : 'Add to cart'}{!compact && quantity > 1 ? ` · ${quantity}` : ''}</Button>
   </div>;
 }
