@@ -222,9 +222,10 @@ export function StoreAccountPanel({ products, initialTab = 'cart' }: { products:
   const markNotificationRead = useServerFn(markMyStoreNotificationRead);
   const notificationsQuery = useQuery({ queryKey: ['store-notifications', user?.id], queryFn: () => loadNotifications(), enabled: initialTab === 'notifications' && !!user });
   const loadMyProducts = useServerFn(listMyShopProducts);
-  const myProductsQuery = useQuery({ queryKey: ['my-shop-products', user?.id], queryFn: () => loadMyProducts(), enabled: initialTab === 'myProducts' && !!user });
+  const myProductsQuery = useQuery({ queryKey: ['my-shop-products', user?.id], queryFn: () => loadMyProducts(), enabled: initialTab === 'myProducts' && !!user, staleTime: 0, refetchOnMount: 'always' });
   const scope = useSellerScope();
-  const mine = (myProductsQuery.data ?? []).filter(p => scope.inScope(p.sellerKey));
+  // listMyShopProducts already restricts rows to the authenticated owner_id. Do not filter these rows by the currently selected publish identity: products published as a managed merchant still belong to this account.
+  const mine = myProductsQuery.data ?? [];
   const demoMine = actor === 'justin-sports' ? merchantOffers.filter(o => o.kind === 'product').map(demoOfferProduct) : [];
   const sellerKeys = [...new Set([...mine, ...demoMine].map(p => p.sellerKey))];
   const productCard = (product: ShopProduct, demo = false) => <article className="program-item" key={product.id}><Link to="/store/$productId" params={{productId:product.id}}>{product.image ? <img className="program-photo" src={product.image} alt={product.title}/> : <EventAutoCover title={product.title} sport="badminton" label="Products" />}<h3>{product.title}</h3></Link><b>RM {product.price.toFixed(2)}</b><p>{product.description}</p>{!demo && <p className={product.stockQuantity !== null && product.stockQuantity <= 5 ? 'text-xs font-semibold text-amber-600' : 'text-xs text-muted-foreground'}>{product.stockQuantity === null ? '库存未跟踪' : product.stockQuantity === 0 ? '已售罄' : product.stockQuantity <= 5 ? `库存偏低：剩余 ${product.stockQuantity} 件` : `库存：${product.stockQuantity} 件`}</p>}{!demo && <ManageProduct product={product}/>}</article>;
