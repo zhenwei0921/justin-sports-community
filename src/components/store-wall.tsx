@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { ArrowUpRight, Heart, ShoppingBag, ShoppingCart, UserRound, Package, PackageCheck, Ticket, MapPin } from 'lucide-react';
+import { ArrowUpRight, Heart, ShoppingBag, ShoppingCart, UserRound, Package, PackageCheck, Ticket, MapPin, Search } from 'lucide-react';
 import { EventAutoCover } from '@/components/event-cover';
 import { Button } from '@/components/ui/button';
 import { merchantOffers, type Offer } from '@/lib/phase-two';
@@ -19,6 +19,8 @@ type Item = { offer: Offer; seller: { to: '/merchants/$id' | '/members/$id'; id:
 export function StoreWall() {
   const t = useCommunityText();
   const [section, setSection] = useState<'shop'|'cart'|'wishlist'|'orders'|'vouchers'|'addresses'|'sellerOrders'|'myProducts'>('shop');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [sortMode, setSortMode] = useState<'recommended'|'price-asc'|'price-desc'>('recommended');
   const loadProducts = useServerFn(listShopProducts);
   const listed = useQuery({ queryKey: ['shop-products'], queryFn: () => loadProducts() });
   const { state } = useStoreState();
@@ -36,6 +38,10 @@ export function StoreWall() {
     ...products.map(p => { const name = sellerName(p.sellerKey); return { offer: productOffer(p), seller: name ? { to: '/members/$id' as const, id: p.sellerKey, name } : null, product: p }; }),
     ...merchantOffers.filter(o => o.kind === 'product' || o.kind === 'membership').map(o => { const m = findMerchant(o.merchantId); return { offer: o, seller: m ? { to: '/merchants/$id' as const, id: m.id, name: m.name } : null }; }),
   ];
+  const visibleItems = items.filter(item => {
+    const query = searchTerm.trim().toLocaleLowerCase();
+    return !query || item.offer.title.toLocaleLowerCase().includes(query) || (item.seller?.name ?? '').toLocaleLowerCase().includes(query);
+  }).sort((a,b) => sortMode === 'price-asc' ? a.offer.price-b.offer.price : sortMode === 'price-desc' ? b.offer.price-a.offer.price : 0);
   const nav = [
     { id: 'shop', label: 'Shop', icon: ShoppingBag },
     { id: 'cart', label: 'Cart', icon: ShoppingCart, count: state.cart.reduce((n, x) => n + x.quantity, 0) },
@@ -53,7 +59,11 @@ export function StoreWall() {
       </Button>)}
     </nav>
     {section === 'shop' ? <>
-      <div className="plaza-matrix" role="tabpanel" aria-label={t('Store')}>{[0, 1].map(column => <div className="plaza-column" key={column}>{items.filter((_, i) => i % 2 === column).map(({ offer: o, seller, product }) => {
+      <div className="mb-4 flex flex-col gap-2 sm:flex-row">
+        <label className="flex min-h-10 flex-1 items-center gap-2 rounded-xl border border-border bg-card px-3"><Search size={16} className="text-muted-foreground"/><input aria-label={t('Search products or sellers')} value={searchTerm} onChange={e=>setSearchTerm(e.target.value)} placeholder={t('Search products or sellers')} className="w-full bg-transparent text-sm outline-none"/></label>
+        <select aria-label={t('Sort products')} value={sortMode} onChange={e=>setSortMode(e.target.value as typeof sortMode)} className="min-h-10 rounded-xl border border-border bg-card px-3 text-sm"><option value="recommended">{t('Recommended')}</option><option value="price-asc">{t('Price: low to high')}</option><option value="price-desc">{t('Price: high to low')}</option></select>
+      </div>
+      <div className="plaza-matrix" role="tabpanel" aria-label={t('Store')}>{[0, 1].map(column => <div className="plaza-column" key={column}>{visibleItems.filter((_, i) => i % 2 === column).map(({ offer: o, seller, product }) => {
         return <article className="plaza-card" key={o.id}>
           {product ? <Link to="/store/$productId" params={{ productId: product.id }} onClick={rememberCommunityStorePosition} className="plaza-media">{o.image ? <img src={o.image} alt={t(o.title)} loading="lazy" /> : <EventAutoCover title={t(o.title)} sport="badminton" label={t('Products')} />}</Link> : <Link to="/store/$productId" params={{ productId: o.id }} onClick={rememberCommunityStorePosition} className="plaza-media">{o.image ? <img src={o.image} alt={t(o.title)} loading="lazy" /> : <EventAutoCover title={t(o.title)} sport={findMerchant(o.merchantId)?.sport ?? 'badminton'} label={t(o.kind === 'membership' ? 'Membership' : 'Products')} />}</Link>}
           <div className="plaza-card-body">
@@ -63,7 +73,7 @@ export function StoreWall() {
           </div>
         </article>;
       })}</div>)}</div>
-      {!items.length && <div className="arena-empty"><h2>{t('No products yet.')}</h2></div>}
+      {!visibleItems.length && <div className="arena-empty"><h2>{t(items.length ? 'No matching products.' : 'No products yet.')}</h2></div>}
     </> : <StoreAccountPanel products={[...products, ...merchantOffers.filter(o => o.kind === 'product' || o.kind === 'membership').map(demoOfferProduct)]} initialTab={section} />}
   </>;
 }
