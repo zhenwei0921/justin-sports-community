@@ -23,7 +23,7 @@ export const loadInbox = createServerFn({ method:'POST' }).middleware([requireSu
   await authorize(client,data.identity);
   const [threads, notices] = await Promise.all([
     client.from('direct_threads').select('id,first_key,second_key,updated_at').or(`first_key.in.${keyList(data.identity)},second_key.in.${keyList(data.identity)}`).order('updated_at',{ ascending:false }).limit(100),
-    client.from('member_notifications').select('id,recipient_key,actor_key,kind,target_id,created_at,read_at').in('recipient_key',inboxKeys(data.identity)).neq('kind','message').order('created_at',{ascending:false}).limit(100),
+    client.from('member_notifications').select('id,recipient_key,actor_key,kind,target_id,created_at,read_at').eq('recipient_user',context.userId).neq('kind','message').order('created_at',{ascending:false}).limit(100),
   ]);
   if (threads.error || notices.error) throw new Error('Your Inbox could not be loaded.');
   const side = (t: { first_key: string; second_key: string }) => ownInboxKey(data.identity,t.first_key,t.second_key) ?? data.identity;
@@ -84,13 +84,17 @@ export const markChatRead = createServerFn({ method:'POST' }).middleware([requir
   return { success:true };
 });
 export const markNotificationsRead = createServerFn({ method:'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => inboxIdentitySchema.parse(input)).handler(async ({ data,context }) => {
-  const results = await Promise.all(inboxKeys(data.identity).map(key => context.supabase.rpc('read_member_notifications',{ identity_key:key })));
+  const pending = await context.supabase.from('member_notifications').select('recipient_key').eq('recipient_user',context.userId).is('read_at',null).neq('kind','message');
+  if (pending.error) throw new Error('Notifications could not be updated.');
+  const keys = [...new Set((pending.data ?? []).map(row => row.recipient_key))];
+  const results = await Promise.all(keys.map(key => context.supabase.rpc('read_member_notifications',{ identity_key:key })));
   if (results.some(r => r.error)) throw new Error('Notifications could not be updated.');
   return { success:true };
 });
 export const markNotificationRead = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(input => notificationSchema.parse(input)).handler(async ({data,context}) => {
-  const notice = await context.supabase.from('member_notifications').select('recipient_key').eq('id',data.notificationId).maybeSingle();
-  const key = notice.data && inboxKeys(data.identity).includes(notice.data.recipient_key) ? notice.data.recipient_key : data.identity;
+  const notice = await context.supabase.from('member_notifications').select('recipient_key').eq('id',data.notificationId).eq('recipient_user',context.userId).maybeSingle();
+  if (notice.error || !notice.data) throw new Error('This notification is unavailable.');
+  const key = notice.data.recipient_key;
   const result = await context.supabase.rpc('read_member_notification',{identity_key:key,notification_id:data.notificationId});
   if(result.error) throw new Error('Notification could not be updated.');
   return {success:true};
@@ -102,7 +106,7 @@ export const inboxUnreadCount = createServerFn({ method:'POST' }).middleware([re
   await client.rpc('mark_direct_messages_delivered');
   const [threads,notices]=await Promise.all([
     client.from('direct_threads').select('id').or(`first_key.in.${keyList(data.identity)},second_key.in.${keyList(data.identity)}`),
-    client.from('member_notifications').select('id',{count:'exact',head:true}).in('recipient_key',inboxKeys(data.identity)).neq('kind','message').is('read_at',null),
+    client.from('member_notifications').select('id',{count:'exact',head:true}).eq('recipient_user',context.userId).neq('kind','message').is('read_at',null),
   ]);
   if(threads.error||notices.error) throw new Error('Notifications unavailable.');
   // Group chats: messages from others since this identity last opened each group.
