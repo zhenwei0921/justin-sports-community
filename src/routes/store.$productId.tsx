@@ -80,12 +80,21 @@ function ProductPage() {
     addCart(product.id, quantity);
     toast.success('已加入购物车', { description: product.title + ' × ' + quantity });
   }
+  const couponCode = 'JUSTIN20';
+  const couponClaimed = state.vouchers.some(v => v.code === couponCode);
   function claimCoupon() {
-    const code = 'JUSTIN20';
-    setState(current => current.vouchers.some(v => v.code === code) ? current : {
-      ...current, vouchers: [...current.vouchers, { id: 'justin-store-200-20', title: '满 RM200 减 RM20', code, status: 'Available' }],
+    if (couponClaimed) {
+      toast.info('此 Voucher 已 Redeemed', { description: '可前往 Voucher Wallet 查看' });
+      return;
+    }
+    setState(current => current.vouchers.some(v => v.code === couponCode) ? current : {
+      ...current, vouchers: [...current.vouchers, { id: 'justin-store-200-20', title: '满 RM200 减 RM20', code: couponCode, status: 'Redeemed' }],
     });
-    toast.success('优惠券已领取', { description: '满 RM200 减 RM20 · 可在优惠券页面查看' });
+    toast.success('Voucher 已成功 Redeemed', { description: '满 RM200 减 RM20 · 已保存至 Voucher Wallet' });
+  }
+  function toggleProductWish() {
+    toggleWish(product!.id);
+    toast.success(isWished ? '已取消收藏' : '已加入收藏', { description: product!.title });
   }
   async function shareProduct() {
     try {
@@ -125,7 +134,7 @@ function ProductPage() {
       <section className="space-y-3 rounded-xl border border-border bg-card p-4">
         <div className="flex items-end gap-2"><span className="text-xs font-semibold text-primary">RM</span><strong className="text-[30px] font-extrabold leading-none text-primary">{product.price.toFixed(2)}</strong><span className="mb-0.5 text-xs text-muted-foreground">商家标价</span></div>
         <p className={`text-xs ${product.stockQuantity === 0 ? 'font-semibold text-destructive' : 'text-muted-foreground'}`}>{product.stockQuantity === null ? '库存以商家确认为准' : product.stockQuantity === 0 ? '暂时售罄' : `库存 ${product.stockQuantity} 件`}</p>
-        <button onClick={claimCoupon} className="flex w-full items-center justify-between rounded-lg bg-secondary px-3 py-2 text-left text-xs text-primary"><span className="flex items-center gap-2"><Ticket size={15}/>满 RM200 减 RM20 <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] text-white">领券</span></span><span>领取 ›</span></button>
+        <button type="button" onClick={claimCoupon} disabled={couponClaimed} aria-disabled={couponClaimed} className="flex w-full items-center justify-between rounded-lg bg-secondary px-3 py-2 text-left text-xs text-primary disabled:cursor-not-allowed disabled:opacity-70"><span className="flex items-center gap-2"><Ticket size={15}/>满 RM200 减 RM20 <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] text-white">{couponClaimed ? '已 Redeemed' : '领券'}</span></span><span>{couponClaimed ? '已领取 ✓' : '领取 ›'}</span></button>
         <h1 className="text-[17px] font-bold leading-6">{product.title}</h1>
         <div className="flex flex-wrap gap-2 text-[11px] text-muted-foreground"><span className="rounded bg-background px-2 py-1">正品保障</span><span className="rounded bg-background px-2 py-1">商家直发</span><span className="rounded bg-background px-2 py-1">售前咨询</span></div>
       </section>
@@ -173,7 +182,7 @@ function ProductPage() {
     <div className="fixed inset-x-0 bottom-0 z-[60] border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
       <div className="mx-auto flex w-full max-w-[1440px] items-center gap-3 px-4 py-3 md:px-8">
         {merchant ? <Link to="/merchants/$id" params={{id:merchant.id}} className="flex w-12 shrink-0 flex-col items-center gap-0.5 text-[10px] text-muted-foreground"><Store size={19}/>店铺</Link> : <Link to="/members/$id" params={{id:product.sellerKey}} className="flex w-12 shrink-0 flex-col items-center gap-0.5 text-[10px] text-muted-foreground"><Store size={19}/>店铺</Link>}
-        <button type="button" onClick={() => toggleWish(product.id)} aria-pressed={isWished} className={`flex w-12 shrink-0 flex-col items-center gap-0.5 text-[10px] ${isWished ? 'text-primary' : 'text-muted-foreground'}`}><Heart size={20} className={isWished ? 'fill-current' : ''}/>收藏</button>
+        <button type="button" onClick={toggleProductWish} aria-pressed={isWished} className={`flex w-12 shrink-0 flex-col items-center gap-0.5 text-[10px] ${isWished ? 'text-primary' : 'text-muted-foreground'}`}><Heart size={20} className={isWished ? 'fill-current' : ''}/>收藏</button>
         <button type="button" onClick={addSelectedToCart} disabled={product.stockQuantity === 0} className="ml-auto min-h-11 flex-1 rounded-full bg-primary px-4 py-3 text-sm font-bold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">{product.stockQuantity === 0 ? '暂时售罄' : '加入购物车'}</button>
       </div>
     </div>
