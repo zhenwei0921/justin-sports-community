@@ -12,12 +12,14 @@ import { listShopProducts } from '@/lib/shop-products.functions';
 import { demoOfferProduct, productOffer, type ShopProduct } from '@/lib/shop-products';
 import { useCommunityText } from '@/lib/community';
 import { StoreAccountPanel, useStoreState } from '@/components/store-shopping';
+import { useAccount } from '@/components/account-provider';
 
 type Item = { offer: Offer; seller: { to: '/merchants/$id' | '/members/$id'; id: string; name: string } | null; product?: ShopProduct };
 
 /** Store 2.0 embedded in Community: icon sub-navigation and the familiar two-column masonry wall. */
 export function StoreWall() {
   const t = useCommunityText();
+  const { user } = useAccount();
   const [section, setSection] = useState<'shop'|'cart'|'wishlist'|'orders'|'vouchers'|'addresses'|'sellerOrders'|'myProducts'|'notifications'>('shop');
   const [searchTerm, setSearchTerm] = useState('');
   const [sortMode, setSortMode] = useState<'recommended'|'price-asc'|'price-desc'>('recommended');
@@ -63,10 +65,10 @@ export function StoreWall() {
       <nav className="flex items-center gap-2 overflow-x-auto py-2" aria-label={t('Store sections')}>
         {customerNav.map(renderTab)}
       </nav>
-      <div className="flex items-center gap-2 overflow-x-auto border-t border-dashed border-border py-2" aria-label={t('Merchant management sections')}>
+      {user && <div className="flex items-center gap-2 overflow-x-auto border-t border-dashed border-border py-2" aria-label={t('Merchant management sections')}>
         <span className="shrink-0 px-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{t('Merchant')}</span>
         {merchantNav.map(renderTab)}
-      </div>
+      </div>}
     </div>
     {section === 'shop' ? <>
       <div className="mb-4 flex flex-col gap-2 sm:flex-row">
