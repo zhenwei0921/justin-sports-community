@@ -15,6 +15,9 @@ import { merchantAvatar, personAvatar } from '@/lib/default-avatar';
 import { usePageOverrides } from '@/components/managed-page-editor';
 import { EventAutoCover } from '@/components/event-cover';
 import { toast } from 'sonner';
+import { useAccount } from '@/components/account-provider';
+import { listMyStoreOrders } from '@/lib/store-orders.functions';
+import { createShopProductReview, listShopProductReviews } from '@/lib/store-reviews.functions';
 
 export const Route = createFileRoute('/store/$productId')({ component: ProductPage });
 
@@ -31,6 +34,17 @@ function ProductPage() {
   const sellerDisplayName = product ? (merchant?.name || resolveStoreSellerName(product.sellerKey, sellerDirectory)) : '';
   const sellerAvatar = product ? ((merchant ? pageOverrides.get(merchant.id)?.avatar : '') || merchant?.image || resolveStoreSellerAvatar(product.sellerKey, sellerDirectory) || (merchant || /^club-/i.test(product.sellerKey) ? merchantAvatar(merchant?.sport) : personAvatar(product.sellerKey))) : '';
   const { state, addCart, setState, toggleWish } = useStoreState();
+  const { user } = useAccount();
+  const loadReviews = useServerFn(listShopProductReviews);
+  const submitReview = useServerFn(createShopProductReview);
+  const loadOrders = useServerFn(listMyStoreOrders);
+  const reviewsQuery = useQuery({ queryKey: ['shop-product-reviews', productId], queryFn: () => loadReviews({ data: { productId } }), enabled: !!listedProduct });
+  const buyerOrdersQuery = useQuery({ queryKey: ['my-store-orders-for-review', user?.id], queryFn: () => loadOrders(), enabled: !!user && !!listedProduct });
+  const [reviewOrderNumber, setReviewOrderNumber] = useState('');
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewBody, setReviewBody] = useState('');
+  const [reviewBusy, setReviewBusy] = useState(false);
+  const [reviewError, setReviewError] = useState('');
   const [activePhoto, setActivePhoto] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [skuOpen, setSkuOpen] = useState(false);
@@ -120,9 +134,22 @@ function ProductPage() {
       </section>
 
       <section id="product-reviews" className="scroll-mt-14 space-y-3 rounded-xl border border-border bg-card p-4">
-        <div className="flex items-center justify-between"><h2 className="font-bold">评价与买家反馈</h2><span className="text-xs text-muted-foreground">评价内容</span></div>
-        <div className="flex gap-2 overflow-x-auto pb-1 text-xs"><span className="shrink-0 rounded-full bg-secondary px-3 py-1.5 text-primary">全部评价</span><span className="shrink-0 rounded-full bg-background px-3 py-1.5 text-muted-foreground">有图</span><span className="shrink-0 rounded-full bg-background px-3 py-1.5 text-muted-foreground">最新</span></div>
-        <div className="rounded-lg bg-muted px-3 py-4 text-center"><Star className="mx-auto text-[#D6D6D6]" size={20}/><p className="mt-2 text-sm font-medium">暂时还没有买家评价</p><p className="mt-1 text-xs text-muted-foreground">购买并完成订单后，评价会显示在这里。</p></div>
+        <div className="flex items-center justify-between"><h2 className="font-bold">评价与买家反馈</h2><span className="text-xs text-muted-foreground">{reviewsQuery.data?.length ?? 0} 条已审核评价</span></div>
+        {reviewsQuery.isPending ? <p className="text-sm text-muted-foreground">正在加载评价…</p> : reviewsQuery.isError ? <p className="text-sm text-muted-foreground">评价暂时无法加载。</p> : reviewsQuery.data?.length ? <div className="space-y-3">{reviewsQuery.data.map((review:any)=><article key={review.id} className="border-b border-border pb-3 last:border-0"><div className="flex items-center justify-between"><div className="flex items-center gap-1 text-amber-500">{Array.from({length:5},(_,i)=><Star key={i} size={13} className={i<review.rating?'fill-current':''}/>)}</div><span className="text-[11px] text-muted-foreground">{new Date(review.created_at).toLocaleDateString()}</span></div><p className="mt-2 whitespace-pre-wrap text-sm">{review.body || '买家已完成评分。'}</p><span className="mt-2 inline-flex rounded-full bg-secondary px-2 py-1 text-[10px] text-primary">已购用户评价</span></article>)}</div> : <div className="rounded-lg bg-muted px-3 py-4 text-center"><Star className="mx-auto text-[#D6D6D6]" size={20}/><p className="mt-2 text-sm font-medium">暂时还没有买家评价</p><p className="mt-1 text-xs text-muted-foreground">完成订单并提交评价后，审核通过的内容会显示在这里。</p></div>}
+        {user && listedProduct && <div className="space-y-3 rounded-lg border border-border p-3">
+          <h3 className="text-sm font-semibold">发表已购评价</h3>
+          {(() => {
+            const eligible = ((buyerOrdersQuery.data ?? []) as any[]).filter(order => order.status === 'Delivered' && (order.items ?? []).some((item:any) => item.productId === product.id));
+            return eligible.length ? <>
+              <select aria-label="选择已完成订单" value={reviewOrderNumber} onChange={e=>setReviewOrderNumber(e.target.value)} className="h-10 w-full rounded-md border bg-background px-3 text-sm"><option value="">选择已完成订单</option>{eligible.map(order=><option key={order.id} value={order.order_number}>{order.order_number}</option>)}</select>
+              <div className="flex items-center gap-2"><span className="text-xs text-muted-foreground">评分</span>{[1,2,3,4,5].map(n=><button type="button" key={n} aria-label={n+' 星'} onClick={()=>setReviewRating(n)} className={n<=reviewRating?'text-amber-500':'text-muted-foreground'}><Star size={20} className={n<=reviewRating?'fill-current':''}/></button>)}</div>
+              <textarea value={reviewBody} onChange={e=>setReviewBody(e.target.value)} maxLength={1200} rows={3} placeholder="分享商品使用体验（选填）" className="w-full rounded-md border bg-background p-3 text-sm"/>
+              {reviewError && <p role="alert" className="text-xs text-destructive">{reviewError}</p>}
+              <Button size="sm" disabled={!reviewOrderNumber || reviewBusy} onClick={async()=>{setReviewBusy(true);setReviewError('');try{await submitReview({data:{productId:product.id,orderNumber:reviewOrderNumber,rating:reviewRating,body:reviewBody}});setReviewBody('');setReviewOrderNumber('');toast.success('评价已提交，审核通过后会公开显示。');await buyerOrdersQuery.refetch();}catch(e){setReviewError(e instanceof Error?e.message:'评价提交失败。');}finally{setReviewBusy(false);}}}>{reviewBusy?'提交中…':'提交评价'}</Button>
+              <p className="text-[11px] text-muted-foreground">仅限已完成订单；评价需审核后公开。</p>
+            </> : <p className="text-xs text-muted-foreground">完成该商品订单后，即可在这里发表评价。</p>;
+          })()}
+        </div>}
         <h3 className="pt-1 text-sm font-semibold">相关种草笔记</h3>
         {related.length ? <div className="flex gap-3 overflow-x-auto pb-1">{related.map(item=><Link key={item.id} to="/store/$productId" params={{productId:item.id}} className="w-[116px] shrink-0"><div className="overflow-hidden rounded-lg bg-muted">{item.image ? <img src={item.image} alt="" className="aspect-[3/4] w-full object-cover"/> : <div className="grid aspect-[3/4] place-items-center p-2 text-center text-xs text-muted-foreground">{item.title}</div>}</div><p className="mt-1 line-clamp-2 text-xs font-medium">{item.title}</p><div className="mt-1 flex items-center justify-between text-[10px] text-muted-foreground"><span>JustIn Store</span><span className="flex items-center gap-0.5"><Heart size={10}/>—</span></div></Link>)}</div> : <p className="text-xs text-muted-foreground">暂无相关笔记</p>}
       </section>
