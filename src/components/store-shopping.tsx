@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
+import { toast } from 'sonner';
 import { useAccount } from '@/components/account-provider';
 import { loadStoreAccount, saveStoreAccount } from '@/lib/store-account.functions';
 import { Link } from '@tanstack/react-router';
@@ -215,10 +216,10 @@ function SellerOrdersPanel() {
 
 export function StoreAccountPanel({ products, initialTab = 'cart' }: { products: ShopProduct[]; initialTab?: 'orders'|'cart'|'vouchers'|'addresses'|'wishlist'|'sellerOrders'|'myProducts'|'notifications' }) {
   const { state, setState, setQty } = useStoreState();
+  const { user, actor, account } = useAccount();
   const loadNotifications = useServerFn(listMyStoreNotifications);
   const markNotificationRead = useServerFn(markMyStoreNotificationRead);
   const notificationsQuery = useQuery({ queryKey: ['store-notifications', user?.id], queryFn: () => loadNotifications(), enabled: initialTab === 'notifications' && !!user });
-  const { user, actor, account } = useAccount();
   const loadMyProducts = useServerFn(listMyShopProducts);
   const myProductsQuery = useQuery({ queryKey: ['my-shop-products', user?.id], queryFn: () => loadMyProducts(), enabled: initialTab === 'myProducts' && !!user });
   const scope = useSellerScope();
