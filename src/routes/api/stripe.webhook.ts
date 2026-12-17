@@ -37,11 +37,11 @@ export const Route = createFileRoute('/api/stripe/webhook')({
         stripe_payment_intent_id: typeof session.payment_intent === 'string' ? session.payment_intent : null,
         paid_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
-      }).in('id', orderIds).eq('stripe_checkout_session_id', session.id).eq('status', 'Pending payment');
+      }).in('id', orderIds).eq('buyer_id', session.metadata.buyer_id).eq('status', 'Pending payment');
       if (result.error) return new Response('Could not update paid orders.', { status: 500 });
     } else if (event.type === 'checkout.session.expired' && orderIds.length) {
       const result = await db.from('store_orders').update({ status: 'Cancelled', updated_at: new Date().toISOString() })
-        .in('id', orderIds).eq('stripe_checkout_session_id', session.id).eq('status', 'Pending payment');
+        .in('id', orderIds).eq('buyer_id', session.metadata.buyer_id).eq('status', 'Pending payment');
       if (result.error) return new Response('Could not expire orders.', { status: 500 });
     }
     return Response.json({ received: true });
