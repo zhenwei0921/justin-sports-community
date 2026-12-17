@@ -213,7 +213,10 @@ export function StoreAccountPanel({ products, initialTab = 'cart' }: { products:
   const [selectedAddressId, setSelectedAddressId] = useState('');
   const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
   useEffect(() => {
-    const catalog = products.length ? products : catalogQuery.data ?? [];
+    const catalog = products.length ? products : [
+      ...(catalogQuery.data ?? []),
+      ...merchantOffers.filter(offer => offer.kind === 'product' || offer.kind === 'membership').map(demoOfferProduct),
+    ];
     if (!products.length && !catalogQuery.isSuccess) return;
     const available = new Set(catalog.map(p => p.id));
     setState(current => {
