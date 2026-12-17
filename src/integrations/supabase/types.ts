@@ -1487,6 +1487,49 @@ export type Database = {
         }
         Relationships: []
       }
+      store_orders: {
+        Row: {
+          buyer_id: string
+          created_at: string
+          delivery_address: NonNullable<Json>
+          id: string
+          items: NonNullable<Json>
+          order_number: string
+          seller_id: string
+          status: string
+          subtotal: number
+          tracking_number: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          buyer_id: string
+          created_at?: string
+          delivery_address: NonNullable<Json>
+          id?: string
+          items?: NonNullable<Json>
+          order_number: string
+          seller_id: string
+          status?: string
+          subtotal: number
+          tracking_number?: string | null
+          updated_at?: string
+        }
+        Update: {
+          buyer_id?: string
+          created_at?: string
+          delivery_address?: NonNullable<Json>
+          id?: string
+          items?: NonNullable<Json>
+          order_number?: string
+          seller_id?: string
+          status?: string
+          subtotal?: number
+          tracking_number?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       store_user_data: {
         Row: {
           payload: NonNullable<Json>
