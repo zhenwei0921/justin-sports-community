@@ -7,7 +7,7 @@ describe('Day 8 app navigation', () => {
   });
   it('opens Arena on Activities and exposes all eight content tabs', () => {
     expect(defaultArenaTab).toBe('activity');
-    expect(arenaTabs).toEqual(['sport', 'club', 'academy', 'activity', 'tournament', 'class', 'programme', 'venue']);
+    expect(arenaTabs).toEqual(['sport', 'club', 'academy', 'activity', 'tournament', 'class', 'programme', 'venue', 'store']);
   });
   it('skips only the desktop landing page when App mode is active', () => {
     expect(shouldOpenCommunity('/', true)).toBe(true);

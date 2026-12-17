@@ -72,6 +72,7 @@ const words: Record<string, string> = {
   'No comments yet.': '还没有评论。', 'No posts here yet.': '这里暂时没有动态。', 'Find people': '发现伙伴',
   'Like': '点赞', 'Save': '收藏', 'Share': '分享', 'Link copied': '链接已复制', 'Copy this link': '复制此链接',
   'Local preview': '本地预览', 'Example post': '示范动态', 'Edit interests': '编辑兴趣', 'Filter': '筛选', 'Apply': '应用',
+  'AI recommend': 'AI 推荐', 'My clubs': '我的社群', 'Joined communities': '已加入的社群', 'Recommended communities': '推荐加入的社群', 'You have not joined any community yet.': '你还没有加入任何社群。', 'No more communities to recommend.': '暂时没有更多推荐。', 'Tap AI recommend to personalise your feed': '点击「AI 推荐」，自动按你的喜好推荐帖子',
   'Sorted by your interests': '按你的兴趣排序',
   'Auto-sorted by what you like and follow': '已根据你的点赞和关注自动推荐',
   'Pick interests to personalise your feed': '选择兴趣后，帖子会自动按你的喜好推荐',

@@ -1583,3 +1583,19 @@ html, body { overscroll-behavior-x: none; }
 
 .cc-library > div { aspect-ratio: 1; min-width: 0; overflow: hidden; }
 .cc-library .cc-photo-more { position: absolute; width: 36px; height: 36px; cursor: pointer; aspect-ratio: auto; }
+
+/* Store moved from Community to the Arena tabs on phones; the website keeps its own top Store tab. */
+@media (min-width: 768px) { .app-shell:not(.is-app-mode) .arena-store-tab { display: none !important; } }
+
+/* Community > Clubs: My clubs button and its joined / recommended list. */
+.plaza-myclubs { margin: 4px 0 12px; }
+.plaza-myclubs-panel { margin-top: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); display: grid; gap: 8px; }
+.plaza-myclubs-panel h3 { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); }
+.plaza-myclubs-panel p { font-size: 14px; color: var(--muted-foreground); }
+.plaza-myclubs-panel ul { display: grid; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.plaza-myclubs-panel a { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 10px; }
+.plaza-myclubs-panel a:hover { background: color-mix(in srgb, var(--primary) 8%, transparent); }
+.plaza-myclubs-panel img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex: none; }
+.plaza-myclubs-panel span { display: grid; min-width: 0; }
+.plaza-myclubs-panel strong { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plaza-myclubs-panel small { font-size: 12px; color: var(--muted-foreground); }

@@ -34,3 +34,27 @@ export const recommendActivities = createServerFn({ method: 'POST' }).middleware
     return { tab, picks: fallbackRecommendations(input, pool), places: [], ai: false };
   }
 });
+
+/** Picks the topics and sports a member is most likely to enjoy so Community can sort posts for them. */
+export const recommendInterests = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
+  .inputValidator((i: unknown) => z.object({ candidates: z.array(z.string().max(40)).max(60), learned: z.array(z.string().max(40)).max(10) }).parse(i))
+  .handler(async ({ context, data }) => {
+    const prefs = await context.supabase.from('member_preferences').select('sports,skills').eq('user_id', context.userId).single();
+    const saved = (prefs.data?.sports ?? []).filter(s => data.candidates.includes(s));
+    const fallback = [...new Set([...saved, ...data.learned.filter(s => data.candidates.includes(s))])].slice(0, 4);
+    try {
+      const res = await generateResponse({
+        model: 'openai/gpt-6-astra',
+        instructions: 'You choose community feed interests for a sports app member. Choose 2 to 4 items ONLY from candidates, using the member\'s saved sports, skill levels and the topics they already like or follow.',
+        input: [{ role: 'user', content: `Return JSON {"interests":["running"]}.\n${JSON.stringify({ candidates: data.candidates, savedSports: prefs.data?.sports ?? [], skills: prefs.data?.skills ?? {}, learnedFromActivity: data.learned })}` }],
+        text: { format: { type: 'json_object' } },
+      });
+      const text = res.output.flatMap(item => item.type === 'message' ? item.content : []).map(c => c.type === 'output_text' ? c.text : '').join('');
+      const parsed = z.object({ interests: z.array(z.string()) }).safeParse(JSON.parse(text || '{}'));
+      const picked = parsed.success ? [...new Set(parsed.data.interests.filter(s => data.candidates.includes(s)))].slice(0, 4) : [];
+      return picked.length ? { interests: picked, ai: true } : { interests: fallback, ai: false };
+    } catch (error) {
+      console.error('recommendInterests failed', error);
+      return { interests: fallback, ai: false };
+    }
+  });
