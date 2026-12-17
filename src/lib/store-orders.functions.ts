@@ -60,17 +60,59 @@ export const createStoreOrders = createServerFn({ method: 'POST' }).middleware([
     return { orders: inserted.data ?? [] };
   });
 
-/** Buyers may cancel only their own orders while payment is still pending. */
+/** Buyers may cancel only their own pending checkout. A Stripe checkout is expired as a whole because one session may contain multiple seller orders. */
 export const cancelMyStoreOrder = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ orderNumber: z.string().trim().min(1).max(40) }).parse(input))
   .handler(async ({ data, context }) => {
     const db = context.supabase as any;
-    const result = await db.from('store_orders')
-      .update({ status: 'Cancelled', updated_at: new Date().toISOString() })
+    const current = await db.from('store_orders')
+      .select('id,stripe_checkout_session_id,stock_reservation_key,items')
       .eq('order_number', data.orderNumber)
       .eq('buyer_id', context.userId)
       .eq('status', 'Pending payment')
-      .select('id,order_number,status,updated_at')
+      .maybeSingle();
+    if (current.error || !current.data) throw new Error('This order can no longer be cancelled.');
+
+    if (current.data.stripe_checkout_session_id) {
+      const secret = process.env['STRIPE_SECRET_KEY'];
+      if (!secret) throw new Error('Stripe is not configured; this checkout cannot be safely cancelled.');
+      const expired = await fetch(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(current.data.stripe_checkout_session_id)}/expire`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${secret}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+      });
+      if (!expired.ok) throw new Error('Payment may already be processing. Refresh your orders before trying again.');
+
+      const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+      const admin = supabaseAdmin as any;
+      const group = await admin.from('store_orders')
+        .select('id,items,stock_reservation_key')
+        .eq('buyer_id', context.userId)
+        .eq('stripe_checkout_session_id', current.data.stripe_checkout_session_id)
+        .eq('status', 'Pending payment');
+      if (group.error) throw new Error('The checkout was expired, but its orders could not be refreshed.');
+      for (const order of group.data ?? []) {
+        if (!order.stock_reservation_key) continue;
+        const productIds = [...new Set((Array.isArray(order.items) ? order.items : []).map((item: any) => item?.productId).filter((id: any): id is string => typeof id === 'string'))];
+        for (const productId of productIds) {
+          const released = await admin.rpc('release_shop_product_stock', { p_product_id: productId, p_reservation_key: order.stock_reservation_key });
+          if (released.error) throw new Error('The checkout was expired, but reserved inventory could not be released.');
+        }
+      }
+      const cancelled = await admin.from('store_orders').update({ status: 'Cancelled', updated_at: new Date().toISOString() })
+        .eq('buyer_id', context.userId)
+        .eq('stripe_checkout_session_id', current.data.stripe_checkout_session_id)
+        .eq('status', 'Pending payment')
+        .select('id');
+      if (cancelled.error) throw new Error('The checkout was expired, but its orders could not be cancelled.');
+      return { id: current.data.id, status: 'Cancelled' };
+    }
+
+    const result = await db.from('store_orders')
+      .update({ status: 'Cancelled', updated_at: new Date().toISOString() })
+      .eq('id', current.data.id)
+      .eq('buyer_id', context.userId)
+      .eq('status', 'Pending payment')
+      .select('id,status,updated_at')
       .maybeSingle();
     if (result.error || !result.data) throw new Error('This order can no longer be cancelled.');
     return result.data;
