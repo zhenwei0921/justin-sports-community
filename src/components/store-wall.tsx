@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link } from '@tanstack/react-router';
+import { useEffect, useState } from 'react';
+import { Link, useSearch } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { ArrowUpRight, Heart, ShoppingBag, ShoppingCart, UserRound, Package, PackageCheck, Ticket, MapPin, Search, Bell } from 'lucide-react';
@@ -20,7 +20,9 @@ type Item = { offer: Offer; seller: { to: '/merchants/$id' | '/members/$id'; id:
 export function StoreWall() {
   const t = useCommunityText();
   const { user } = useAccount();
-  const [section, setSection] = useState<'shop'|'cart'|'wishlist'|'orders'|'vouchers'|'addresses'|'sellerOrders'|'myProducts'|'notifications'>('shop');
+  const search = useSearch({ from: '/store/' });
+  const [section, setSection] = useState<'shop'|'cart'|'wishlist'|'orders'|'vouchers'|'addresses'|'sellerOrders'|'myProducts'|'notifications'>(search.section ?? (search.order ? 'orders' : 'shop'));
+  useEffect(() => { if (search.section || search.order) setSection(search.section ?? 'orders'); }, [search.section, search.order]);
   const [searchTerm, setSearchTerm] = useState('');
   const [sortMode, setSortMode] = useState<'recommended'|'price-asc'|'price-desc'>('recommended');
   const loadProducts = useServerFn(listShopProducts);
@@ -86,6 +88,6 @@ export function StoreWall() {
         </article>;
       })}</div>)}</div>
       {!visibleItems.length && <div className="arena-empty"><h2>{t(items.length ? 'No matching products.' : 'No products yet.')}</h2></div>}
-    </> : <StoreAccountPanel products={[...products, ...merchantOffers.filter(o => o.kind === 'product' || o.kind === 'membership').map(demoOfferProduct)]} initialTab={section} />}
+    </> : <StoreAccountPanel products={[...products, ...merchantOffers.filter(o => o.kind === 'product' || o.kind === 'membership').map(demoOfferProduct)]} initialTab={section} focusOrderId={search.order} />}
   </>;
 }
