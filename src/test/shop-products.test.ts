@@ -10,7 +10,7 @@ describe('member store products', () => {
   it('rejects a negative price', () => { expect(productSchema.safeParse({ title: 'Racket', price: -1 }).success).toBe(false); });
   it('rejects a one-letter name', () => { expect(productSchema.safeParse({ title: 'R', price: 10 }).success).toBe(false); });
   it('becomes a checkout product offer', () => {
-    expect(productOffer({ id: 'a', sellerKey: 'k', title: 'Shirt', price: 40, description: '', image: '', photos: [], createdAt: '' }).kind).toBe('product');
+    expect(productOffer({ id: 'a', sellerKey: 'k', title: 'Shirt', price: 40, stockQuantity: null, description: '', image: '', photos: [], createdAt: '' }).kind).toBe('product');
   });
 });
 

@@ -43,6 +43,7 @@ import { Route as TaekwondoIndexRouteImport } from './routes/taekwondo.index'
 import { Route as TaekwondoTenetsRouteImport } from './routes/taekwondo.tenets'
 import { Route as VideosIdRouteImport } from './routes/videos.$id'
 import { Route as ApiPublicLinYuRouteImport } from './routes/api/public/lin-yu'
+import { Route as ApiStripeWebhookRouteImport } from './routes/api/stripe.webhook'
 import { Route as MembersIdAboutRouteImport } from './routes/members.$id_.about'
 import { Route as MerchantsIdDetailsRouteImport } from './routes/merchants.$id_.details'
 
@@ -215,6 +216,11 @@ const ApiPublicLinYuRoute = ApiPublicLinYuRouteImport.update({
   path: '/api/public/lin-yu',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiStripeWebhookRoute = ApiStripeWebhookRouteImport.update({
+  id: '/api/stripe/webhook',
+  path: '/api/stripe/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MembersIdAboutRoute = MembersIdAboutRouteImport.update({
   id: '/members/$id_/about',
   path: '/members/$id/about',
@@ -260,6 +266,7 @@ export interface FileRoutesByFullPath {
   '/store/': typeof StoreIndexRoute
   '/taekwondo/': typeof TaekwondoIndexRoute
   '/api/public/lin-yu': typeof ApiPublicLinYuRoute
+  '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/members/$id/about': typeof MembersIdAboutRoute
   '/merchants/$id/details': typeof MerchantsIdDetailsRoute
 }
@@ -295,6 +302,7 @@ export interface FileRoutesByTo {
   '/store': typeof StoreIndexRoute
   '/taekwondo': typeof TaekwondoIndexRoute
   '/api/public/lin-yu': typeof ApiPublicLinYuRoute
+  '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/members/$id/about': typeof MembersIdAboutRoute
   '/merchants/$id/details': typeof MerchantsIdDetailsRoute
 }
@@ -334,6 +342,7 @@ export interface FileRoutesById {
   '/store/': typeof StoreIndexRoute
   '/taekwondo/': typeof TaekwondoIndexRoute
   '/api/public/lin-yu': typeof ApiPublicLinYuRoute
+  '/api/stripe/webhook': typeof ApiStripeWebhookRoute
   '/members/$id_/about': typeof MembersIdAboutRoute
   '/merchants/$id_/details': typeof MerchantsIdDetailsRoute
 }
@@ -373,6 +382,7 @@ export interface FileRouteTypes {
     | '/store/'
     | '/taekwondo/'
     | '/api/public/lin-yu'
+    | '/api/stripe/webhook'
     | '/members/$id/about'
     | '/merchants/$id/details'
   fileRoutesByTo: FileRoutesByTo
@@ -408,6 +418,7 @@ export interface FileRouteTypes {
     | '/store'
     | '/taekwondo'
     | '/api/public/lin-yu'
+    | '/api/stripe/webhook'
     | '/members/$id/about'
     | '/merchants/$id/details'
   id:
@@ -446,6 +457,7 @@ export interface FileRouteTypes {
     | '/store/'
     | '/taekwondo/'
     | '/api/public/lin-yu'
+    | '/api/stripe/webhook'
     | '/members/$id_/about'
     | '/merchants/$id_/details'
   fileRoutesById: FileRoutesById
@@ -476,6 +488,7 @@ export interface RootRouteChildren {
   VideosIdRoute: typeof VideosIdRoute
   SportsIndexRoute: typeof SportsIndexRoute
   ApiPublicLinYuRoute: typeof ApiPublicLinYuRoute
+  ApiStripeWebhookRoute: typeof ApiStripeWebhookRoute
   MembersIdAboutRoute: typeof MembersIdAboutRoute
   MerchantsIdDetailsRoute: typeof MerchantsIdDetailsRoute
 }
@@ -720,6 +733,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicLinYuRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/stripe/webhook': {
+      id: '/api/stripe/webhook'
+      path: '/api/stripe/webhook'
+      fullPath: '/api/stripe/webhook'
+      preLoaderRoute: typeof ApiStripeWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/members/$id_/about': {
       id: '/members/$id_/about'
       path: '/members/$id/about'
@@ -808,6 +828,7 @@ const rootRouteChildren: RootRouteChildren = {
   VideosIdRoute: VideosIdRoute,
   SportsIndexRoute: SportsIndexRoute,
   ApiPublicLinYuRoute: ApiPublicLinYuRoute,
+  ApiStripeWebhookRoute: ApiStripeWebhookRoute,
   MembersIdAboutRoute: MembersIdAboutRoute,
   MerchantsIdDetailsRoute: MerchantsIdDetailsRoute,
 }

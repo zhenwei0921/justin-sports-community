@@ -56,7 +56,8 @@ export const createShopProductReview = createServerFn({ method: 'POST' })
       throw new Error('This product is not part of the selected order.');
     }
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-    const inserted = await supabaseAdmin.from('shop_product_reviews').insert({
+    const db = supabaseAdmin as any;
+    const inserted = await db.from('shop_product_reviews').insert({
       product_id: data.productId,
       order_id: order.data.id,
       buyer_id: context.userId,

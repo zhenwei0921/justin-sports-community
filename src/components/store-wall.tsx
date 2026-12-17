@@ -20,9 +20,9 @@ type Item = { offer: Offer; seller: { to: '/merchants/$id' | '/members/$id'; id:
 export function StoreWall() {
   const t = useCommunityText();
   const { user } = useAccount();
-  const search = useSearch({ from: '/store/' });
-  const [section, setSection] = useState<'shop'|'cart'|'wishlist'|'orders'|'vouchers'|'addresses'|'sellerOrders'|'myProducts'|'notifications'>(search.section ?? (search.order ? 'orders' : 'shop'));
-  useEffect(() => { if (search.section || search.order) setSection(search.section ?? 'orders'); }, [search.section, search.order]);
+  const search = useSearch({ from: '/store/', shouldThrow: false });
+  const [section, setSection] = useState<'shop'|'cart'|'wishlist'|'orders'|'vouchers'|'addresses'|'sellerOrders'|'myProducts'|'notifications'>(search?.section ?? (search?.order ? 'orders' : 'shop'));
+  useEffect(() => { if (search?.section || search?.order) setSection(search.section ?? 'orders'); }, [search?.section, search?.order]);
   const [searchTerm, setSearchTerm] = useState('');
   const [sortMode, setSortMode] = useState<'recommended'|'price-asc'|'price-desc'>('recommended');
   const loadProducts = useServerFn(listShopProducts);
@@ -88,6 +88,6 @@ export function StoreWall() {
         </article>;
       })}</div>)}</div>
       {!visibleItems.length && <div className="arena-empty"><h2>{t(items.length ? 'No matching products.' : 'No products yet.')}</h2></div>}
-    </> : <StoreAccountPanel products={[...products, ...merchantOffers.filter(o => o.kind === 'product' || o.kind === 'membership').map(demoOfferProduct)]} initialTab={section} focusOrderId={search.order} />}
+    </> : <StoreAccountPanel products={[...products, ...merchantOffers.filter(o => o.kind === 'product' || o.kind === 'membership').map(demoOfferProduct)]} initialTab={section} {...(search?.order ? { focusOrderId: search.order } : {})} />}
   </>;
 }

@@ -67,7 +67,7 @@ export const updateShopProduct = createServerFn({ method: 'POST' }).middleware([
     if (before.error || !before.data) throw new Error('This product could not be updated.');
     const r = await db.from('shop_products').update({ title: p.title, price: p.price, stock_quantity: p.stockQuantity, description: p.description, photo_paths: p.photoPaths, photo_path: p.photoPaths[0] ?? '' }).eq('id', data.id).eq('owner_id', context.userId).select('id');
     if (r.error || !r.data?.length) throw new Error('This product could not be updated.');
-    const dropped = (before.data.photo_paths ?? []).filter(path => !p.photoPaths.includes(path));
+    const dropped = (before.data.photo_paths ?? []).filter((path: string) => !p.photoPaths.includes(path));
     if (dropped.length) await context.supabase.storage.from('member-media').remove(dropped);
     return { ok: true };
   });

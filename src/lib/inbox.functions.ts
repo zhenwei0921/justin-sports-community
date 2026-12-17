@@ -31,7 +31,7 @@ export const loadInbox = createServerFn({ method:'POST' }).middleware([requireSu
   const orderIds = (notices.data ?? []).filter(n => n.kind === 'store_order').map(n => n.target_id).filter(id => /^[0-9a-f-]{36}$/i.test(id));
   const orderRows = orderIds.length ? await (client as any).from('store_orders').select('id,order_number,status').eq('buyer_id', context.userId).in('id', orderIds) : { data: [], error: null };
   if (orderRows.error) throw new Error('Your order notifications could not be loaded.');
-  const orderMap = new Map((orderRows.data ?? []).map((o: { id:string; order_number:string; status:string }) => [o.id, o]));
+  const orderMap = new Map<string, { id:string; order_number:string; status:string }>((orderRows.data ?? []).map((o: { id:string; order_number:string; status:string }) => [o.id, o]));
   const people = await resolvePeople(client,[...keys,...(notices.data ?? []).filter(n => n.kind !== 'store_order').map(n => n.actor_key)]);
   const chats = await Promise.all((threads.data ?? []).map(async t => {
     const [last,unread] = await Promise.all([

@@ -17,6 +17,6 @@ describe('Day 5 notification deep links', () => {
     expect(noticeTarget('enquiry', 'thread', 'u1')).toEqual({ to: '/inbox', tab: 'enquiries' });
   });
   it('Store order notifications open the buyer Orders tab for the exact order', () => {
-    expect(noticeTarget('store_order', 'JI-ABC1234567', 'justin-sports')).toEqual({ to: '/store/', section: 'orders', id: 'JI-ABC1234567' });
+    expect(noticeTarget('store_order', 'JI-ABC1234567', 'justin-sports')).toEqual({ to: '/store', section: 'orders', id: 'JI-ABC1234567' });
   });
 });

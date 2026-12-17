@@ -19,7 +19,8 @@ import { AddProduct, ManageProduct } from '@/components/add-product';
 
 type CartLine = { productId: string; quantity: number };
 type Address = { id: string; name: string; phone: string; address: string; city: string; postcode: string; isDefault: boolean };
-type Order = { id: string; createdAt: string; items: CartLine[]; total: number; status: string; deliveryAddress?: Address | null; itemSnapshots?: { productId: string; title: string; image: string; price: number; quantity: number }[]; trackingNumber?: string | null };
+type OrderAddress = Omit<Address, 'id' | 'isDefault'> & { id?: string; isDefault?: boolean };
+type Order = { id: string; createdAt: string; items: CartLine[]; total: number; status: string; deliveryAddress?: OrderAddress | null; itemSnapshots?: { productId: string; title: string; image: string; price: number; quantity: number }[]; trackingNumber?: string | null };
 type StoreState = { cart: CartLine[]; wishlist: string[]; addresses: Address[]; vouchers: { id: string; title: string; code: string; status: string }[]; orders: Order[] };
 const KEY = 'justin-store-v2';
 const guestStorageKey = `${KEY}:guest`;
@@ -85,7 +86,23 @@ export function useStoreState() {
     const legacy = read(KEY);
     void loadRemote().then(async remote => {
       if (!alive) return;
-      const next = mergeStoreStates(guest, localAccount, legacy, { ...empty, ...remote });
+      const next = mergeStoreStates(guest, localAccount, legacy, { ...empty, ...remote, orders: remote.orders.map(order => {
+        const { itemSnapshots, ...withoutSnapshots } = order;
+        return {
+          ...withoutSnapshots,
+          deliveryAddress: order.deliveryAddress ? {
+            name: order.deliveryAddress.name,
+            phone: order.deliveryAddress.phone,
+            address: order.deliveryAddress.address,
+            city: order.deliveryAddress.city,
+            postcode: order.deliveryAddress.postcode,
+            ...(order.deliveryAddress.id !== undefined ? { id: order.deliveryAddress.id } : {}),
+            ...(order.deliveryAddress.isDefault !== undefined ? { isDefault: order.deliveryAddress.isDefault } : {}),
+          } : null,
+          ...(itemSnapshots !== undefined ? { itemSnapshots } : {}),
+          trackingNumber: order.trackingNumber ?? null,
+        };
+      }) });
       setLocalState(next);
       publish(next, accountStorageKey(user.id));
       try {
