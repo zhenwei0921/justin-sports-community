@@ -42,23 +42,32 @@ export function StoreWall() {
     const query = searchTerm.trim().toLocaleLowerCase();
     return !query || item.offer.title.toLocaleLowerCase().includes(query) || (item.seller?.name ?? '').toLocaleLowerCase().includes(query);
   }).sort((a,b) => sortMode === 'price-asc' ? a.offer.price-b.offer.price : sortMode === 'price-desc' ? b.offer.price-a.offer.price : 0);
-  const nav = [
+  const customerNav = [
     { id: 'shop', label: 'Shop', icon: ShoppingBag },
     { id: 'cart', label: 'Cart', icon: ShoppingCart, count: state.cart.reduce((n, x) => n + x.quantity, 0) },
     { id: 'wishlist', label: 'Wishlist', icon: Heart, count: state.wishlist.length },
     { id: 'orders', label: 'Orders', icon: Package },
     { id: 'vouchers', label: 'Vouchers', icon: Ticket },
     { id: 'addresses', label: 'Addresses', icon: MapPin },
-    { id: 'sellerOrders', label: 'Seller orders', icon: PackageCheck },
+  ] as const;
+  const merchantNav = [
     { id: 'myProducts', label: 'My products', icon: Package },
+    { id: 'sellerOrders', label: 'Seller orders', icon: PackageCheck },
     { id: 'notifications', label: 'Notifications', icon: Bell },
   ] as const;
+  const renderTab = (item: typeof customerNav[number] | typeof merchantNav[number]) => <Button key={item.id} type="button" variant={section === item.id ? 'secondary' : 'ghost'} size="sm" aria-pressed={section === item.id} className="shrink-0 gap-2 rounded-full" onClick={() => setSection(item.id)}>
+    <item.icon size={17}/><span>{t(item.label)}</span>{'count' in item && item.count > 0 ? <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">{item.count}</span> : null}
+  </Button>;
   return <>
-    <nav className="flex items-center gap-2 overflow-x-auto border-b border-border px-1 py-3" aria-label={t('Store sections')}>
-      {nav.map(item => <Button key={item.id} type="button" variant={section === item.id ? 'secondary' : 'ghost'} size="sm" aria-pressed={section === item.id} className="shrink-0 gap-2 rounded-full" onClick={() => setSection(item.id)}>
-        <item.icon size={17}/><span>{t(item.label)}</span>{'count' in item && item.count > 0 ? <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground">{item.count}</span> : null}
-      </Button>)}
-    </nav>
+    <div className="border-b border-border px-1">
+      <nav className="flex items-center gap-2 overflow-x-auto py-2" aria-label={t('Store sections')}>
+        {customerNav.map(renderTab)}
+      </nav>
+      <div className="flex items-center gap-2 overflow-x-auto border-t border-dashed border-border py-2" aria-label={t('Merchant management sections')}>
+        <span className="shrink-0 px-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{t('Merchant')}</span>
+        {merchantNav.map(renderTab)}
+      </div>
+    </div>
     {section === 'shop' ? <>
       <div className="mb-4 flex flex-col gap-2 sm:flex-row">
         <label className="flex min-h-10 flex-1 items-center gap-2 rounded-xl border border-border bg-card px-3"><Search size={16} className="text-muted-foreground"/><input aria-label={t('Search products or sellers')} value={searchTerm} onChange={e=>setSearchTerm(e.target.value)} placeholder={t('Search products or sellers')} className="w-full bg-transparent text-sm outline-none"/></label>
