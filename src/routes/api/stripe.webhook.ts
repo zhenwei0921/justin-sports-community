@@ -40,23 +40,29 @@ export const Route = createFileRoute('/api/stripe/webhook')({
       }).in('id', orderIds).eq('buyer_id', session.metadata.buyer_id).eq('stripe_checkout_session_id', session.id).eq('status', 'Pending payment');
       if (result.error) return new Response('Could not update paid orders.', { status: 500 });
     } else if (event.type === 'checkout.session.expired' && orderIds.length) {
-      const result = await db.from('store_orders').update({ status: 'Cancelled', updated_at: new Date().toISOString() })
-        .in('id', orderIds).eq('buyer_id', session.metadata.buyer_id).eq('stripe_checkout_session_id', session.id).eq('status', 'Pending payment')
-        .select('items');
-      if (result.error) return new Response('Could not expire orders.', { status: 500 });
-      // Release reserved stock only for orders actually transitioned from Pending payment.
-      const quantities = new Map<string, number>();
-      for (const order of result.data ?? []) {
+      const pending = await db.from('store_orders')
+        .select('items,stock_reservation_key')
+        .in('id', orderIds).eq('buyer_id', session.metadata.buyer_id)
+        .eq('stripe_checkout_session_id', session.id).eq('status', 'Pending payment');
+      if (pending.error) return new Response('Could not load expired orders.', { status: 500 });
+      // Reservation release is idempotent, so retries cannot inflate stock.
+      for (const order of pending.data ?? []) {
+        const key = order.stock_reservation_key;
+        if (!key) continue;
+        const quantities = new Map<string, number>();
         for (const item of Array.isArray(order.items) ? order.items : []) {
           if (typeof item?.productId === 'string' && Number.isInteger(item?.quantity) && item.quantity > 0) {
             quantities.set(item.productId, (quantities.get(item.productId) ?? 0) + item.quantity);
           }
         }
+        for (const productId of quantities.keys()) {
+          const released = await db.rpc('release_shop_product_stock', { p_product_id: productId, p_reservation_key: key });
+          if (released.error) return new Response('Could not release expired inventory.', { status: 500 });
+        }
       }
-      for (const [productId, quantity] of quantities) {
-        const released = await db.rpc('release_shop_product_stock', { p_product_id: productId, p_quantity: quantity });
-        if (released.error) return new Response('Could not release expired inventory.', { status: 500 });
-      }
+      const result = await db.from('store_orders').update({ status: 'Cancelled', updated_at: new Date().toISOString() })
+        .in('id', orderIds).eq('buyer_id', session.metadata.buyer_id).eq('stripe_checkout_session_id', session.id).eq('status', 'Pending payment');
+      if (result.error) return new Response('Could not expire orders.', { status: 500 });
     } else if ((event.type === 'refund.updated' || event.type === 'refund.created') && session?.payment_intent) {
       const status = session.status;
       const nextStatus = status === 'succeeded' ? 'Refunded' : status === 'failed' || status === 'canceled' ? 'Paid' : 'Refund pending';
