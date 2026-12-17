@@ -111,7 +111,7 @@ export const updateSellerStoreOrder = createServerFn({ method: 'POST' }).middlew
       .select('status').eq('id', data.orderId).eq('seller_id', context.userId).maybeSingle();
     if (current.error || !current.data) throw new Error('This order is not available to your seller account.');
     const allowed: Record<string, string[]> = {
-      'Pending payment': ['Processing', 'Cancelled'],
+      'Paid': ['Processing', 'Cancelled'],
       'Processing': ['Shipped', 'Cancelled'],
       'Shipped': ['Delivered'],
       'Delivered': [],
