@@ -227,7 +227,8 @@ export function ClubLibrary({ clubId, zh, canUpload, manager = false }: { clubId
   const shown = current ? current.photos : months.flatMap(m => m.items);
   const day = (d: string) => isStamp(d) ? new Date(d).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : d;
   const tabs = [['all', t('All photos', '全部照片')], ['events', t('Event albums', '活动相册')], ['news', t('Announcements', '公告')]] as const;
-  const grid = (items: ClubPhoto[], badge: boolean) => <div className="cc-library">{items.map(p => <div key={p.src} className="relative"><button type="button" className="w-full h-full" aria-label={`${t('Open', '放大')} ${p.caption}`} onClick={() => setOpen(shown.indexOf(p))}><img src={p.src} alt="" loading="lazy" />{badge && p.eventId && titles.has(p.eventId) && <span><CalendarDays size={10} />{titles.get(p.eventId)}</span>}</button>{p.canManage && p.path && p.postId && <Button size="icon" variant="secondary" className="cc-photo-more absolute top-1 right-1" aria-label={t('Photo settings', '照片设置')} onClick={()=>{setEditing(p);setEditEvent(p.eventId ?? '');photoMutation.reset();}}>⋯</Button>}</div>)}</div>;
+  const selectedPhoto = open === null ? undefined : shown[open];
+  const grid = (items: ClubPhoto[], badge: boolean) => <div className="cc-library">{items.map(p => <div key={p.src} className="relative"><button type="button" className="w-full h-full" aria-label={`${t('Open', '放大')} ${p.caption}`} onClick={() => setOpen(shown.indexOf(p))}><img src={p.src} alt="" loading="lazy" />{badge && p.eventId && titles.has(p.eventId) && <span><CalendarDays size={10} />{titles.get(p.eventId)}</span>}</button></div>)}</div>;
   return <div className="grid gap-3">
     <div className="flex items-center justify-between gap-2">
       <div className="cc-lib-kind" role="group" aria-label={t('Library section', '资料库分类')}>
@@ -256,7 +257,7 @@ export function ClubLibrary({ clubId, zh, canUpload, manager = false }: { clubId
           {grid(m.items, true)}
         </section>)}
     </>}
-    <PhotoViewer photos={shown} index={open} onChange={setOpen} />
+    <PhotoViewer photos={shown} index={open} onChange={setOpen} {...(selectedPhoto?.canManage && selectedPhoto.path && selectedPhoto.postId ? { onEdit: () => { setOpen(null); setEditing(selectedPhoto); setEditEvent(selectedPhoto.eventId ?? ''); photoMutation.reset(); } } : {})} />
     <Dialog open={editing!==null} onOpenChange={v=>{if(!v && !photoMutation.isPending && !albumMutation.isPending)setEditing(null);}}><DialogContent>
       <DialogTitle>{editing==='album' ? t('Album settings','相册设置') : t('Photo settings','照片设置')}</DialogTitle>
       <DialogDescription>{t('Library changes never modify the original Feed post. Removing an album leaves its photos in All photos.','资料馆操作不改变原动态。移除相册后照片仍保留在全部照片。')}</DialogDescription>

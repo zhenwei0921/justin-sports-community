@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ImgHTMLAttributes } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { ChevronLeft, ChevronRight, Download, Share2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, Ellipsis, Share2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useLang } from '@/lib/i18n';
 
@@ -13,10 +13,11 @@ async function photoFile(src: string) {
 }
 
 // Enlarged photos deliberately have no autoplay timer.
-export function PhotoViewer({ photos, index, onChange }: {
+export function PhotoViewer({ photos, index, onChange, onEdit }: {
   photos: Photo[];
   index: number | null;
   onChange: (index: number | null) => void;
+  onEdit?: () => void;
 }) {
   const { lang, t } = useLang();
   const photo = index === null ? undefined : photos[index];
@@ -86,6 +87,7 @@ export function PhotoViewer({ photos, index, onChange }: {
           </div>
           <div className="flex shrink-0 gap-1">
             <Button variant="ghost" size="icon" aria-label={zh ? '保存图片' : 'Save photo'} onClick={() => { void save(photo.src); }}><Download /></Button>
+            {onEdit && <Button variant="ghost" size="icon" aria-label={zh ? '照片设置' : 'Photo settings'} onClick={onEdit}><Ellipsis /></Button>}
             {canShare && <Button variant="ghost" size="icon" aria-label={zh ? '分享图片' : 'Share photo'} onClick={() => { void share(photo.src, t(photo.caption)); }}><Share2 /></Button>}
           </div>
         </div>}
