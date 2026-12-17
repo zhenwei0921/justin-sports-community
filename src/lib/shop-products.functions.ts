@@ -25,14 +25,14 @@ async function toShopProducts(rows: any[]): Promise<ShopProduct[]> {
   const urls = new Map((signed.data ?? []).filter(s => s.signedUrl && s.path).map(s => [s.path as string, s.signedUrl]));
   return rows.map(row => {
     const photos = ((row.photo_paths ?? []) as string[]).flatMap(path => urls.has(path) ? [{ path, url: urls.get(path) as string }] : []);
-    return { id: row.id, sellerKey: row.seller_key, title: row.title, price: Number(row.price), description: row.description, image: photos[0]?.url ?? '', photos, createdAt: row.created_at };
+    return { id: row.id, sellerKey: row.seller_key, title: row.title, price: Number(row.price), stockQuantity: row.stock_quantity == null ? null : Number(row.stock_quantity), description: row.description, image: photos[0]?.url ?? '', photos, createdAt: row.created_at };
   });
 }
 
 /** Every listed product, newest first, with signed photo URLs. */
 export const listShopProducts = createServerFn({ method: 'GET' }).handler(async (): Promise<ShopProduct[]> => {
   const client = publicClient();
-  const r = await client.from('shop_products').select('id,owner_id,seller_key,title,price,description,photo_paths,created_at').order('created_at', { ascending: false }).limit(300);
+  const r = await client.from('shop_products').select('id,owner_id,seller_key,title,price,stock_quantity,description,photo_paths,created_at').order('created_at', { ascending: false }).limit(300);
   if (r.error) throw new Error('Products could not be loaded.');
   return toShopProducts(r.data ?? []);
 });
@@ -51,7 +51,7 @@ export const createShopProduct = createServerFn({ method: 'POST' }).middleware([
   .inputValidator((i: unknown) => z.object({ identity: z.string().trim().min(1).max(100), product: productSchema }).parse(i))
   .handler(async ({ data, context }) => {
     const p = data.product;
-    const r = await context.supabase.from('shop_products').insert({ owner_id: context.userId, seller_key: data.identity, title: p.title, price: p.price, description: p.description, photo_paths: p.photoPaths, photo_path: p.photoPaths[0] ?? '' }).select('id').single();
+    const r = await context.supabase.from('shop_products').insert({ owner_id: context.userId, seller_key: data.identity, title: p.title, price: p.price, stock_quantity: p.stockQuantity, description: p.description, photo_paths: p.photoPaths, photo_path: p.photoPaths[0] ?? '' }).select('id').single();
     if (r.error) throw new Error('Your product could not be listed. Please try again.');
     return { id: r.data.id };
   });
