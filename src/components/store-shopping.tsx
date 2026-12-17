@@ -223,7 +223,7 @@ function SellerOrdersPanel() {
   </div>;
 }
 
-export function StoreAccountPanel({ products, initialTab = 'cart' }: { products: ShopProduct[]; initialTab?: 'orders'|'cart'|'vouchers'|'addresses'|'wishlist'|'sellerOrders'|'myProducts'|'notifications' }) {
+export function StoreAccountPanel({ products, initialTab = 'cart', focusOrderId }: { products: ShopProduct[]; initialTab?: 'orders'|'cart'|'vouchers'|'addresses'|'wishlist'|'sellerOrders'|'myProducts'|'notifications'; focusOrderId?: string }) {
   const { state, setState, setQty } = useStoreState();
   const { user, actor, account } = useAccount();
   const loadNotifications = useServerFn(listMyStoreNotifications);
@@ -250,7 +250,7 @@ export function StoreAccountPanel({ products, initialTab = 'cart' }: { products:
   const [address, setAddress] = useState({ name:'', phone:'', address:'', city:'', postcode:'' });
   const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
   const [selectedAddressId, setSelectedAddressId] = useState('');
-  const [expandedOrderId, setExpandedOrderId] = useState<string | null>(null);
+  const [expandedOrderId, setExpandedOrderId] = useState<string | null>(focusOrderId ?? null);
   useEffect(() => {
     const catalog = products.length ? products : [
       ...(catalogQuery.data ?? []),
