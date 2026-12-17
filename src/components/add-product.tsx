@@ -57,7 +57,7 @@ export function AddProduct({ open: controlledOpen, onOpenChange, hideTrigger = f
       if (files.length > PRODUCT_PHOTO_LIMIT) throw new Error('Up to 8 photos per product.');
       paths = await uploadPhotos(user.id, files);
       await save({ data: { identity: author ?? actor, product: { ...parsed.data, photoPaths: paths } } });
-      await cache.invalidateQueries({ queryKey: ['shop-products'] });
+      await Promise.all([cache.invalidateQueries({ queryKey: ['shop-products'] }), cache.invalidateQueries({ queryKey: ['my-shop-products'] })]);
       setOpen(false); setFiles([]);
     } catch (e) {
       if (paths.length) await supabase.storage.from('member-media').remove(paths);
