@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { z } from 'zod';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { Heart, ShoppingCart, Package, PackageCheck, Ticket, MapPin, ShoppingBag, ArrowUpRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -15,6 +16,7 @@ import { listShopProducts } from '@/lib/shop-products.functions';
 import { StoreWall } from '@/components/store-wall';
 
 export const Route = createFileRoute('/store/')({
+  validateSearch: z.object({ section: z.enum(['shop','cart','wishlist','orders','vouchers','addresses','sellerOrders','myProducts','notifications']).optional(), order: z.string().uuid().optional() }).catch({}),
   head: () => ({ meta: [
     { title: 'Store | JustIn Sports' },
     { name: 'description', content: 'Shop sports gear, memberships and products from JustIn Sports merchants.' },
