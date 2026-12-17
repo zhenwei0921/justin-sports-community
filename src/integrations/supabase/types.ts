@@ -243,6 +243,76 @@ export type Database = {
         }
         Relationships: []
       }
+      club_library_albums: {
+        Row: {
+          club_id: string
+          cover_path: string
+          editor_id: string
+          editor_key: string
+          event_id: string
+          hidden: boolean
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          club_id: string
+          cover_path?: string
+          editor_id: string
+          editor_key: string
+          event_id: string
+          hidden?: boolean
+          title?: string
+        }
+        Update: {
+          club_id?: string
+          cover_path?: string
+          editor_id?: string
+          editor_key?: string
+          event_id?: string
+          hidden?: boolean
+          title?: string
+        }
+        Relationships: []
+      }
+      club_library_photos: {
+        Row: {
+          club_id: string
+          editor_id: string
+          editor_key: string
+          event_id: string | null
+          hidden: boolean
+          path: string
+          post_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          club_id: string
+          editor_id: string
+          editor_key: string
+          event_id?: string | null
+          hidden?: boolean
+          path: string
+          post_id: string
+        }
+        Update: {
+          club_id?: string
+          editor_id?: string
+          editor_key?: string
+          event_id?: string | null
+          hidden?: boolean
+          path?: string
+          post_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "club_library_photos_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "club_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       club_members: {
         Row: {
           club_id: string

@@ -1,9 +1,11 @@
+import { canUploadLibraryPhoto, includeLibraryPhoto } from '@/lib/club-library';
+import { z } from 'zod';
 import { arenaEvents } from '@/lib/catalog';
 import { createServerFn } from '@tanstack/react-start';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { clubIdSchema, clubChatSchema, clubChannelSchema, clubChannelDeleteSchema, channelSince, clubMessageSchema, clubSettingsSchema, forumDeleteSchema, forumPostSchema, forumReplySchema, forumReplyDeleteSchema, identityOnlySchema, joinSchema, reviewMemberSchema, memberRoleSchema, memberTitleSchema, clubMuteSchema, clubTransferSchema, forumRights, memberBadge, canAttachPhotos, channelRole, canSeeChannel, canCreateChannel, channelMemberSchema, type ChannelRole, validForumPhoto, validClubAttachmentPath } from '@/lib/club-chat';
+import { clubIdSchema, clubChatSchema, clubChannelSchema, clubChannelDeleteSchema, channelSince, clubMessageSchema, clubSettingsSchema, forumDeleteSchema, forumPostSchema, forumReplySchema, forumReplyDeleteSchema, identityOnlySchema, joinSchema, reviewMemberSchema, memberRoleSchema, memberTitleSchema, clubMuteSchema, clubTransferSchema, forumRights, memberBadge, channelRole, canSeeChannel, canCreateChannel, channelMemberSchema, type ChannelRole, validForumPhoto, validClubAttachmentPath } from '@/lib/club-chat';
 import { isMemberClubId } from '@/lib/member-clubs';
 import { findMerchant } from '@/lib/catalog';
 import { resolvePeople } from '@/lib/identity-display';
@@ -149,12 +151,16 @@ export const loadClubForum = createServerFn({ method: 'POST' }).middleware([requ
   const posts = await db.from('club_posts').select('id,user_id,author_key,title,body,announcement,created_at,photos,library_only,event_id').eq('club_id', data.clubId).order('announcement', { ascending: false }).order('created_at', { ascending: false }).limit(100);
   if (posts.error) throw new Error('Forum could not be loaded.');
   const ids = (posts.data ?? []).map(p => p.id);
-  const titleRows = await db.from('club_members').select('member_key,title,title_style').eq('club_id', data.clubId).neq('title', '');
+  const titleRows = await db.from('club_members').select('member_key,title,title_style,role,status').eq('club_id', data.clubId);
   const titles = new Map((titleRows.data ?? []).map(r => [r.member_key, `${r.title_style}|${r.title}`]));
   const [likes, replies] = ids.length ? await Promise.all([
     db.from('club_post_likes').select('post_id,liker_key').in('post_id', ids),
     db.from('club_post_replies').select('id,post_id,author_key,body,created_at').in('post_id', ids).order('created_at', { ascending: true }),
   ]) : [{ data: [] as { post_id: string; liker_key: string }[] }, { data: [] as { id: string; post_id: string; author_key: string; body: string; created_at: string }[] }];
+  const [libraryEdits, librarySettings, ownerKey] = await Promise.all([db.from('club_library_photos').select('*').eq('club_id', data.clubId), db.from('club_settings').select('members_can_upload').eq('club_id', data.clubId).maybeSingle(), clubOwnerKey(db, data.clubId)]);
+  if (libraryEdits.error || librarySettings.error) throw new Error('Library settings could not be loaded.');
+  const privileged = new Set((titleRows.data ?? []).filter(m => m.status === 'approved' && ['admin','moderator'].includes(m.role)).map(m => m.member_key));
+  privileged.add(ownerKey); privileged.add(data.clubId);
   const people = await resolvePeople(db, [...(posts.data ?? []).map(p => p.author_key), ...(replies.data ?? []).map(r => r.author_key)]);
   return await Promise.all((posts.data ?? []).map(async p => {
     const postLikes = (likes.data ?? []).filter(l => l.post_id === p.id);
@@ -163,7 +169,7 @@ export const loadClubForum = createServerFn({ method: 'POST' }).middleware([requ
     const signed = paths.length ? await storage.from('member-media').createSignedUrls(paths, 300) : null;
     if (signed?.error) throw new Error('Forum photos could not be loaded.');
     const author = people.get(p.author_key);
-    return { id: p.id, key: p.author_key, name: author?.name || 'Member', avatar: author?.avatar ?? '', memberTitle: titles.get(p.author_key) ?? '', title: p.title, body: p.body, announcement: p.announcement, libraryOnly: p.library_only, eventId: p.event_id ?? undefined, createdAt: p.created_at, canDelete: forumRights(role, p.author_key === data.identity).canDelete, likeCount: postLikes.length, liked: postLikes.some(l => l.liker_key === data.identity), replies: postReplies, photos: (signed?.data ?? []).flatMap(photo => photo.signedUrl ? [photo.signedUrl] : []) };
+    return { id: p.id, key: p.author_key, name: author?.name || 'Member', avatar: author?.avatar ?? '', memberTitle: titles.get(p.author_key) ?? '', title: p.title, body: p.body, announcement: p.announcement, libraryOnly: p.library_only, eventId: p.event_id ?? undefined, createdAt: p.created_at, canDelete: forumRights(role, p.author_key === data.identity).canDelete, likeCount: postLikes.length, liked: postLikes.some(l => l.liker_key === data.identity), replies: postReplies, photos: (signed?.data ?? []).flatMap(photo => photo.signedUrl ? [photo.signedUrl] : []), libraryPhotos: (signed?.data ?? []).flatMap(photo => { if (!photo.signedUrl || !photo.path) return []; const edit = libraryEdits.data?.find(e => e.post_id === p.id && e.path === photo.path); return [{ src: photo.signedUrl, path: photo.path, postId: p.id, eventId: edit ? edit.event_id ?? undefined : p.event_id ?? undefined, libraryVisible: includeLibraryPhoto(p.library_only, privileged.has(p.author_key), librarySettings.data?.members_can_upload ?? true, edit?.hidden ?? false), canManage: manager || p.author_key === data.identity }]; }) };
   }));
 });
 
@@ -172,7 +178,7 @@ export const createForumPost = createServerFn({ method: 'POST' }).middleware([re
   if (data.photos.some(path => !validForumPhoto(path, context.userId, data.clubId))) throw new Error('Invalid forum photo.');
   const [membership, manager, moderator] = await Promise.all([db.rpc('is_club_member_as', { _club: data.clubId, _key: data.identity }), managerAs(db, data.clubId, data.identity), moderatorAs(db, data.clubId, data.identity)]);
   if (membership.data !== true && !manager) throw new Error('Join the club to post in its forum.');
-  if (data.photos.length && !canAttachPhotos(manager || moderator, (await db.from('club_settings').select('members_can_upload').eq('club_id', data.clubId).maybeSingle()).data?.members_can_upload ?? true)) throw new Error('Only club managers can add photos in this community.');
+  if (data.libraryOnly && !canUploadLibraryPhoto(true, manager || moderator, (await db.from('club_settings').select('members_can_upload').eq('club_id', data.clubId).maybeSingle()).data?.members_can_upload ?? true)) throw new Error('Only club managers can add photos in this community.');
   if (data.libraryOnly && !data.photos.length) throw new Error('Choose at least one photo.');
   if (data.eventId) {
     const own = data.eventId.startsWith('hosted-')
@@ -427,4 +433,27 @@ export const transferClubOwnership = createServerFn({ method: 'POST' }).middlewa
   const r = await context.supabase.rpc('transfer_club_ownership', { _club: data.clubId, identity_key: data.identity, _new_key: data.memberKey });
   if (r.error) throw new Error('Ownership could not be transferred. Choose an approved member with a personal account.');
   return { ok: true };
+});
+
+const libraryPhotoSchema = clubIdSchema.extend({ postId: z.string().uuid(), path: z.string().min(1).max(500), eventId: z.string().regex(/^[a-z0-9-]{1,100}$/).nullable(), hidden: z.boolean() });
+const libraryAlbumSchema = clubIdSchema.extend({ eventId: z.string().regex(/^[a-z0-9-]{1,100}$/), title: z.string().trim().max(120), coverPath: z.string().max(500), hidden: z.boolean() });
+async function verifyLibraryEvent(db: Db, clubId: string, eventId: string) {
+  const valid = eventId.startsWith('hosted-') ? !!(await db.from('hosted_events').select('id').eq('id',eventId.slice(7)).eq('club_id',clubId).maybeSingle()).data : arenaEvents.some(e => e.id === eventId && e.merchantId === clubId);
+  if (!valid) throw new Error('Choose an event from this club.');
+}
+export const saveLibraryPhoto = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => libraryPhotoSchema.parse(i)).handler(async ({data,context}) => {
+  const db=context.supabase; await authorize(db,data.identity);
+  const post=await db.from('club_posts').select('author_key,photos').eq('id',data.postId).eq('club_id',data.clubId).maybeSingle();
+  if (!post.data || !post.data.photos.includes(data.path) || (post.data.author_key!==data.identity && !await managerAs(db,data.clubId,data.identity))) throw new Error('Only the uploader or club manager can edit this photo.');
+  if(data.eventId) await verifyLibraryEvent(db,data.clubId,data.eventId);
+  const result=await db.from('club_library_photos').upsert({post_id:data.postId,path:data.path,club_id:data.clubId,editor_id:context.userId,editor_key:data.identity,event_id:data.eventId,hidden:data.hidden});
+  if(result.error) throw new Error('Photo settings could not be saved.'); return {ok:true};
+});
+export const loadLibraryAlbums = createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).inputValidator(i=>clubIdSchema.parse(i)).handler(async({data,context})=>{
+  await authorize(context.supabase,data.identity); const r=await context.supabase.from('club_library_albums').select('event_id,title,cover_path,hidden').eq('club_id',data.clubId); if(r.error) throw new Error('Albums could not be loaded.'); return r.data;
+});
+export const saveLibraryAlbum = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(i=>libraryAlbumSchema.parse(i)).handler(async({data,context})=>{
+  const db=context.supabase; await authorize(db,data.identity); if(!await managerAs(db,data.clubId,data.identity)) throw new Error('Only club managers can edit albums.'); await verifyLibraryEvent(db,data.clubId,data.eventId);
+  if(data.coverPath) { const p=await db.from('club_posts').select('id').eq('club_id',data.clubId).contains('photos',[data.coverPath]).limit(1); if(!p.data?.length) throw new Error('Choose a photo from this club.'); }
+  const r=await db.from('club_library_albums').upsert({club_id:data.clubId,event_id:data.eventId,title:data.title,cover_path:data.coverPath,hidden:data.hidden,editor_id:context.userId,editor_key:data.identity}); if(r.error) throw new Error('Album settings could not be saved.'); return {ok:true};
 });

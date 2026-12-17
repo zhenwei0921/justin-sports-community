@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { ArrowLeft, CalendarDays, CalendarPlus, ChevronDown, Film, Play, X, Copy, Globe, ImagePlus, Lock, MapPin, Navigation, Pencil, Radio, Trash2, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -15,7 +15,7 @@ import { eventOffer, hostedEventSchema, type Offer } from '@/lib/phase-two';
 import { findCity } from '@/lib/geo';
 import { LocationPicker } from '@/components/location-picker';
 import { QuickCheckout } from '@/components/quick-checkout';
-import { createForumPost, loadClubForum } from '@/lib/club-chat.functions';
+import { createForumPost, loadClubForum, loadLibraryAlbums, saveLibraryAlbum, saveLibraryPhoto } from '@/lib/club-chat.functions';
 import { supabase } from '@/integrations/supabase/client';
 import { compressCommunityPhoto } from '@/lib/community-media';
 import { VideoCard } from '@/components/video-card';
@@ -48,7 +48,7 @@ function useClubMedia(clubId: string) {
   const load = useServerFn(loadClubForum), list = useServerFn(listClubEvents);
   const forum = useQuery({ queryKey: ['club-forum', clubId, identity], queryFn: () => load({ data: { clubId, identity } }), enabled: !!identity });
   const hosted = useQuery({ queryKey: ['hosted-events', 'club', clubId, identity], queryFn: () => list({ data: { clubId, identity } }), enabled: !!identity });
-  const photos = useMemo<ClubPhoto[]>(() => (forum.data ?? []).flatMap(p => p.photos.map(src => ({ src, caption: p.title, author: p.name, avatar: p.avatar, date: p.createdAt, announcement: p.announcement, eventId: p.eventId }))), [forum.data]);
+  const photos = useMemo<ClubPhoto[]>(() => (forum.data ?? []).flatMap(p => p.libraryPhotos.filter(photo => photo.libraryVisible).map(photo => ({ ...photo, caption: p.title, author: p.name, avatar: p.avatar, date: p.createdAt, announcement: p.announcement, eventId: photo.eventId }))), [forum.data]);
   return { identity, forum, hosted, photos };
 }
 
@@ -186,15 +186,26 @@ function EventForm({ clubId, clubName, zh, event, onDone }: { clubId: string; cl
   </form>;
 }
 
-export function ClubLibrary({ clubId, zh, canUpload }: { clubId: string; zh: boolean; canUpload: boolean }) {
+export function ClubLibrary({ clubId, zh, canUpload, manager = false }: { clubId: string; zh: boolean; canUpload: boolean; manager?: boolean }) {
   const t = (en: string, cn: string) => zh ? cn : en;
   const locale = zh ? 'zh-CN' : 'en-MY';
-  const { forum, hosted, photos } = useClubMedia(clubId);
+  const { identity, forum, hosted, photos } = useClubMedia(clubId);
   const [kind, setKind] = useState<'photos' | 'videos'>('photos');
   const [filter, setFilter] = useState<'all' | 'events' | 'news'>('all');
   const [album, setAlbum] = useState<string | null>(null);
   const [open, setOpen] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
+  const qc = useQueryClient();
+  const loadAlbums = useServerFn(loadLibraryAlbums), savePhoto = useServerFn(saveLibraryPhoto), saveAlbum = useServerFn(saveLibraryAlbum);
+  const settings = useQuery({queryKey:['club-library-albums',clubId,identity],queryFn:()=>loadAlbums({data:{clubId,identity}}),enabled:!!identity});
+  const [editing, setEditing] = useState<ClubPhoto | 'album' | null>(null);
+  const [editEvent, setEditEvent] = useState('');
+  const [editTitle, setEditTitle] = useState('');
+  const [editCover, setEditCover] = useState('');
+  const refreshLibrary = async () => { await qc.invalidateQueries({queryKey:['club-forum',clubId]}); await qc.invalidateQueries({queryKey:['club-library-albums',clubId]}); };
+  const photoMutation = useMutation({mutationFn:savePhoto,onSuccess:async()=>{setEditing(null);await refreshLibrary();}});
+  const albumMutation = useMutation({mutationFn:saveAlbum,onSuccess:async()=>{setEditing(null);await refreshLibrary();}});
+
   const events = useMemo(() => [...(hosted.data?.events ?? []), ...arenaEvents.filter(e => e.merchantId === clubId)], [hosted.data, clubId]);
   const { posts } = useCommunity();
   // A photo belongs to an event only when it was linked on purpose: a recap post, or an event chosen while uploading here. Nothing is matched by date.
@@ -205,14 +216,18 @@ export function ClubLibrary({ clubId, zh, canUpload }: { clubId: string; zh: boo
     return [...recaps, ...photos.filter(p => !known.has(p.src))];
   }, [photos, events, posts]);
   const titles = useMemo(() => new Map(events.map(e => [e.id, e.title])), [events]);
-  const albums = useMemo(() => eventAlbums(tagged, events), [tagged, events]);
+  const albums = useMemo(() => eventAlbums(tagged, events).flatMap(a => {
+    const setting = settings.data?.find(v => v.event_id === a.event.id);
+    if (setting?.hidden) return [];
+    return [{...a, event:{...a.event,title:setting?.title || a.event.title},cover:a.photos.find(p=>p.path===setting?.cover_path)?.src || a.cover}];
+  }), [tagged, events, settings.data]);
   const current = filter === 'events' ? albums.find(a => a.event.id === album) : undefined;
   const videos = useMemo(() => posts.filter(p => !!p.video && !p.archived && (p.memberId === clubId || titles.has(recapEventId(p) ?? ''))).sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0)), [posts, clubId, titles]);
   const months = groupByMonth(tagged.filter(p => filter === 'all' || p.announcement));
   const shown = current ? current.photos : months.flatMap(m => m.items);
   const day = (d: string) => isStamp(d) ? new Date(d).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : d;
   const tabs = [['all', t('All photos', '全部照片')], ['events', t('Event albums', '活动相册')], ['news', t('Announcements', '公告')]] as const;
-  const grid = (items: ClubPhoto[], badge: boolean) => <div className="cc-library">{items.map(p => <button key={p.src} type="button" aria-label={`${t('Open', '放大')} ${p.caption}`} onClick={() => setOpen(shown.indexOf(p))}><img src={p.src} alt="" loading="lazy" />{badge && p.eventId && titles.has(p.eventId) && <span><CalendarDays size={10} />{titles.get(p.eventId)}</span>}</button>)}</div>;
+  const grid = (items: ClubPhoto[], badge: boolean) => <div className="cc-library">{items.map(p => <div key={p.src} className="relative"><button type="button" className="w-full h-full" aria-label={`${t('Open', '放大')} ${p.caption}`} onClick={() => setOpen(shown.indexOf(p))}><img src={p.src} alt="" loading="lazy" />{badge && p.eventId && titles.has(p.eventId) && <span><CalendarDays size={10} />{titles.get(p.eventId)}</span>}</button>{p.canManage && p.path && p.postId && <Button size="icon" variant="secondary" className="cc-photo-more absolute top-1 right-1" aria-label={t('Photo settings', '照片设置')} onClick={()=>{setEditing(p);setEditEvent(p.eventId ?? '');photoMutation.reset();}}>⋯</Button>}</div>)}</div>;
   return <div className="grid gap-3">
     <div className="flex items-center justify-between gap-2">
       <div className="cc-lib-kind" role="group" aria-label={t('Library section', '资料库分类')}>
@@ -227,6 +242,8 @@ export function ClubLibrary({ clubId, zh, canUpload }: { clubId: string; zh: boo
         : current ? <section className="grid gap-3">
           <button type="button" className="cc-album-back" onClick={() => { setAlbum(null); setOpen(null); }}><ArrowLeft size={16} />{t('All event albums', '全部活动相册')}</button>
           <header className="cc-album-head"><h3>{current.event.title}</h3><p><CalendarDays size={13} />{day(current.event.date)} · {current.photos.length} {t('photos', '张照片')}</p></header>
+          {canUpload && <Button variant="sport" onClick={()=>setAdding(true)}><ImagePlus />{t('Upload event highlights', '上传活动精彩返图')}</Button>}
+          {manager && <Button variant="outline" onClick={()=>{setEditing('album');setEditTitle(current.event.title);setEditCover(settings.data?.find(v=>v.event_id===current.event.id)?.cover_path ?? '');albumMutation.reset();}}>{t('Album settings', '相册设置')}</Button>}
           {grid(current.photos, false)}
         </section>
         : filter === 'events' ? (albums.length ? <div className="cc-albums">{albums.map(a => <button key={a.event.id} type="button" className="cc-album" aria-label={`${t('Open album', '打开相册')} ${a.event.title}`} onClick={() => { setAlbum(a.event.id); setOpen(null); }}>
@@ -240,19 +257,35 @@ export function ClubLibrary({ clubId, zh, canUpload }: { clubId: string; zh: boo
         </section>)}
     </>}
     <PhotoViewer photos={shown} index={open} onChange={setOpen} />
-    <LibraryUpload clubId={clubId} zh={zh} events={events} open={adding} onOpenChange={setAdding} />
+    <Dialog open={editing!==null} onOpenChange={v=>{if(!v && !photoMutation.isPending && !albumMutation.isPending)setEditing(null);}}><DialogContent>
+      <DialogTitle>{editing==='album' ? t('Album settings','相册设置') : t('Photo settings','照片设置')}</DialogTitle>
+      <DialogDescription>{t('Library changes never modify the original Feed post. Removing an album leaves its photos in All photos.','资料馆操作不改变原动态。移除相册后照片仍保留在全部照片。')}</DialogDescription>
+      {editing==='album' && current ? <>
+        <label>{t('Album name','相册名称')}<Input value={editTitle} maxLength={120} onChange={e=>setEditTitle(e.target.value)} /></label>
+        <label>{t('Cover photo','封面照片')}<select value={editCover} onChange={e=>setEditCover(e.target.value)}><option value="">{t('Newest photo','最新照片')}</option>{current.photos.filter(p=>p.path).map((p,i)=><option key={p.path} value={p.path}>{i+1}. {p.caption}</option>)}</select></label>
+        <Button disabled={albumMutation.isPending} onClick={()=>albumMutation.mutate({data:{clubId,identity,eventId:current.event.id,title:editTitle,coverPath:editCover,hidden:false}})}>{t('Save album','保存相册')}</Button>
+        <Button variant="destructive" disabled={albumMutation.isPending} onClick={()=>{if(window.confirm(t('Remove this album? Photos stay in All photos.','移除相册？照片仍保留在全部照片。')))albumMutation.mutate({data:{clubId,identity,eventId:current.event.id,title:editTitle,coverPath:editCover,hidden:true}});}}>{t('Remove album','移除相册')}</Button>
+      </> : editing && editing!=='album' && <>
+        <label>{t('Linked event','关联活动')}<select value={editEvent} onChange={e=>setEditEvent(e.target.value)}><option value="">{t('No event','不关联活动')}</option>{events.map(e=><option key={e.id} value={e.id}>{e.title}</option>)}</select></label>
+        <Button disabled={photoMutation.isPending} onClick={()=>{if(editing.postId && editing.path)photoMutation.mutate({data:{clubId,identity,postId:editing.postId,path:editing.path,eventId:editEvent || null,hidden:false}});}}>{t('Save photo','保存照片')}</Button>
+        {manager && editEvent && <Button disabled={albumMutation.isPending} onClick={()=>albumMutation.mutate({data:{clubId,identity,eventId:editEvent,title:settings.data?.find(v=>v.event_id===editEvent)?.title ?? '',coverPath:editing.path ?? '',hidden:false}})}>{t('Use as album cover','设为相册封面')}</Button>}
+        <Button variant="destructive" disabled={photoMutation.isPending} onClick={()=>{if(editing.postId && editing.path && window.confirm(t('Remove from Library? The Feed post is unchanged.','从资料馆移出？原动态不会改变。')))photoMutation.mutate({data:{clubId,identity,postId:editing.postId,path:editing.path,eventId:editEvent || null,hidden:true}});}}>{t('Remove from Library','从资料馆移出')}</Button>
+      </>}
+      {(photoMutation.error || albumMutation.error) && <p role="alert">{(photoMutation.error || albumMutation.error)?.message}</p>}
+    </DialogContent></Dialog>
+    <LibraryUpload key={current?.event.id ?? 'all'} initialEventId={current?.event.id ?? ''} clubId={clubId} zh={zh} events={events} open={adding} onOpenChange={setAdding} />
   </div>;
 }
 
 /** Uploads straight into the Library from a drawer: the photos never become a Feed post and nobody is notified. */
-function LibraryUpload({ clubId, zh, events, open, onOpenChange }: { clubId: string; zh: boolean; events: ArenaEvent[]; open: boolean; onOpenChange: (open: boolean) => void }) {
+function LibraryUpload({ clubId, zh, events, open, onOpenChange, initialEventId = '' }: { initialEventId?: string; clubId: string; zh: boolean; events: ArenaEvent[]; open: boolean; onOpenChange: (open: boolean) => void }) {
   const t = (en: string, cn: string) => zh ? cn : en;
   const qc = useQueryClient();
   const { user, actor: identity } = useAccount();
   const create = useServerFn(createForumPost);
   const input = useRef<HTMLInputElement>(null);
   const [picked, setPicked] = useState<string[]>([]);
-  const [eventId, setEventId] = useState('');
+  const [eventId, setEventId] = useState(initialEventId);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function pick(files: File[]) {
@@ -281,7 +314,7 @@ function LibraryUpload({ clubId, zh, events, open, onOpenChange }: { clubId: str
       }
       const title = (events.find(e => e.id === eventId)?.title || 'Library photos').slice(0, 120);
       await create({ data: { clubId, identity, title, body: title, announcement: false, photos: uploaded, libraryOnly: true, ...(eventId ? { eventId } : {}) } });
-      saved = true; setPicked([]); setEventId(''); onOpenChange(false);
+      saved = true; setPicked([]); setEventId(initialEventId); onOpenChange(false);
       await qc.invalidateQueries({ queryKey: ['club-forum', clubId] });
     } catch (e) { setError(e instanceof Error ? e.message : t('Please try again.', '请重试。')); }
     finally { if (!saved && uploaded.length) await supabase.storage.from('member-media').remove(uploaded); setBusy(false); }

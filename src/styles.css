@@ -1580,3 +1580,6 @@ html, body { overscroll-behavior-x: none; }
 
 /* Web version: Store lives only in the top navigation, not as a Community tab. The phone app keeps the Community Store tab. */
 @media (min-width: 768px) { .app-shell:not(.is-app-mode) .plaza-store-tab { display: none !important; } }
+
+.cc-library > div { aspect-ratio: 1; min-width: 0; overflow: hidden; }
+.cc-library .cc-photo-more { position: absolute; width: 36px; height: 36px; cursor: pointer; aspect-ratio: auto; }

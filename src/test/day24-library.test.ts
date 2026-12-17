@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { eventAlbums, type LibraryPhoto } from '@/lib/club-library';
+import { canUploadLibraryPhoto, includeLibraryPhoto, eventAlbums, type LibraryPhoto } from '@/lib/club-library';
 import { forumPostSchema } from '@/lib/club-chat';
 
 const photo = (src: string, date: string, eventId?: string): LibraryPhoto => ({ src, caption: '', author: '', avatar: '', date, announcement: false, eventId });
@@ -22,4 +22,12 @@ describe('library uploads', () => {
     expect(forumPostSchema.parse({ ...base, libraryOnly: true, eventId: 'hosted-0f8fad5b-d9cb-469f-a165-70867728950e' }).libraryOnly).toBe(true);
   });
   it('reject a malformed event link', () => { expect(forumPostSchema.safeParse({ ...base, eventId: 'bad id,club_id.eq.x' }).success).toBe(false); });
+});
+
+describe('Library upload switch',()=>{
+  it('never blocks ordinary Feed photos when disabled',()=>{expect(canUploadLibraryPhoto(false,false,false)).toBe(true);});
+  it('blocks ordinary direct Library uploads when disabled',()=>{expect(canUploadLibraryPhoto(true,false,false)).toBe(false);});
+  it('allows managers to upload directly when disabled',()=>{expect(canUploadLibraryPhoto(true,true,false)).toBe(true);});
+  it('keeps ordinary Feed photos out of Library while disabled',()=>{expect(includeLibraryPhoto(false,false,false,false)).toBe(false);expect(includeLibraryPhoto(false,false,true,false)).toBe(true);});
+  it('removes hidden photos without changing Feed',()=>{expect(includeLibraryPhoto(true,true,true,true)).toBe(false);});
 });

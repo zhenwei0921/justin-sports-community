@@ -1,0 +1,17 @@
+CREATE TABLE public.club_library_photos (post_id uuid NOT NULL REFERENCES public.club_posts(id) ON DELETE CASCADE, path text NOT NULL, club_id text NOT NULL, editor_id uuid NOT NULL, editor_key text NOT NULL, event_id text, hidden boolean NOT NULL DEFAULT false, PRIMARY KEY(post_id,path));
+CREATE INDEX club_library_photos_club_idx ON public.club_library_photos(club_id);
+CREATE INDEX club_library_photos_editor_idx ON public.club_library_photos(editor_id);
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.club_library_photos TO authenticated;
+GRANT ALL ON public.club_library_photos TO service_role;
+ALTER TABLE public.club_library_photos ENABLE ROW LEVEL SECURITY;
+CREATE POLICY library_photo_read ON public.club_library_photos FOR SELECT TO authenticated USING (public.is_club_member(club_id) OR public.is_club_manager(club_id) OR public.club_is_browsable(club_id));
+CREATE POLICY library_photo_insert ON public.club_library_photos FOR INSERT TO authenticated WITH CHECK (editor_id=(select auth.uid()) AND public.can_use_chat_identity(editor_key) AND EXISTS(SELECT 1 FROM public.club_posts p WHERE p.id=post_id AND p.club_id=club_library_photos.club_id AND path=ANY(p.photos) AND ((p.user_id=(select auth.uid()) AND p.author_key=editor_key) OR public.is_club_manager_as(p.club_id,editor_key))));
+CREATE POLICY library_photo_update ON public.club_library_photos FOR UPDATE TO authenticated USING (EXISTS(SELECT 1 FROM public.club_posts p WHERE p.id=post_id AND p.club_id=club_library_photos.club_id AND ((p.user_id=(select auth.uid()) AND public.can_use_chat_identity(p.author_key)) OR public.is_club_manager(p.club_id)))) WITH CHECK (editor_id=(select auth.uid()) AND public.can_use_chat_identity(editor_key) AND EXISTS(SELECT 1 FROM public.club_posts p WHERE p.id=post_id AND p.club_id=club_library_photos.club_id AND path=ANY(p.photos) AND ((p.user_id=(select auth.uid()) AND p.author_key=editor_key) OR public.is_club_manager_as(p.club_id,editor_key))));
+CREATE TABLE public.club_library_albums (club_id text NOT NULL,event_id text NOT NULL,title text NOT NULL DEFAULT '',cover_path text NOT NULL DEFAULT '',hidden boolean NOT NULL DEFAULT false,editor_id uuid NOT NULL,editor_key text NOT NULL,PRIMARY KEY(club_id,event_id));
+CREATE INDEX club_library_albums_editor_idx ON public.club_library_albums(editor_id);
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.club_library_albums TO authenticated;
+GRANT ALL ON public.club_library_albums TO service_role;
+ALTER TABLE public.club_library_albums ENABLE ROW LEVEL SECURITY;
+CREATE POLICY library_album_read ON public.club_library_albums FOR SELECT TO authenticated USING(public.is_club_member(club_id) OR public.is_club_manager(club_id) OR public.club_is_browsable(club_id));
+CREATE POLICY library_album_insert ON public.club_library_albums FOR INSERT TO authenticated WITH CHECK(editor_id=(select auth.uid()) AND public.is_club_manager_as(club_id,editor_key));
+CREATE POLICY library_album_update ON public.club_library_albums FOR UPDATE TO authenticated USING(public.is_club_manager(club_id)) WITH CHECK(editor_id=(select auth.uid()) AND public.is_club_manager_as(club_id,editor_key));

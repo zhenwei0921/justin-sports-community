@@ -121,7 +121,7 @@ export const updateSellerStoreOrder = createServerFn({ method: 'POST' }).middlew
       throw new Error('This order cannot move to the selected status.');
     }
     const update: Record<string, unknown> = { status: data.status, updated_at: new Date().toISOString() };
-    if (data.trackingNumber !== undefined) update.tracking_number = data.trackingNumber || null;
+    if (data.trackingNumber !== undefined) update['tracking_number'] = data.trackingNumber || null;
     const result = await db.from('store_orders').update(update)
       .eq('id', data.orderId).eq('seller_id', context.userId).select('id,status,tracking_number,updated_at').single();
     if (result.error) throw new Error('The order status could not be updated.');

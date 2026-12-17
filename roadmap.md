@@ -179,3 +179,11 @@
 - [x] Paid events: signing up holds the place; the fee goes to the host directly (in-app payment methods to be added later).
 - [ ] Not verified in the browser: sign-up, ticket, roster and check-in on a phone; notification deep links.
 - [ ] Not built: registered events in profile Sessions (server function listProfileSessions exists, not wired); AGENTS.md rule for event registration.
+
+## Day 24 Part 2 (3.2 Credit budget)
+- [x] Decouple Feed photos from Library permission.
+- [x] Persist photo event links/removal and album title/cover/hiding with identity authorization.
+- [x] Event-album return-photo shortcut.
+- [x] Nine targeted rules passed; compilation checked.
+- [ ] Signed-in photo/album save, reload, and independent-account privacy checks remain unverified.
+- [ ] Permanent file deletion and standalone theme albums wait on further budget; do not delete Feed photos.
