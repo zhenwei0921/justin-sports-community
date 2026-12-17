@@ -21,6 +21,17 @@ export function selectCommunityPosts(posts: Post[], tab: CommunityTab, followed:
   if (preferences.sort === 'latest') return [...filtered].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
   return [...filtered].sort((a, b) => preferences.sort === 'popular' ? b.likes - a.likes : score(b) - score(a) || b.likes - a.likes);
 }
+/** When the member has not picked interests, learn them from the sports/categories of posts they liked or saved and of members they follow. */
+export function inferInterests(posts: Post[], followed: string[], engagedIds: string[]): string[] {
+  const weight = new Map<string, number>();
+  const bump = (key: string | undefined, n: number) => { if (key) weight.set(key, (weight.get(key) ?? 0) + n); };
+  for (const p of posts) {
+    const n = (engagedIds.includes(p.id) ? 3 : 0) + (followed.includes(p.memberId) ? 1 : 0);
+    if (!n) continue;
+    bump(p.sport, n); bump(p.category, n);
+  }
+  return [...weight.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k]) => k);
+}
 export const communityPostSchema = z.object({
   text: z.string().trim().max(1500),
   photos: z.array(z.string()).max(20),
@@ -61,7 +72,10 @@ const words: Record<string, string> = {
   'No comments yet.': '还没有评论。', 'No posts here yet.': '这里暂时没有动态。', 'Find people': '发现伙伴',
   'Like': '点赞', 'Save': '收藏', 'Share': '分享', 'Link copied': '链接已复制', 'Copy this link': '复制此链接',
   'Local preview': '本地预览', 'Example post': '示范动态', 'Edit interests': '编辑兴趣', 'Filter': '筛选', 'Apply': '应用',
-  'Interest sorting preview · AI in Phase 4': '兴趣排序预览 · AI 推荐将在第四阶段开放',
+  'Sorted by your interests': '按你的兴趣排序',
+  'Auto-sorted by what you like and follow': '已根据你的点赞和关注自动推荐',
+  'Pick interests to personalise your feed': '选择兴趣后，帖子会自动按你的喜好推荐',
+  'Pick topics and sports. Matching posts are recommended first.': '选择话题和运动，相关帖子会优先推荐',
   'Music unavailable': '音乐暂时无法播放', 'Playback unavailable': '视频暂时无法播放', 'Remove': '移除',
   'No videos yet.': '暂时没有视频。', 'Back to community': '返回广场', 'Videos': '视频',
   'Message': '私信', 'Messaging opens in Phase 4.': '私信将在第四阶段开放。', 'Entertainment': '娱乐',

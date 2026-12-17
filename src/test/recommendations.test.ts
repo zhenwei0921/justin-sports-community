@@ -14,3 +14,14 @@ describe('activity recommendations', () => {
     expect(fallbackRecommendations({ sports: ['cycling'], skills: {}, location: '', availability: '' })[0]?.eventId).toBe('e5');
   });
 });
+
+import { eventsForTab, recommendPlaces } from '@/lib/recommendations';
+describe('tab-aware recommendations', () => {
+  it('only offers events of the current tab', () => {
+    expect(eventsForTab('class').every(e => e.kind === 'class')).toBe(true);
+  });
+  it('recommends clubs by saved sport', () => {
+    const out = recommendPlaces({ sports: ['badminton'], skills: {}, location: '', availability: '' }, 'club');
+    expect(out[0]?.merchantId).toBe('justin-badminton-club');
+  });
+});

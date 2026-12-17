@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { arenaEvents, type ArenaEvent } from '@/lib/catalog';
+import { arenaEvents, merchants, type ArenaEvent, type Merchant } from '@/lib/catalog';
 
 export type RecommendationInput = { sports: string[]; skills: Record<string, string>; location: string; availability: string };
 export type Recommendation = { eventId: string; reason: string };
@@ -24,5 +24,24 @@ export function fallbackRecommendations(input: RecommendationInput, events: Aren
   return [...events].sort((a, b) => score(b) - score(a)).slice(0, 4).map(e => ({
     eventId: e.id,
     reason: input.sports.includes(e.sport) ? `Matches your ${e.sport} interest.` : 'Popular with the JustIn community.',
+  }));
+}
+
+export const recommendationTabs = ['sport', 'club', 'academy', 'activity', 'tournament', 'class', 'programme', 'venue'] as const;
+export type RecommendationTab = typeof recommendationTabs[number];
+export type PlacePick = { merchantId: string; reason: string };
+
+/** Events that belong to the tab the member is looking at (the Sport tab considers every event). */
+export function eventsForTab(tab: RecommendationTab, events: ArenaEvent[] = arenaEvents): ArenaEvent[] {
+  return tab === 'sport' ? events : events.filter(e => e.kind === tab);
+}
+
+/** Clubs, academies or venues ranked by saved sports and location, for the Club / Academy / Venue tabs. */
+export function recommendPlaces(input: RecommendationInput, tab: 'club' | 'academy' | 'venue', list: Merchant[] = merchants): PlacePick[] {
+  const loc = input.location.toLowerCase();
+  const score = (m: Merchant) => (input.sports.includes(m.sport) ? 2 : 0) + (loc && loc.includes(m.region.toLowerCase()) ? 1 : 0);
+  return list.filter(m => m.kind === tab).sort((a, b) => score(b) - score(a) || b.followers - a.followers).slice(0, 4).map(m => ({
+    merchantId: m.id,
+    reason: input.sports.includes(m.sport) ? `Matches your ${m.sport} interest.` : loc && loc.includes(m.region.toLowerCase()) ? `Near you in ${m.region}.` : 'Popular with the JustIn community.',
   }));
 }

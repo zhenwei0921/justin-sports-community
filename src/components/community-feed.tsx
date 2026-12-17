@@ -17,7 +17,7 @@ import { useLang } from '@/lib/i18n';
 import { useCommunity, type Member } from '@/lib/members';
 import { useAccount } from '@/components/account-provider';
 import { loadClubAnnouncements, loadMyClubs } from '@/lib/club-chat.functions';
-import { DEFAULT_COMMUNITY_TAB, communityCategories, selectCommunityPosts, useCommunityText, useDeviceState, type CommunityTab, type CommunityPreferences } from '@/lib/community';
+import { DEFAULT_COMMUNITY_TAB, communityCategories, inferInterests, selectCommunityPosts, useCommunityText, useDeviceState, type CommunityTab, type CommunityPreferences } from '@/lib/community';
 import { isReel } from '@/lib/reels';
 import { neighbourTab, usePrimarySwipe } from '@/lib/swipe-tabs';
 import { StoreWall } from '@/components/store-wall';
@@ -64,7 +64,15 @@ export function CommunityFeed({ selectedPost }: { selectedPost?: string }) {
   const clubCategories = useMemo(() => ['All', ...sports.map(s => s.id).filter(id => [...clubSports.values()].includes(id))], [clubSports]);
   const onClubs = tab === 'Clubs';
   const inClubSport = (clubId: string) => clubSport === 'All' || clubSports.get(clubId) === clubSport;
-  const shown = selectCommunityPosts(posts, tab, followed, { interests, city, category: onClubs ? 'All' : category, sport, sort, clubIds: [...joined.keys()].filter(inClubSport) })
+  const [engageTick, setEngageTick] = useState(0);
+  useEffect(() => { const bump = () => setEngageTick(n => n + 1); window.addEventListener('justin-social', bump); return () => window.removeEventListener('justin-social', bump); }, []);
+  const autoInterests = useMemo(() => {
+    if (interests.length) return [] as string[];
+    let engaged: string[] = [];
+    try { engaged = posts.filter(p => { const raw = localStorage.getItem(`justin-post-actions-${p.id}`); if (!raw) return false; const v = JSON.parse(raw) as { liked?: boolean; saved?: boolean }; return Boolean(v.liked || v.saved); }).map(p => p.id); } catch { engaged = []; }
+    return inferInterests(posts, followed, engaged);
+  }, [interests, posts, followed, engageTick]);
+  const shown = selectCommunityPosts(posts, tab, followed, { interests: interests.length ? interests : autoInterests, city, category: onClubs ? 'All' : category, sport, sort, clubIds: [...joined.keys()].filter(inClubSport) })
     .map(post => tab === 'Clubs' ? { ...post, club: joined.get(post.memberId) ?? findMerchant(post.memberId)?.name ?? post.memberId } : post);
   const announcements = announcementsQuery.data ?? [];
   type FeedItem = { kind: 'post'; at: number; post: typeof shown[number] } | { kind: 'forum'; at: number; forum: typeof announcements[number] };
@@ -111,7 +119,7 @@ export function CommunityFeed({ selectedPost }: { selectedPost?: string }) {
       <label><span>{t('Sport')}</span><select value={sport} onChange={e => setSport(e.target.value)}><option value="">{t('All sports')}</option>{sports.map(c => <option key={c.id} value={c.id}>{t(c.name)}</option>)}</select></label>
       <label><span>{t('Sort posts')}</span><select value={sort} onChange={e => setSort(e.target.value as CommunityPreferences['sort'])}><option value="interests">{t('Interest-based')}</option><option value="popular">{t('Popular')}</option><option value="latest">{t('Latest')}</option></select></label>
       <Button variant="outline" size="sm" onClick={() => { setDraftInterests(interests); setEdit(true); }}><Sparkles size={15} />{t('Edit interests')}</Button>
-      <p><Sparkles size={14} />{t('Interest sorting preview · AI in Phase 4')}</p>
+      {sort === 'interests' && <p><Sparkles size={14} />{interests.length ? t('Sorted by your interests') : autoInterests.length ? t('Auto-sorted by what you like and follow') : t('Pick interests to personalise your feed')}</p>}
     </div>}
     </>}
     {storeOpen ? <StoreWall /> : <>
@@ -122,6 +130,6 @@ export function CommunityFeed({ selectedPost }: { selectedPost?: string }) {
     <div className="plaza-matrix" role="tabpanel" aria-label={t(tab)}>{[0, 1].map(column => <div className="plaza-column" key={column}>{feed.filter((_, i) => i % 2 === column).map(item => { if (item.kind === 'forum') return <ClubAnnouncementCard key={item.forum.id} item={item.forum} identity={actor} />; const member = author(item.post.memberId); return member ? <PostCard key={item.post.id} post={item.post} member={member} compact manage /> : null; })}</div>)}</div>
     {!feed.length && !(tab === 'Clubs' && !videoOnly && announcements.length) && <div className="arena-empty"><h2>{videoOnly ? t('No videos yet.') : tab === 'Clubs' ? (user ? t('No club posts yet.') : t('Sign in to see your clubs')) : t('No posts here yet.')}</h2>{tab === 'Clubs' ? <Button asChild variant="outline"><Link to="/arena">{t('Find clubs')}</Link></Button> : null}{tab === 'Following' && <Button variant="outline" onClick={() => { setTab('Explore'); setCategory('All'); setSport(''); }}>{t('Find people')}</Button>}</div>}
     </>}
-    <Dialog open={edit} onOpenChange={setEdit}><DialogContent className="phase-dialog"><DialogTitle>{t('Your interests')}</DialogTitle><DialogDescription>{t('Interest sorting preview · AI in Phase 4')}</DialogDescription><div className="interest-choices">{[...clubs.map(c => c.id), ...communityCategories.filter(c => c !== 'All')].map(interest => <label key={interest}><input type="checkbox" checked={draftInterests.includes(interest)} onChange={e => setDraftInterests(previous => e.target.checked ? [...previous, interest] : previous.filter(x => x !== interest))} />{t(clubs.find(c => c.id === interest)?.name ?? interest)}</label>)}</div><Button onClick={() => { setInterests(draftInterests); setEdit(false); }}>{t('Apply')}</Button></DialogContent></Dialog>
+    <Dialog open={edit} onOpenChange={setEdit}><DialogContent className="phase-dialog"><DialogTitle>{t('Your interests')}</DialogTitle><DialogDescription>{t('Pick topics and sports. Matching posts are recommended first.')}</DialogDescription><div className="interest-choices">{[...clubs.map(c => c.id), ...communityCategories.filter(c => c !== 'All')].map(interest => <label key={interest}><input type="checkbox" checked={draftInterests.includes(interest)} onChange={e => setDraftInterests(previous => e.target.checked ? [...previous, interest] : previous.filter(x => x !== interest))} />{t(clubs.find(c => c.id === interest)?.name ?? interest)}</label>)}</div><Button onClick={() => { setInterests(draftInterests); setEdit(false); }}>{t('Apply')}</Button></DialogContent></Dialog>
   </section>;
 }
