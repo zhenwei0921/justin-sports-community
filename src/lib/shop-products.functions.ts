@@ -51,7 +51,8 @@ export const createShopProduct = createServerFn({ method: 'POST' }).middleware([
   .inputValidator((i: unknown) => z.object({ identity: z.string().trim().min(1).max(100), product: productSchema }).parse(i))
   .handler(async ({ data, context }) => {
     const p = data.product;
-    const r = await context.supabase.from('shop_products').insert({ owner_id: context.userId, seller_key: data.identity, title: p.title, price: p.price, stock_quantity: p.stockQuantity, description: p.description, photo_paths: p.photoPaths, photo_path: p.photoPaths[0] ?? '' }).select('id').single();
+    const db = context.supabase as any;
+    const r = await db.from('shop_products').insert({ owner_id: context.userId, seller_key: data.identity, title: p.title, price: p.price, stock_quantity: p.stockQuantity, description: p.description, photo_paths: p.photoPaths, photo_path: p.photoPaths[0] ?? '' }).select('id').single();
     if (r.error) throw new Error('Your product could not be listed. Please try again.');
     return { id: r.data.id };
   });
@@ -61,9 +62,10 @@ export const updateShopProduct = createServerFn({ method: 'POST' }).middleware([
   .inputValidator((i: unknown) => z.object({ id: z.string().uuid(), product: productSchema }).parse(i))
   .handler(async ({ data, context }) => {
     const p = data.product;
-    const before = await context.supabase.from('shop_products').select('photo_paths').eq('id', data.id).eq('owner_id', context.userId).maybeSingle();
+    const db = context.supabase as any;
+    const before = await db.from('shop_products').select('photo_paths').eq('id', data.id).eq('owner_id', context.userId).maybeSingle();
     if (before.error || !before.data) throw new Error('This product could not be updated.');
-    const r = await context.supabase.from('shop_products').update({ title: p.title, price: p.price, description: p.description, photo_paths: p.photoPaths, photo_path: p.photoPaths[0] ?? '' }).eq('id', data.id).eq('owner_id', context.userId).select('id');
+    const r = await db.from('shop_products').update({ title: p.title, price: p.price, description: p.description, photo_paths: p.photoPaths, photo_path: p.photoPaths[0] ?? '' }).eq('id', data.id).eq('owner_id', context.userId).select('id');
     if (r.error || !r.data?.length) throw new Error('This product could not be updated.');
     const dropped = (before.data.photo_paths ?? []).filter(path => !p.photoPaths.includes(path));
     if (dropped.length) await context.supabase.storage.from('member-media').remove(dropped);
