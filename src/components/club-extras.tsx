@@ -8,9 +8,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer';
 import { arenaEvents, sports, type ArenaEvent } from '@/lib/catalog';
+import { EventComposer } from '@/components/event-composer';
 import { listClubEvents, saveClubEvent, removeClubEvent } from '@/lib/hosted-events.functions';
 import { canOpenEvent } from '@/lib/event-registration';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { eventOffer, hostedEventSchema, type Offer } from '@/lib/phase-two';
 import { findCity } from '@/lib/geo';
 import { LocationPicker } from '@/components/location-picker';
@@ -58,7 +59,8 @@ export function ClubEvents({ clubId, clubName, zh }: { clubId: string; clubName:
   const qc = useQueryClient();
   const { identity, hosted, photos } = useClubMedia(clubId);
   const { posts } = useCommunity();
-  const remove = useServerFn(removeClubEvent);
+  const remove = useServerFn(removeClubEvent), save = useServerFn(saveClubEvent);
+  const navigate = useNavigate();
   const [now] = useState(() => Date.now());
   const [detail, setDetail] = useState<ClubEvent | null>(null);
   const [form, setForm] = useState<ClubEvent | 'new' | null>(null);
@@ -94,7 +96,9 @@ export function ClubEvents({ clubId, clubName, zh }: { clubId: string; clubName:
     const time = new Date(e.date).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
     return <span className="cc-chip is-soon">{days === 0 ? `${t('Today', '今天')} ${time}` : days === 1 ? `${t('Tomorrow', '明天')} ${time}` : t(`In ${days} days`, `${days} 天后`)}</span>;
   };
-  const card = (e: ClubEvent) => <li key={e.id}><button type="button" className="cc-event" onClick={() => { setError(''); setCopied(false); setDetail(e); }}>
+  // A club event opens its own event page straight away; hosts and managers keep the quick view, which has Edit / Delete and a button to the page.
+  const openEvent = (e: ClubEvent) => { if (canOpenEvent(e) && !e.canEdit) { void navigate({ to: '/events/$id', params: { id: e.id } }); return; } setError(''); setCopied(false); setDetail(e); };
+  const card = (e: ClubEvent) => <li key={e.id}><button type="button" className="cc-event" onClick={() => openEvent(e)}>
     {e.image ? <img src={e.image} alt="" loading="lazy" /> : <span className="cc-event-ph"><CalendarDays /></span>}
     <span className="grid min-w-0 gap-0.5 text-left"><strong className="block truncate">{e.title}</strong><span className="cc-event-line"><CalendarDays size={13} />{show(e.date)}</span><span className="cc-event-line"><MapPin size={13} /><span className="truncate">{e.place}</span></span><span className="flex flex-wrap gap-1">{chip(e)}{scope(e)}</span></span>
     <span className="cc-event-price">{e.price ? `RM ${e.price}` : t('Free', '免费')}</span>
@@ -108,7 +112,7 @@ export function ClubEvents({ clubId, clubName, zh }: { clubId: string; clubName:
         <small>{i === 0 ? t('Today', '今天') : d.date.toLocaleDateString(locale, { weekday: 'short' })}</small><strong>{d.date.getDate()}</strong>{busy.has(d.key) && <i aria-hidden />}
       </button>)}
     </div>
-    {!day && live.map(e => <button key={e.id} type="button" className="cc-live" onClick={() => { setError(''); setCopied(false); setDetail(e); }}><Radio size={18} /><span className="grid min-w-0 text-left"><small>{t('Happening now', '正在进行')}</small><strong className="truncate">{e.title}</strong><span className="truncate">{e.place}</span></span></button>)}
+    {!day && live.map(e => <button key={e.id} type="button" className="cc-live" onClick={() => openEvent(e)}><Radio size={18} /><span className="grid min-w-0 text-left"><small>{t('Happening now', '正在进行')}</small><strong className="truncate">{e.title}</strong><span className="truncate">{e.place}</span></span></button>)}
     {hosted.data?.canHost && <Button variant="sport" size="sm" className="justify-self-start" onClick={() => setForm('new')}><CalendarPlus />{t('Host an event', '发布活动')}</Button>}
     {groups.map(g => <section key={g.title} className="grid gap-2"><h3 className="cc-group-title">{g.title}<small>{g.items.length}</small></h3>
       {g.items.length ? <ul className="grid gap-2">{g.items.map(card)}</ul> : <p className="text-sm text-muted-foreground">{t('Nothing scheduled on this day.', '这一天没有活动安排。')}</p>}</section>)}
@@ -141,49 +145,10 @@ export function ClubEvents({ clubId, clubName, zh }: { clubId: string; clubName:
         <Button variant="outline" className="text-destructive" onClick={() => { const e = detail; if (!window.confirm(t('Delete this event?', '确定删除这个活动？'))) return; remove({ data: { clubId, identity, id: e.id } }).then(() => { setDetail(null); return refresh(); }, () => setError(t('This event could not be deleted.', '无法删除这个活动。'))); }}><Trash2 />{t('Delete', '删除')}</Button>
       </div>}
     </>}</DrawerContent></Drawer>
-    <Dialog open={!!form} onOpenChange={o => !o && setForm(null)}><DialogContent className="phase-dialog">
-      <DialogTitle>{form === 'new' ? t('Host a club event', '发布俱乐部活动') : t('Edit event', '编辑活动')}</DialogTitle>
-      <DialogDescription>{t('Choose who can see it: everyone, or members of this club only.', '选择谁能看到：所有人，或仅限本俱乐部成员。')}</DialogDescription>
-      {form && <EventForm key={form === 'new' ? 'new' : form.id} clubId={clubId} clubName={clubName} zh={zh} event={form === 'new' ? null : form} onDone={() => { setForm(null); void refresh(); }} />}
-    </DialogContent></Dialog>
+    {form && <EventComposer key={form === 'new' ? 'new' : form.id} mode="club" clubName={clubName} initial={form === 'new' ? null : form} onClose={() => setForm(null)} onSubmit={async (event, { membersOnly }) => { await save({ data: { clubId, identity, ...(form !== 'new' ? { id: form.id } : {}), membersOnly, event } }); void refresh(); }} />}
     <QuickCheckout offer={offer} onClose={() => setOffer(null)} />
     <PhotoViewer photos={recap} index={viewer} onChange={setViewer} />
   </div>;
-}
-
-function EventForm({ clubId, clubName, zh, event, onDone }: { clubId: string; clubName: string; zh: boolean; event: ClubEvent | null; onDone: () => void }) {
-  const t = (en: string, cn: string) => zh ? cn : en;
-  const { actor: identity } = useAccount();
-  const save = useServerFn(saveClubEvent);
-  const [region, setRegion] = useState(() => findCity(event?.region)?.id ?? 'my-kl');
-  const [image, setImage] = useState(event?.image);
-  const [membersOnly, setMembersOnly] = useState(event?.membersOnly ?? false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault(); setError('');
-    const parsed = hostedEventSchema.safeParse({ ...Object.fromEntries(new FormData(e.currentTarget)), host: clubName, ...(image ? { image } : {}), region: findCity(region)?.name ?? region });
-    if (!parsed.success) { setError(t('Please check the event details.', '请检查活动资料。')); return; }
-    setBusy(true);
-    save({ data: { clubId, identity, ...(event ? { id: event.id } : {}), membersOnly, event: parsed.data } }).then(onDone, (err: unknown) => setError(err instanceof Error ? err.message : t('Please try again.', '请重试。'))).finally(() => setBusy(false));
-  }
-  return <form className="phase-form" onSubmit={submit}>
-    <label>{t('Event title', '活动名称')}<Input name="title" required maxLength={100} defaultValue={event?.title} /></label>
-    <div className="cc-scope-pick" role="radiogroup" aria-label={t('Who can join', '参与范围')}>
-      <button type="button" role="radio" aria-checked={!membersOnly} onClick={() => setMembersOnly(false)}><Globe size={16} /><span><strong>{t('Open to all', '公开加入')}</strong><small>{t('Shown on the club page and Arena.', '显示在俱乐部主页和 Arena。')}</small></span></button>
-      <button type="button" role="radio" aria-checked={membersOnly} onClick={() => setMembersOnly(true)}><Lock size={16} /><span><strong>{t('Members only', '仅限成员')}</strong><small>{t('Only joined members can see it.', '只有已加入的成员能看到。')}</small></span></button>
-    </div>
-    <div className="phase-form-row"><label>{t('Type', '类型')}<select name="kind" defaultValue={event?.kind ?? 'activity'}><option value="activity">{t('Activity', '活动')}</option><option value="tournament">{t('Tournament', '比赛')}</option><option value="class">{t('Class', '班课')}</option><option value="programme">{t('Programme', '课程项目')}</option></select></label><label>{t('Sport', '运动')}<select name="sport" defaultValue={event?.sport ?? sports[0]?.id}>{sports.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label></div>
-    <label>{t('Date and time', '日期与时间')}<Input name="date" type="datetime-local" required defaultValue={event && isStamp(event.date) ? event.date.slice(0, 16) : undefined} /></label>
-    <label>{t('End time (optional)', '结束时间（选填）')}<Input name="endsAt" type="datetime-local" defaultValue={event?.endsAt && isStamp(event.endsAt) ? event.endsAt.slice(0, 16) : undefined} /><small className="text-muted-foreground">{t('Leave empty to end at 23:59 that day.', '不填则当天 23:59 结束。')}</small></label>
-    <div className="phase-form-row"><label>{t('City', '城市')}<LocationPicker value={region} onChange={setRegion} zh={zh} allowAnywhere={false} citiesOnly label={t('City', '城市')} /></label><label>{t('Venue', '地点')}<Input name="place" required maxLength={160} defaultValue={event?.place} /></label></div>
-    <div className="phase-form-row"><label>{t('Capacity', '名额')}<Input name="spots" type="number" min={1} step={1} required defaultValue={event?.spots ?? 20} /></label><label>{t('Price (RM)', '费用 (RM)')}<Input name="price" type="number" min={0} step="0.01" required defaultValue={event?.price ?? 0} /></label></div>
-    <label>{t('Description', '活动介绍')}<Textarea name="description" required maxLength={1500} defaultValue={event?.description} /></label>
-    <label>{t('Cover photo', '封面图')}<Input type="file" accept="image/*" onChange={e => { const f = e.target.files?.[0]; if (f) { setBusy(true); shrinkPhoto(f).then(setImage, () => setError(t('Choose a valid image.', '请选择有效的图片。'))).finally(() => setBusy(false)); } }} /></label>
-    {image && <img className="checkout-photo" src={image} alt="" />}
-    {error && <p role="alert" className="text-destructive">{error}</p>}
-    <Button type="submit" variant="sport" disabled={busy}>{event ? t('Save changes', '保存修改') : t('Publish event', '发布活动')}</Button>
-  </form>;
 }
 
 export function ClubLibrary({ clubId, zh, canUpload, manager = false }: { clubId: string; zh: boolean; canUpload: boolean; manager?: boolean }) {

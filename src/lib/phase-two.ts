@@ -1,4 +1,5 @@
 import { usePublishAuthor } from '@/lib/publish-as';
+import { eventExtrasShape } from '@/lib/event-options';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
 import { useAccount } from '@/components/account-provider';
@@ -47,8 +48,9 @@ export const hostedEventSchema = z.object({
   place: z.string().trim().min(1).max(160),
   spots: z.coerce.number().int().positive(),
   price: z.coerce.number().finite().nonnegative(),
-  description: z.string().trim().min(1).max(1500),
+  description: z.string().trim().max(1500).default(''),
   image: z.string().optional(),
+  ...eventExtrasShape,
 }).refine(e => !e.endsAt || (eventStart(e.endsAt) ?? 0) > (eventStart(e.date) ?? Infinity), { message: 'The end time must be after the start.', path: ['endsAt'] });
 export function filterArena<T extends { sport: string; region: string }>(items: T[], sport: string, region: string, query = ''): T[] {
   return items.filter(x => (!sport || x.sport === sport) && (!region || x.region === region) && JSON.stringify(x).toLowerCase().includes(query.trim().toLowerCase()));
@@ -80,7 +82,7 @@ const words: Record<string, string> = {
   'Follow': '关注', 'Following': '已关注', 'Followers': '粉丝', 'Group chat': '社群聊天室', 'Our Community': '我们的社群',
   'Group chat opens in Phase 4.': '社群聊天室将在第四阶段开放。', 'Join this club to read and post in its group chat.': '加入此俱乐部即可查看并参与社群聊天。', 'Join club': '加入俱乐部', 'Leave club': '退出俱乐部', 'members': '位成员', 'No messages yet. Say hello!': '还没有消息，打个招呼吧！', 'Write to the club…': '写给俱乐部成员…', 'Send': '发送', 'Message': '消息', 'Loading…': '加载中…', 'Events': '活动', 'Products': '商品', 'Programmes': '项目', 'About': '关于',
   'End time (optional)': '结束时间（选填）', 'Leave empty to end at 23:59 that day.': '不填则当天 23:59 结束。', 'Ongoing': '进行中', 'Past': '往期', 'No past events yet.': '还没有往期活动。',
-  'Members only': '仅限成员',
+  'Members only': '仅限成员', 'Private': '私人活动',
   'View details': '查看详情', 'Buy now': '立即购买', 'Annual membership': '年度会员', 'Club training shirt': '俱乐部训练上衣',
   'VIP badge in the club group, member sessions and community perks.': '社群专属 VIP 徽章、会员聚会及会员福利。',
   'Club training shirt. Size and availability confirmed before purchase.': '俱乐部训练上衣，购买前需确认尺码和库存。',

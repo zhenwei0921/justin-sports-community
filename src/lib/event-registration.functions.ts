@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { resolvePeople } from '@/lib/identity-display';
 import { canManageEvent, canRegister, canWaitlist, parseTicketInput, waitlistPosition, eventIdSchema, eventStatus, eventViewerSchema, registrationSchema, rosterActionSchema, seatsTaken, ticketCode, type EventView, type RosterRow, type Ticket } from '@/lib/event-registration';
+import { cancellationLocked, needsApproval } from '@/lib/event-options';
+import { eventStart } from '@/lib/club-schedule';
 import { checkFields } from '@/lib/event-fields';
 import { loadEvent, loadWall, publicEventClient } from '@/lib/event-registration.server';
 
@@ -32,7 +34,17 @@ type Ctx = { supabase: Parameters<typeof loadEvent>[0]; userId: string };
 async function actingOn(context: Ctx, id: string, identity: string) {
   const ok = await context.supabase.rpc('can_use_chat_identity', { identity_key: identity });
   if (ok.error || !ok.data) throw new Error('This identity is unavailable.');
-  return loadEvent(context.supabase, id);
+  const event = await loadEvent(context.supabase, id);
+  if (!event) return null;
+  // Database access rules follow the account, so every identity of one account could read a members-only event. Check the acting identity itself.
+  if (event.membersOnly && event.clubId && event.hostKey !== identity) {
+    const [member, manager] = await Promise.all([
+      context.supabase.rpc('is_club_member_as', { _club: event.clubId, _key: identity }),
+      context.supabase.rpc('is_club_manager_as', { _club: event.clubId, _key: identity }),
+    ]);
+    if (member.data !== true && manager.data !== true) return null;
+  }
+  return event;
 }
 async function managerOf(context: Ctx, event: EventView, actor: string) {
   const admin = await adminClient();
@@ -64,7 +76,7 @@ export const getEventViewer = createServerFn({ method: 'POST' }).middleware([req
   }
   // The event group is for confirmed attendees and whoever runs the event; queued or cancelled people never get in.
   let chatId: string | null = null;
-  if (manage || mine.data?.status === 'going') {
+  if ((manage || mine.data?.status === 'going') && event.eventChat !== false) {
     const chat = await admin.rpc('ensure_event_chat', { _event: data.id, _title: event.title });
     if (chat.data) {
       if (manage) await admin.from('group_chat_members').upsert({ chat_id: chat.data, member_key: data.identity, user_id: context.userId, role: 'owner' }, { onConflict: 'chat_id,member_key', ignoreDuplicates: true });
@@ -83,6 +95,8 @@ export const getEventViewer = createServerFn({ method: 'POST' }).middleware([req
 export const registerForEvent = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => registrationSchema.parse(i)).handler(async ({ data, context }) => {
   const event = await actingOn(context, data.id, data.identity);
   if (!event) throw new Error('This event is not available.');
+  if (event.allowPlusOne === false && data.partners.length) throw new Error('The host has turned off +1 requests for this event.');
+  if (needsApproval(event) && !(await managerOf(context, event, data.identity))) throw new Error('This event needs the host to approve each person. Approval requests are not open yet, so ask the host to invite you.');
   const extra = checkFields(event.sport, data.fields);
   if (!extra.ok) throw new Error(`Please complete: ${extra.field.en}.`);
   const admin = await adminClient();
@@ -124,6 +138,7 @@ export const registerForEvent = createServerFn({ method: 'POST' }).middleware([r
 
 export const cancelRegistration = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => eventViewerSchema.parse(i)).handler(async ({ data, context }) => {
   const event = await actingOn(context, data.id, data.identity);
+  if (event && cancellationLocked(eventStart(event.date), Date.now(), event.cancelFreeze)) throw new Error(`Cancellation is frozen ${event.cancelFreeze} hours before the start. Please contact the host.`);
   const admin = await adminClient();
   const r = await admin.from('event_registrations').delete().eq('event_id', data.id).eq('attendee_key', data.identity).eq('user_id', context.userId).select('id');
   if (r.error || !r.data.length) throw new Error('Your registration could not be cancelled.');

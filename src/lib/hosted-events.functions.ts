@@ -6,6 +6,9 @@ import { hostedEventSchema } from '@/lib/phase-two';
 import { resolvePeople } from '@/lib/identity-display';
 import { isMemberClubId } from '@/lib/member-clubs';
 import { findMerchant } from '@/lib/catalog';
+import { endFromDuration, repeatDates } from '@/lib/event-options';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Database } from '@/integrations/supabase/types';
 import type { ArenaEvent } from '@/lib/catalog';
 import { clubIdSchema, canHostClubEvent, canSeeClubEvent, hostedEventId, isPublicClubEvent } from '@/lib/club-chat';
 
@@ -39,6 +42,28 @@ export const listHostedEvents = createServerFn({ method: 'GET' }).handler(async 
   });
 });
 
+
+type EventInput = z.output<typeof hostedEventSchema>;
+type Row = { owner_id: string; host_key: string; club_id?: string; members_only?: boolean; details: EventInput };
+/**
+ * After the first row of an event is saved: weekly repeat copies, and the host's own place when the host plays too.
+ * Best effort: the event itself is already published, so a failure here never undoes it.
+ */
+async function finishCreate(db: SupabaseClient<Database>, base: Row, firstId: string, identity: string, userId: string) {
+  const ids = [firstId];
+  try {
+    const copies = repeatDates(base.details.date, base.details.repeat).map(date => ({ ...base, details: { ...base.details, date, endsAt: endFromDuration(date, base.details.duration) || undefined, repeat: 'none' as const } }));
+    if (copies.length) { const r = await db.from('hosted_events').insert(copies as never).select('id'); ids.push(...(r.data ?? []).map(x => x.id)); }
+    if (base.details.hostRole === 'only') return;
+    const { ticketCode } = await import('@/lib/event-registration');   // loaded lazily: that module imports the event catalogue, which imports this file
+    const admin = (await import('@/integrations/supabase/client.server')).supabaseAdmin;
+    const name = (await resolvePeople(admin, [identity])).get(identity)?.name ?? base.details.host;
+    const stamp = Date.now();
+    const rows = ids.map(id => { const d = id === firstId ? base.details.date : (copies[ids.indexOf(id) - 1]?.details.date ?? base.details.date); return ({ event_id: `hosted-${id}`, attendee_key: identity, user_id: userId, host_key: '', name, phone: '', note: '', guests: 1, custom_fields: {}, ticket_code: ticketCode(d, stamp, crypto.getRandomValues(new Uint8Array(4))), status: 'going' }); });
+    await admin.from('event_registrations').insert(rows);
+  } catch (error) { console.error('finishCreate failed', error); }
+}
+
 export const publishHostedEvent = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .inputValidator((i: unknown) => z.object({ identity: z.string().trim().min(1).max(100), event: z.unknown() }).transform(v => ({ identity: v.identity, event: hostedEventSchema.parse(v.event) })).parse(i))
   .handler(async ({ data, context }) => {
@@ -46,8 +71,10 @@ export const publishHostedEvent = createServerFn({ method: 'POST' }).middleware(
     if (allowed.error || !allowed.data) throw new Error('You cannot host as this identity.');
     const people = await resolvePeople(context.supabase, [data.identity]);
     const event = { ...data.event, host: people.get(data.identity)?.name || data.event.host };
-    const r = await context.supabase.from('hosted_events').insert({ owner_id: context.userId, host_key: data.identity, details: event }).select('id').single();
+    const row = { owner_id: context.userId, host_key: data.identity, details: event };
+    const r = await context.supabase.from('hosted_events').insert(row).select('id').single();
     if (r.error) throw new Error('Your event could not be published. Please try again.');
+    await finishCreate(context.supabase, row, r.data.id, data.identity, context.userId);
     return { id: `hosted-${r.data.id}` };
   });
 
@@ -112,7 +139,8 @@ export const listClubEvents = createServerFn({ method: 'POST' }).middleware([req
   const people = await resolvePeople(db, (rows.data ?? []).map(r => r.host_key));
   const events = (rows.data ?? []).flatMap((row): HostedEvent[] => {
     const v = hostedEventSchema.safeParse(row.details);
-    const host = row.owner_id === context.userId;
+    // Authorship is per identity: another identity of the same account is not the host.
+    const host = row.owner_id === context.userId && row.host_key === data.identity;
     if (!v.success || !canSeeClubEvent(row.members_only, { member: isMember, manager: isManager, host })) return [];
     return [{ ...v.data, id: `hosted-${row.id}`, hostKey: row.host_key, host: people.get(row.host_key)?.name || v.data.host, hostAvatar: people.get(row.host_key)?.avatar || '', merchantId: data.clubId, clubId: data.clubId, membersOnly: row.members_only, canEdit: host || (isManager && row.club_id === data.clubId) }];
   });
@@ -144,8 +172,10 @@ export const saveClubEvent = createServerFn({ method: 'POST' }).middleware([requ
     }
     if (!canHostClubEvent(isManager, member.data === true, settings.data?.members_can_host ?? false)) throw new Error('Only club managers can host events in this community.');
     const people = await resolvePeople(db, [data.identity]);
-    const r = await db.from('hosted_events').insert({ owner_id: context.userId, host_key: data.identity, club_id: data.clubId, members_only: data.membersOnly, details: { ...data.event, host: people.get(data.identity)?.name || data.event.host } }).select('id').single();
+    const row = { owner_id: context.userId, host_key: data.identity, club_id: data.clubId, members_only: data.membersOnly, details: { ...data.event, host: people.get(data.identity)?.name || data.event.host } };
+    const r = await db.from('hosted_events').insert(row).select('id').single();
     if (r.error) throw new Error('Your event could not be published. Please try again.');
+    await finishCreate(db, row, r.data.id, data.identity, context.userId);
     return { id: `hosted-${r.data.id}` };
   });
 

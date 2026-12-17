@@ -1,3 +1,4 @@
+import { activityTypesFor, ageGroups, choiceLabel, feeTypes, filledSportDetails, genderOptions, hostRoles, isPrivateEvent, levels, repeatOptions, sessionTypes } from '@/lib/event-options';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useRouter } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -132,6 +133,20 @@ export function EventPage({ id, initial, checkin, openTicket }: { id: string; in
   const waitlistOpen = canWaitlist(status);
   const extraFields = visibleFields(event.sport, fields);
   const hostTo = event.clubId ?? event.merchantId;
+  const zhUi = lang === 'zh';
+  const hasExtras = !!(event.sessionType || event.feeType || event.level || event.hostRole);
+  const detailRows = !hasExtras ? [] : [
+    event.sessionType ? { label: t('Sessions', '场次类型'), value: choiceLabel(sessionTypes, event.sessionType, zhUi) } : null,
+    event.activityType ? { label: t('Activity', '活动项目'), value: choiceLabel(activityTypesFor(event.sport, event.kind), event.activityType, zhUi) || event.activityType } : null,
+    event.feeType ? { label: t('Fee type', '费用类型'), value: choiceLabel(feeTypes, event.feeType, zhUi) } : null,
+    event.feeType && event.feeType !== 'free' ? { label: t('Meet fee', '聚会费用'), value: `RM ${event.price}` } : null,
+    event.level ? { label: t('Sport level', '运动水平'), value: choiceLabel(levels, event.level, zhUi) } : null,
+    ...filledSportDetails(event.sport, event.sportDetails, zhUi),
+    event.gender ? { label: t('Gender', '性别'), value: choiceLabel(genderOptions, event.gender, zhUi) } : null,
+    event.ageGroup ? { label: t('Age group', '年龄层'), value: choiceLabel(ageGroups, event.ageGroup, zhUi) } : null,
+    event.repeat && event.repeat !== 'none' ? { label: t('Regular event', '定期活动'), value: choiceLabel(repeatOptions, event.repeat, zhUi) } : null,
+    { label: t('Host role', '主办角色'), value: choiceLabel(hostRoles, event.hostRole ?? 'play', zhUi) },
+  ].filter((r): r is { label: string; value: string } => r !== null);
   const learn = event.kind === 'class' || event.kind === 'programme';
   return <section className="event-page">
     <div className="ev-cover">
@@ -141,7 +156,7 @@ export function EventPage({ id, initial, checkin, openTicket }: { id: string; in
       <button type="button" className="ev-round ev-poster-open" aria-label={t('Share poster', '分享海报')} onClick={() => setPosterOpen(true)}><ImageDown size={19} /></button>
     </div>
     <div className="ev-body">
-      <div className="ev-tags"><span>{sportName}</span><span>{eventKindLabel(event.kind, lang === 'zh')}</span>{event.clubId && <ClubLevelBadge clubId={event.clubId} compact />}{event.membersOnly && <span className="ev-lock"><Lock size={12} />{t('Members only', '仅限成员')}</span>}</div>
+      <div className="ev-tags"><span>{sportName}</span><span>{eventKindLabel(event.kind, lang === 'zh')}</span>{event.clubId && <ClubLevelBadge clubId={event.clubId} compact />}{event.membersOnly && <span className="ev-lock"><Lock size={12} />{t('Members only', '仅限成员')}</span>}{isPrivateEvent(event) && <span className="ev-lock"><Lock size={12} />{t('Private', '私人活动')}</span>}{event.sessionType && <span>{choiceLabel(sessionTypes, event.sessionType, lang === 'zh')}</span>}</div>
       <h1>{event.title}</h1>
       <p className={`ev-status is-${status}`}>{statusText[status]}</p>
 
@@ -155,12 +170,13 @@ export function EventPage({ id, initial, checkin, openTicket }: { id: string; in
       <div className="ev-cards">
         <div className="ev-card"><CalendarDays size={18} /><div>{learn && <small>{event.kind === 'class' ? t('Class schedule', '上课时间') : t('Programme start', '开课时间')}</small>}<strong suppressHydrationWarning>{fixedDate ? new Date(event.date).toLocaleString(locale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : event.date}</strong>
           {days !== null && status !== 'ended' && status !== 'ongoing' && <small className="ev-count">{days === 0 ? t('Starts today', '今天开始') : days === 1 ? t('Starts tomorrow', '明天开始') : t(`Starts in ${days} days`, `${days} 天后开始`)}</small>}</div></div>
-        <div className="ev-card"><MapPin size={18} /><div><strong>{event.place}</strong><small>{event.region}</small>
+        <div className="ev-card"><MapPin size={18} /><div><strong>{event.place}</strong><small>{event.region}</small>{event.venueId && <Link to="/merchants/$id" params={{ id: event.venueId }} className="ev-venue-link">{t('View venue page', '查看场地主页')}</Link>}
           <div className="ev-card-actions"><Button variant="outline" size="sm" onClick={() => { navigator.clipboard.writeText(address).then(() => setNotice(t('Address copied', '地址已复制')), () => window.prompt(t('Copy this address', '复制这个地址'), address)); }}><Copy />{t('Copy address', '复制地址')}</Button>
             <Button variant="outline" size="sm" asChild><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`} target="_blank" rel="noreferrer"><Navigation />{t('Directions', '导航')}</a></Button></div></div></div>
       </div>
 
-      <p className="ev-desc">{event.description}</p>
+      {event.description && <p className="ev-desc">{event.description}</p>}
+      {detailRows.length > 0 && <section className="ev-details" aria-label={t('Details', '活动详情')}><h2>{t('Details', '活动详情')}</h2><dl>{detailRows.map(r => <div key={r.label}><dt>{r.label}</dt><dd>{r.value}</dd></div>)}</dl></section>}
       {learn && <section className="ev-how" aria-label={t('How it works', '报名流程')}>
         <h2>{event.kind === 'class' ? t('About this class', '关于这个班课') : t('About this programme', '关于这个课程项目')}</h2>
         <ul>

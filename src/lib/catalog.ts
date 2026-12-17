@@ -1,3 +1,4 @@
+import type { EventExtras } from '@/lib/event-options';
 // Browser-safe shared catalogue: every sport, merchant (club/academy), event and product.
 // Each record carries sport_type × region_location tags for cross-filtering and future AI ranking.
 import { clubs, type ClubId } from '@/lib/clubs';
@@ -81,7 +82,7 @@ export const merchantsFor = (sport: string, kind: Merchant['kind']) =>
   rankByInterest(merchants.filter(m => m.sport === sport && m.kind === kind)).sort((a, b) => Number(!!b.official) - Number(!!a.official) || b.followers - a.followers);
 
 export type EventKind = 'activity' | 'tournament' | 'class' | 'programme';
-export type ArenaEvent = { id: string; title: string; kind: EventKind; sport: string; region: Region; merchantId?: string; host?: string; hostKey?: string | undefined; hostAvatar?: string; date: string; endsAt?: string | undefined; membersOnly?: boolean | undefined; place: string; price: number; spots: number; image?: string | undefined; description: string };
+export type ArenaEvent = { id: string; title: string; kind: EventKind; sport: string; region: Region; merchantId?: string; host?: string; hostKey?: string | undefined; hostAvatar?: string; date: string; endsAt?: string | undefined; membersOnly?: boolean | undefined; place: string; price: number; spots: number; image?: string | undefined; description: string } & EventExtras;
 export const arenaEvents: ArenaEvent[] = [
   { id: 'e1', title: 'Saturday Sunrise 10K', kind: 'activity', sport: 'running', region: 'Kuala Lumpur', merchantId: 'justin-running-club', date: 'Sat · 6:30am', place: 'Titiwangsa Lake', price: 0, spots: 60, image: img('running', 0), description: 'Social 10K at conversational pace. Coffee after.' },
   { id: 'e2', title: 'Doubles Night Open', kind: 'tournament', sport: 'badminton', region: 'Selangor', merchantId: 'justin-badminton-club', date: 'Fri · 8pm', place: 'PJ Badminton Hall', price: 30, spots: 32, image: img('badminton', 3), description: 'Friendly doubles tournament, all levels welcome.' },

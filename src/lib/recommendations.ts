@@ -20,7 +20,7 @@ export function sanitizeRecommendations(raw: unknown, events: ArenaEvent[] = are
 /** Rule-based fallback when AI is unavailable: matching sport first, then matching region. */
 export function fallbackRecommendations(input: RecommendationInput, events: ArenaEvent[] = arenaEvents): Recommendation[] {
   const loc = input.location.toLowerCase();
-  const score = (e: ArenaEvent) => (input.sports.includes(e.sport) ? 2 : 0) + (loc && loc.includes(e.region.toLowerCase()) ? 1 : 0);
+  const score = (e: ArenaEvent) => (input.sports.includes(e.sport) ? 2 : 0) + (e.level && input.skills[e.sport] === e.level ? 1 : 0) + (loc && loc.includes(e.region.toLowerCase()) ? 1 : 0);
   return [...events].sort((a, b) => score(b) - score(a)).slice(0, 4).map(e => ({
     eventId: e.id,
     reason: input.sports.includes(e.sport) ? `Matches your ${e.sport} interest.` : 'Popular with the JustIn community.',

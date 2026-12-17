@@ -12,7 +12,7 @@ import { CommunityComposer } from '@/components/community-composer';
 import { PostCard } from '@/components/community-post';
 import { ClubAnnouncementCard } from '@/components/club-announcement-card';
 import { clubs } from '@/lib/clubs';
-import { merchantAvatar } from '@/lib/default-avatar';
+import { useClubAvatar } from '@/lib/club-avatar';
 import { findMerchant, merchants, sports } from '@/lib/catalog';
 import { useLang } from '@/lib/i18n';
 import { useCommunity, type Member } from '@/lib/members';
@@ -50,6 +50,7 @@ export function CommunityFeed({ selectedPost }: { selectedPost?: string }) {
   const clubSports = useMemo(() => { const m = new Map<string, string>(); for (const c of clubsQuery.data ?? []) if (c.status === 'approved' && c.club.sport) m.set(c.clubId, c.club.sport); return m; }, [clubsQuery.data]);
   const clubCategories = useMemo(() => ['All', ...sports.map(s => s.id).filter(id => [...clubSports.values()].includes(id))], [clubSports]);
   const onClubs = tab === 'Clubs';
+  const clubAvatar = useClubAvatar();
   const [myClubsOpen, setMyClubsOpen] = useState(false);
   const joinedClubs = (clubsQuery.data ?? []).filter(c => c.status === 'approved').map(c => ({ id: c.clubId, name: c.club.name, sport: c.club.sport ?? '', logo: (findMerchant(c.clubId)?.image ?? '') }));
   const inClubSport = (clubId: string) => clubSport === 'All' || clubSports.get(clubId) === clubSport;
@@ -130,9 +131,9 @@ export function CommunityFeed({ selectedPost }: { selectedPost?: string }) {
       <Button variant={myClubsOpen ? 'sport' : 'outline'} size="sm" aria-expanded={myClubsOpen} onClick={() => setMyClubsOpen(v => !v)}><Users size={15} />{t('My clubs')}{joined.size > 0 ? ` · ${joined.size}` : ''}</Button>
       {myClubsOpen && <div className="plaza-myclubs-panel">
         <h3>{t('Joined communities')}</h3>
-        {!user ? <p>{t('Sign in to see your clubs')}</p> : joinedClubs.length ? <ul>{joinedClubs.map(c => <li key={c.id}><Link to="/communities/$id" params={{ id: c.id }}><img src={c.logo || merchantAvatar(c.sport)} alt="" loading="lazy" /><span><strong>{c.name}</strong><small>{c.sport ? t(sports.find(x => x.id === c.sport)?.name ?? c.sport) : ''}</small></span></Link></li>)}</ul> : <p>{t('You have not joined any community yet.')}</p>}
+        {!user ? <p>{t('Sign in to see your clubs')}</p> : joinedClubs.length ? <ul>{joinedClubs.map(c => <li key={c.id}><Link to="/communities/$id" params={{ id: c.id }}><img src={clubAvatar(c.id, c.logo, c.sport)} alt="" loading="lazy" /><span><strong>{c.name}</strong><small>{c.sport ? t(sports.find(x => x.id === c.sport)?.name ?? c.sport) : ''}</small></span></Link></li>)}</ul> : <p>{t('You have not joined any community yet.')}</p>}
         <h3>{t('Recommended communities')}</h3>
-        {suggestedClubs.length ? <ul>{suggestedClubs.map(m => <li key={m.id}><Link to="/communities/$id" params={{ id: m.id }}><img src={m.image || merchantAvatar(m.sport)} alt="" loading="lazy" /><span><strong>{m.name}</strong><small>{t(sports.find(x => x.id === m.sport)?.name ?? m.sport)} · {m.region}</small></span></Link></li>)}</ul> : <p>{t('No more communities to recommend.')}</p>}
+        {suggestedClubs.length ? <ul>{suggestedClubs.map(m => <li key={m.id}><Link to="/communities/$id" params={{ id: m.id }}><img src={clubAvatar(m.id, m.image, m.sport)} alt="" loading="lazy" /><span><strong>{m.name}</strong><small>{t(sports.find(x => x.id === m.sport)?.name ?? m.sport)} · {m.region}</small></span></Link></li>)}</ul> : <p>{t('No more communities to recommend.')}</p>}
       </div>}
     </section>}
     {category === 'AI Ambassador' && <AmbassadorStrip zh={lang === 'zh'} />}

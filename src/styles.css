@@ -1599,3 +1599,34 @@ html, body { overscroll-behavior-x: none; }
 .plaza-myclubs-panel span { display: grid; min-width: 0; }
 .plaza-myclubs-panel strong { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .plaza-myclubs-panel small { font-size: 12px; color: var(--muted-foreground); }
+
+/* Full-page event form (Host an event, club events) and the event page Details block. */
+.ec-page { position: fixed; inset: 0; z-index: 48; overflow-y: auto; background: var(--background); padding-bottom: 40px; -webkit-overflow-scrolling: touch; }
+.ec-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--background); border-bottom: 1px solid var(--border); }
+.ec-head h1 { font-size: 18px; font-weight: 700; }
+.ec-back { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border); background: var(--card); }
+.ec-form { display: grid; gap: 18px; max-width: 640px; margin: 0 auto; padding: 16px; }
+.ec-form label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+.ec-form select { height: 44px; border-radius: 8px; border: 1px solid var(--input); background: var(--background); padding-inline: 10px; font-weight: 400; }
+.ec-block { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); }
+.ec-block h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); }
+.ec-hostline { font-size: 14px; color: var(--muted-foreground); }
+.ec-fold { border: 1px solid var(--border); border-radius: 14px; background: var(--card); }
+.ec-fold summary { display: flex; align-items: center; justify-content: space-between; padding: 14px; cursor: pointer; font-weight: 700; list-style: none; }
+.ec-fold summary::-webkit-details-marker { display: none; }
+.ec-fold summary small { margin-left: 8px; font-weight: 400; color: var(--muted-foreground); }
+.ec-fold[open] summary svg { transform: rotate(180deg); }
+.ec-fold-body { display: grid; gap: 12px; padding: 0 14px 14px; }
+.ec-toggle { display: flex !important; align-items: center; justify-content: space-between; gap: 12px; }
+.ec-toggle span { display: grid; }
+.ec-toggle small { font-weight: 400; color: var(--muted-foreground); }
+.ec-toggle input { width: 22px; height: 22px; accent-color: var(--primary); }
+.ec-submit { height: 48px; }
+.ev-details { margin: 16px 0; }
+.ev-details h2 { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+.ev-details dl { display: grid; gap: 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.ev-details dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 14px; }
+.ev-details dl > div:last-child { border-bottom: 0; }
+.ev-details dt { color: var(--muted-foreground); }
+.ev-details dd { text-align: right; font-weight: 600; word-break: break-word; }
+.ev-venue-link { display: inline-block; margin-top: 4px; font-size: 13px; color: var(--primary); text-decoration: underline; }
