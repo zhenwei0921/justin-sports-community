@@ -40,7 +40,7 @@ export const createStripeStoreCheckout = createServerFn({ method: 'POST' })
     const db = supabaseAdmin as any;
     const ids = [...new Set(data.items.map(item => item.productId))];
     const productsResult = await db.from('shop_products')
-      .select('id,owner_id,title,price,photo_paths')
+      .select('id,owner_id,title,price,stock_quantity,photo_paths')
       .in('id', ids);
     if (productsResult.error || !productsResult.data || productsResult.data.length !== ids.length) {
       throw new Error('One or more products are no longer available.');
@@ -48,12 +48,14 @@ export const createStripeStoreCheckout = createServerFn({ method: 'POST' })
 
     const products = new Map<string, any>(productsResult.data.map((p: any) => [p.id, p]));
     const groups = new Map<string, { items: any[]; subtotal: number }>();
+    const stockNeeds = new Map<string, number>();
     for (const line of data.items) {
       const product = products.get(line.productId);
       if (!product?.owner_id || product.owner_id === context.userId) {
         throw new Error('A product seller could not be verified.');
       }
       const price = Number(product.price);
+      stockNeeds.set(product.id, (stockNeeds.get(product.id) ?? 0) + line.quantity);
       if (!Number.isFinite(price) || price <= 0) throw new Error('A product has an invalid price.');
       const group = groups.get(product.owner_id) ?? { items: [], subtotal: 0 };
       group.items.push({
@@ -89,8 +91,24 @@ export const createStripeStoreCheckout = createServerFn({ method: 'POST' })
       .select('id,order_number,subtotal');
     if (inserted.error || !inserted.data?.length) throw new Error('Your order could not be saved. Please try again.');
 
+    const reserved: { productId: string; quantity: number }[] = [];
+    try {
+      for (const [productId, quantity] of stockNeeds) {
+        const reservation = await db.rpc('reserve_shop_product_stock', { p_product_id: productId, p_quantity: quantity });
+        if (reservation.error || reservation.data !== true) {
+          throw new Error('库存不足或商品已售罄，请返回购物车调整数量。');
+        }
+        reserved.push({ productId, quantity });
+      }
+    } catch (error) {
+      for (const item of reserved) await db.rpc('release_shop_product_stock', { p_product_id: item.productId, p_quantity: item.quantity });
+      await db.from('store_orders').delete().in('id', inserted.data.map((o: any) => o.id));
+      throw error;
+    }
+
     const siteUrl = (process.env['APP_URL'] || process.env['SITE_URL'] || '').replace(/\/$/, '');
     if (!siteUrl || !siteUrl.startsWith('https://')) {
+      for (const item of reserved) await db.rpc('release_shop_product_stock', { p_product_id: item.productId, p_quantity: item.quantity });
       await db.from('store_orders').delete().in('id', inserted.data.map((o: any) => o.id));
       throw new Error('Set APP_URL to your HTTPS JustIn app URL before enabling Stripe Checkout.');
     }
@@ -127,6 +145,7 @@ export const createStripeStoreCheckout = createServerFn({ method: 'POST' })
       }).in('id', inserted.data.map((o: any) => o.id));
       return { url: session.url as string, orderNumbers: inserted.data.map((o: any) => o.order_number) };
     } catch (error) {
+      for (const item of reserved) await db.rpc('release_shop_product_stock', { p_product_id: item.productId, p_quantity: item.quantity });
       await db.from('store_orders').delete().in('id', inserted.data.map((o: any) => o.id)).eq('status', 'Pending payment');
       throw error;
     }
