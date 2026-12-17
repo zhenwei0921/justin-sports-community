@@ -9,13 +9,22 @@ const storeProductId = z.union([
 ]);
 const line = z.object({ productId: storeProductId, quantity: z.number().int().min(1).max(99) });
 const address = z.object({ id: z.string().uuid(), name: z.string().trim().min(1).max(100), phone: z.string().trim().min(5).max(30), address: z.string().trim().min(3).max(250), city: z.string().trim().min(2).max(100), postcode: z.string().trim().min(3).max(12), isDefault: z.boolean() });
+const orderAddress = z.object({
+  id: z.string().uuid().optional(),
+  name: z.string().trim().min(1).max(100),
+  phone: z.string().trim().min(5).max(30),
+  address: z.string().trim().min(3).max(250),
+  city: z.string().trim().min(2).max(100),
+  postcode: z.string().trim().min(3).max(12),
+  isDefault: z.boolean().optional(),
+});
 const order = z.object({
   id: z.string().min(1).max(40),
   createdAt: z.string().datetime(),
   items: z.array(line).max(100),
   total: z.number().min(0).max(1000000),
   status: z.enum(['Pending payment','Paid','Processing','Shipped','Delivered','Cancelled','Refund requested']),
-  deliveryAddress: address.nullable().optional(),
+  deliveryAddress: orderAddress.nullable().optional(),
   itemSnapshots: z.array(z.object({
     productId: storeProductId, title: z.string().max(120), image: z.string().max(2000),
     price: z.number().min(0).max(100000), quantity: z.number().int().min(1).max(99),
