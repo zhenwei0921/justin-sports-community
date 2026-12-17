@@ -28,7 +28,11 @@ export const loadInbox = createServerFn({ method:'POST' }).middleware([requireSu
   if (threads.error || notices.error) throw new Error('Your Inbox could not be loaded.');
   const side = (t: { first_key: string; second_key: string }) => ownInboxKey(data.identity,t.first_key,t.second_key) ?? data.identity;
   const keys = (threads.data ?? []).map(t => t.first_key === side(t) ? t.second_key : t.first_key);
-  const people = await resolvePeople(client,[...keys,...(notices.data ?? []).map(n => n.actor_key)]);
+  const orderIds = (notices.data ?? []).filter(n => n.kind === 'store_order').map(n => n.target_id).filter(id => /^[0-9a-f-]{36}$/i.test(id));
+  const orderRows = orderIds.length ? await (client as any).from('store_orders').select('id,order_number,status').eq('buyer_id', context.userId).in('id', orderIds) : { data: [], error: null };
+  if (orderRows.error) throw new Error('Your order notifications could not be loaded.');
+  const orderMap = new Map((orderRows.data ?? []).map((o: { id:string; order_number:string; status:string }) => [o.id, o]));
+  const people = await resolvePeople(client,[...keys,...(notices.data ?? []).filter(n => n.kind !== 'store_order').map(n => n.actor_key)]);
   const chats = await Promise.all((threads.data ?? []).map(async t => {
     const [last,unread] = await Promise.all([
       client.from('direct_messages').select('content,created_at,attachment_kind,attachment_name').eq('thread_id',t.id).order('created_at',{ascending:false}).limit(1).maybeSingle(),
@@ -38,7 +42,7 @@ export const loadInbox = createServerFn({ method:'POST' }).middleware([requireSu
     const own = side(t); const key = t.first_key === own ? t.second_key : t.first_key;
     return { id:t.id,key,own,name:pageLabel(data.identity,own)+(people.get(key)?.name || 'Member'),avatar:people.get(key)?.avatar ?? '',preview:last.data?.content ?? '',previewKind:last.data?.attachment_kind ?? null,previewName:last.data?.attachment_name ?? null,updatedAt:t.updated_at,unread:unread.count ?? 0 };
   }));
-  return { chats,notifications:(notices.data ?? []).map(n => ({ ...n,actorName:pageLabel(data.identity,n.recipient_key)+(people.get(n.actor_key)?.name || 'Member'),actorAvatar:people.get(n.actor_key)?.avatar ?? '' })) };
+  return { chats,notifications:(notices.data ?? []).map(n => { const order = n.kind === 'store_order' ? orderMap.get(n.target_id) : undefined; return { ...n,orderNumber:order?.order_number ?? null,orderStatus:order?.status ?? null,actorName:n.kind === 'store_order' ? 'JustIn Store' : pageLabel(data.identity,n.recipient_key)+(people.get(n.actor_key)?.name || 'Member'),actorAvatar:n.kind === 'store_order' ? '' : people.get(n.actor_key)?.avatar ?? '' }; }) };
 });
 export const openChat = createServerFn({ method:'POST' }).middleware([requireSupabaseAuth]).inputValidator(input => openChatSchema.parse(input)).handler(async ({ data,context }) => {
   await authorize(context.supabase,data.identity);
