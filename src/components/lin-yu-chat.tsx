@@ -16,7 +16,8 @@ import { LinYuActionCards } from '@/components/lin-yu-cards';
 import { aiTextSchema, isTeamQuestion } from '@/lib/lin-yu-ai';
 import { supabase } from '@/integrations/supabase/client';
 import { useLang } from '@/lib/i18n';
-import avatar from '@/assets/lin-yu-face.jpg';
+import avatar from '@/assets/lin-yu-home-1.jpg';
+import face from '@/assets/lin-yu-face.jpg';
 
 type ChatState = ReturnType<typeof useChat> & { historyReady: boolean };
 const Context = createContext<ChatState | null>(null);
@@ -71,6 +72,6 @@ function FloatingChat() {
   if (pathname === '/inbox' || pathname === '/lin-yu-chat') return null;
   return <div className="linyu-floating-chat fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
     {open && <div className="flex h-[min(650px,calc(100dvh-120px))] w-[min(400px,calc(100vw-40px))] flex-col rounded-md border border-border bg-background shadow-lg"><div className="flex justify-end gap-1 border-b border-border p-2"><Button variant="ghost" size="icon" asChild><Link to="/lin-yu-chat" aria-label="Open Lin Yu chat"><Maximize2 size={18}/></Link></Button><Button variant="ghost" size="icon" aria-label="Close Lin Yu chat" onClick={() => setOpen(false)}><X size={18}/></Button></div><LinYuChatPanel /></div>}
-    <button type="button" className="linyu-photo-btn" onClick={() => setOpen(v => !v)} aria-label="Chat with Lin Yu" title={lang === 'zh' ? '聊聊 · 林雨' : 'Chat · Lin Yu'}><img src={avatar} alt="" width={928} height={1152}/></button>
+    <button type="button" className="linyu-photo-btn" onClick={() => setOpen(v => !v)} aria-label="Chat with Lin Yu" title={lang === 'zh' ? '聊聊 · 林雨' : 'Chat · Lin Yu'}><img src={face} alt="" width={96} height={96}/></button>
   </div>;
 }

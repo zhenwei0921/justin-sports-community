@@ -10,6 +10,7 @@ import { demoOfferProduct, type ShopProduct } from '@/lib/shop-products';
 import { findMerchant } from '@/lib/catalog';
 import { merchantOffers } from '@/lib/phase-two';
 import { merchantAvatar } from '@/lib/default-avatar';
+import { EventAutoCover } from '@/components/event-cover';
 import { listMemberClubs } from '@/lib/member-clubs.functions';
 import { listShopProducts } from '@/lib/shop-products.functions';
 import { listMyShopProducts } from '@/lib/shop-products.functions';
@@ -104,6 +105,7 @@ function SellerOrdersPanel() {
   const scope = useSellerScope();
   const allProducts = useQuery({ queryKey: ['shop-products'], queryFn: () => listShopProducts() });
   const productSeller = new Map((allProducts.data ?? []).map(p => [p.id, p.sellerKey]));
+  const productImage = new Map((allProducts.data ?? []).map(p => [p.id, p.image]));
   const visibleOrders = orders.filter(o => o.items.some(i => { const key = productSeller.get(i.productId); return !!key && scope.inScope(key); }));
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState('');
@@ -131,7 +133,7 @@ function SellerOrdersPanel() {
     {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
     {loading || allProducts.isPending?<p className="text-sm text-muted-foreground">Loading seller orders…</p>:!visibleOrders.length?<p className="rounded-xl border p-4 text-sm text-muted-foreground">No orders have been placed for this identity's products yet.</p>:visibleOrders.map(order=><article key={order.id} className="rounded-xl border p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2"><div><b>{order.order_number}</b><p className="text-xs text-muted-foreground">{new Date(order.created_at).toLocaleString()}</p></div><span className="rounded-full bg-muted px-3 py-1 text-xs">{order.status}</span></div>
-      <div className="space-y-2">{order.items.map((item,index)=><div key={item.productId+'-'+index} className="flex justify-between gap-3 text-sm"><span className="min-w-0">{item.title} × {item.quantity}</span><b>RM {(item.price*item.quantity).toFixed(2)}</b></div>)}</div>
+      <div className="space-y-2">{order.items.map((item,index)=><div key={item.productId+'-'+index} className="flex justify-between gap-3 text-sm"><span className="flex min-w-0 items-center gap-2"><img src={productImage.get(item.productId) || merchantAvatar('badminton')} alt="" className="h-10 w-10 shrink-0 rounded-md object-cover"/><span className="min-w-0">{item.title} × {item.quantity}</span></span><b>RM {(item.price*item.quantity).toFixed(2)}</b></div>)}</div>
       <div className="border-t pt-3 text-sm"><b>Deliver to</b><p>{order.delivery_address.name} · {order.delivery_address.phone}</p><p>{order.delivery_address.address}, {order.delivery_address.city} {order.delivery_address.postcode}</p></div>
       <div className="flex flex-wrap items-center justify-between gap-3"><b>RM {Number(order.subtotal).toFixed(2)}</b><div className="flex flex-wrap gap-2">
         {order.status==='Pending payment'&&<><Button size="sm" onClick={()=>void changeStatus(order,'Processing')} disabled={busyId===order.id}>Confirm & prepare</Button><Button size="sm" variant="outline" onClick={()=>void changeStatus(order,'Cancelled')} disabled={busyId===order.id}>Cancel</Button></>}
@@ -153,7 +155,7 @@ export function StoreAccountPanel({ products, initialTab = 'cart' }: { products:
   const mine = (myProductsQuery.data ?? []).filter(p => scope.inScope(p.sellerKey));
   const demoMine = actor === 'justin-sports' ? merchantOffers.filter(o => o.kind === 'product').map(demoOfferProduct) : [];
   const sellerKeys = [...new Set([...mine, ...demoMine].map(p => p.sellerKey))];
-  const productCard = (product: ShopProduct, demo = false) => <article className="program-item" key={product.id}><Link to="/store/$productId" params={{productId:product.id}}><img className="program-photo" src={product.image || merchantAvatar(findMerchant(product.sellerKey)?.sport)} alt={product.title}/><h3>{product.title}</h3></Link><b>RM {product.price.toFixed(2)}</b><p>{product.description}</p>{!demo && <ManageProduct product={product}/>}</article>;
+  const productCard = (product: ShopProduct, demo = false) => <article className="program-item" key={product.id}><Link to="/store/$productId" params={{productId:product.id}}>{product.image ? <img className="program-photo" src={product.image} alt={product.title}/> : <EventAutoCover title={product.title} sport="badminton" label="Products" />}<h3>{product.title}</h3></Link><b>RM {product.price.toFixed(2)}</b><p>{product.description}</p>{!demo && <ManageProduct product={product}/>}</article>;
   const createOrders = useServerFn(createStoreOrders);
   const loadBuyerOrders = useServerFn(listMyStoreOrders);
   const cancelBuyerOrder = useServerFn(cancelMyStoreOrder);

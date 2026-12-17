@@ -1573,10 +1573,10 @@ html, body { overscroll-behavior-x: none; }
 .plaza-card-actions strong { font-size: 1.05rem; white-space: nowrap; }
 .plaza-card-actions .store-view-details { padding: .3rem .6rem; font-size: .68rem; }
 
-/* Lin Yu chat launcher: the whole full-length photo is the button, no ring or dark edge. */
-.linyu-floating-chat > button.linyu-photo-btn { display: block; width: 64px; height: 80px; padding: 0; margin: 0; border: 0; border-radius: 16px; overflow: hidden; background: transparent; box-shadow: 0 6px 18px rgb(0 0 0 / 35%); cursor: pointer; font-size: 0; transition: transform .15s ease; }
-.linyu-floating-chat > button.linyu-photo-btn:active { transform: scale(.96); }
-.linyu-photo-btn img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+/* Lin Yu chat launcher: a compact round avatar button, no ring or dark edge, kept clear of page content. */
+.linyu-floating-chat > button.linyu-photo-btn { display: block; width: 46px; height: 46px; padding: 0; margin: 0; border: 0; border-radius: 999px; overflow: hidden; background: transparent; box-shadow: 0 3px 10px rgb(0 0 0 / 30%); cursor: pointer; font-size: 0; transition: transform .15s ease; }
+.linyu-floating-chat > button.linyu-photo-btn:active { transform: scale(.94); }
+.linyu-photo-btn img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
 /* Web version: Store lives only in the top navigation, not as a Community tab. The phone app keeps the Community Store tab. */
 @media (min-width: 768px) { .app-shell:not(.is-app-mode) .plaza-store-tab { display: none !important; } }
