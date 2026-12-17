@@ -48,7 +48,7 @@ export function AddProduct({ open: controlledOpen, onOpenChange, hideTrigger = f
   const [files, setFiles] = useState<File[]>([]);
   async function submit(form: HTMLFormElement) {
     const f = new FormData(form);
-    const parsed = productSchema.safeParse({ title: f.get('title'), price: f.get('price'), description: f.get('description') });
+    const parsed = productSchema.safeParse({ title: f.get('title'), price: f.get('price'), stockQuantity: f.get('stockQuantity') ? Number(f.get('stockQuantity')) : null, description: f.get('description') });
     if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? 'Check the form.'); return; }
     if (!user || !actor) { setError('Sign in to list a product.'); return; }
     setBusy(true); setError('');
@@ -72,6 +72,7 @@ export function AddProduct({ open: controlledOpen, onOpenChange, hideTrigger = f
       <form className="grid gap-3" onSubmit={e => { e.preventDefault(); void submit(e.currentTarget); }}><PublishAsSelect />
         <label className="grid gap-1">{t('Product name')}<Input name="title" required maxLength={80} /></label>
         <label className="grid gap-1">{t('Price (RM)')}<Input name="price" type="number" min={0} step="0.01" required /></label>
+        <label className="grid gap-1">库存数量（留空代表不限库存）<Input name="stockQuantity" type="number" min={0} max={1000000} step="1" placeholder="不限库存" /></label>
         <label className="grid gap-1">{t('Photos (up to 8)')}<Input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={e => setFiles(Array.from(e.target.files ?? []))} /></label>
         <label className="grid gap-1">{t('Details')}<Textarea name="description" maxLength={1000} rows={4} /></label>
         {error && <p role="alert" className="text-destructive">{t(error)}</p>}
@@ -101,7 +102,7 @@ export function ManageProduct({ product }: { product: ShopProduct }) {
   }
   function submit(form: HTMLFormElement) {
     const f = new FormData(form);
-    const parsed = productSchema.safeParse({ title: f.get('title'), price: f.get('price'), description: f.get('description'), photoPaths: kept.map(p => p.path) });
+    const parsed = productSchema.safeParse({ title: f.get('title'), price: f.get('price'), stockQuantity: f.get('stockQuantity') ? Number(f.get('stockQuantity')) : null, description: f.get('description'), photoPaths: kept.map(p => p.path) });
     if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? 'Check the form.'); return; }
     if (kept.length + added.length > PRODUCT_PHOTO_LIMIT) { setError('Up to 8 photos per product.'); return; }
     if (!user) { setError('Sign in to edit this product.'); return; }
@@ -121,6 +122,7 @@ export function ManageProduct({ product }: { product: ShopProduct }) {
         <form className="grid gap-3" onSubmit={e => { e.preventDefault(); submit(e.currentTarget); }}>
           <label className="grid gap-1">{t('Product name')}<Input name="title" required maxLength={80} defaultValue={product.title} /></label>
           <label className="grid gap-1">{t('Price (RM)')}<Input name="price" type="number" min={0} step="0.01" required defaultValue={product.price} /></label>
+          <label className="grid gap-1">库存数量（留空代表不限库存）<Input name="stockQuantity" type="number" min={0} max={1000000} step="1" placeholder="不限库存" defaultValue={product.stockQuantity ?? ''} /></label>
           <label className="grid gap-1">{t('Details')}<Textarea name="description" maxLength={1000} rows={4} defaultValue={product.description} /></label>
           <div className="grid gap-1"><span>{t('Photos')} ({kept.length + added.length}/8)</span>
             <div className="flex flex-wrap gap-2">{kept.map((p, i) => <div key={p.path} className="relative"><img src={p.url} alt={product.title} className="w-16 h-16 rounded object-cover" />{i === 0 && <span className="absolute bottom-0 left-0 text-[10px] bg-primary text-primary-foreground px-1 rounded">{t('Cover')}</span>}<button type="button" aria-label={t('Remove photo')} className="absolute -top-2 -right-2 rounded-full bg-destructive text-destructive-foreground p-0.5" onClick={() => setKept(kept.filter(k => k.path !== p.path))}><X size={12} /></button></div>)}
