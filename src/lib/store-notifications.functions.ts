@@ -5,7 +5,8 @@ import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 export const listMyStoreNotifications = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    const result = await context.supabase.from('store_order_notifications')
+    const db = context.supabase as any;
+    const result = await db.from('store_order_notifications')
       .select('id,order_id,order_number,order_status,title,message,read_at,created_at')
       .eq('user_id', context.userId)
       .order('created_at', { ascending: false })
@@ -18,7 +19,8 @@ export const markMyStoreNotificationRead = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
-    const result = await context.supabase.from('store_order_notifications')
+    const db = context.supabase as any;
+    const result = await db.from('store_order_notifications')
       .update({ read_at: new Date().toISOString() })
       .eq('id', data.id)
       .eq('user_id', context.userId)
