@@ -41,7 +41,7 @@ export const listShopProducts = createServerFn({ method: 'GET' }).handler(async 
 export const listMyShopProducts = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<ShopProduct[]> => {
     const r = await context.supabase.from('shop_products')
-      .select('id,owner_id,seller_key,title,price,description,photo_paths,created_at')
+      .select('id,owner_id,seller_key,title,price,stock_quantity,description,photo_paths,created_at')
       .eq('owner_id', context.userId).order('created_at', { ascending: false }).limit(300);
     if (r.error) throw new Error('Your products could not be loaded.');
     return toShopProducts(r.data ?? []);
