@@ -154,6 +154,18 @@ function SellerOrdersPanel() {
   const productSeller = new Map((allProducts.data ?? []).map(p => [p.id, p.sellerKey]));
   const productImage = new Map((allProducts.data ?? []).map(p => [p.id, p.image]));
   const visibleOrders = orders.filter(o => o.items.some(i => { const key = productSeller.get(i.productId); return !!key && scope.inScope(key); }));
+  const revenueOrders = visibleOrders.filter(o => ['Paid','Processing','Shipped','Delivered'].includes(o.status));
+  const salesTotal = revenueOrders.reduce((sum, order) => sum + Number(order.subtotal || 0), 0);
+  const fulfilmentQueue = visibleOrders.filter(o => ['Paid','Processing'].includes(o.status)).length;
+  const deliveredCount = visibleOrders.filter(o => o.status === 'Delivered').length;
+  const productPerformance = new Map<string, { title: string; quantity: number; revenue: number }>();
+  for (const order of revenueOrders) for (const item of order.items) {
+    const current = productPerformance.get(item.productId) ?? { title: item.title, quantity: 0, revenue: 0 };
+    current.quantity += item.quantity;
+    current.revenue += item.price * item.quantity;
+    productPerformance.set(item.productId, current);
+  }
+  const topProducts = [...productPerformance.values()].sort((a,b) => b.quantity-a.quantity).slice(0,3);
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState('');
   const [busyId,setBusyId] = useState<string|null>(null);
@@ -177,6 +189,13 @@ function SellerOrdersPanel() {
   if (!user) return <div className="rounded-xl border p-4 text-sm text-muted-foreground">Sign in with the seller account that listed the products to manage incoming orders.</div>;
   return <div className="space-y-4">
     <div className="flex items-center justify-between gap-3"><div><h2 className="font-semibold">Seller order management</h2><p className="text-sm text-muted-foreground">Orders for products listed by your signed-in account.</p></div><Button size="sm" variant="outline" onClick={()=>void refresh()} disabled={loading}><RefreshCw size={15}/>Refresh</Button></div>
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="rounded-xl border p-3"><p className="text-xs text-muted-foreground">已付款销售额</p><p className="mt-1 text-xl font-bold">RM {salesTotal.toFixed(2)}</p></div>
+      <div className="rounded-xl border p-3"><p className="text-xs text-muted-foreground">有效订单</p><p className="mt-1 text-xl font-bold">{revenueOrders.length}</p></div>
+      <div className="rounded-xl border p-3"><p className="text-xs text-muted-foreground">待处理订单</p><p className="mt-1 text-xl font-bold">{fulfilmentQueue}</p></div>
+      <div className="rounded-xl border p-3"><p className="text-xs text-muted-foreground">已送达订单</p><p className="mt-1 text-xl font-bold">{deliveredCount}</p></div>
+    </div>
+    {topProducts.length > 0 && <section className="rounded-xl border p-3"><h3 className="text-sm font-semibold">热销商品</h3><div className="mt-2 space-y-2">{topProducts.map((item,index)=><div key={item.title+'-'+index} className="flex items-center justify-between gap-3 text-sm"><span className="min-w-0 truncate">{index+1}. {item.title} · {item.quantity} 件</span><b className="shrink-0">RM {item.revenue.toFixed(2)}</b></div>)}</div></section>}
     {error&&<p role="alert" className="text-sm text-destructive">{error}</p>}
     {loading || allProducts.isPending?<p className="text-sm text-muted-foreground">Loading seller orders…</p>:!visibleOrders.length?<p className="rounded-xl border p-4 text-sm text-muted-foreground">No orders have been placed for this identity's products yet.</p>:visibleOrders.map(order=><article key={order.id} className="rounded-xl border p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2"><div><b>{order.order_number}</b><p className="text-xs text-muted-foreground">{new Date(order.created_at).toLocaleString()}</p></div><span className="rounded-full bg-muted px-3 py-1 text-xs">{order.status}</span></div>
