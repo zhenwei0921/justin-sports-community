@@ -37,12 +37,22 @@ export const Route = createFileRoute('/api/stripe/webhook')({
         stripe_payment_intent_id: typeof session.payment_intent === 'string' ? session.payment_intent : null,
         paid_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
-      }).in('id', orderIds).eq('buyer_id', session.metadata.buyer_id).eq('status', 'Pending payment');
+      }).in('id', orderIds).eq('buyer_id', session.metadata.buyer_id).eq('stripe_checkout_session_id', session.id).eq('status', 'Pending payment');
       if (result.error) return new Response('Could not update paid orders.', { status: 500 });
     } else if (event.type === 'checkout.session.expired' && orderIds.length) {
       const result = await db.from('store_orders').update({ status: 'Cancelled', updated_at: new Date().toISOString() })
-        .in('id', orderIds).eq('buyer_id', session.metadata.buyer_id).eq('status', 'Pending payment');
+        .in('id', orderIds).eq('buyer_id', session.metadata.buyer_id).eq('stripe_checkout_session_id', session.id).eq('status', 'Pending payment');
       if (result.error) return new Response('Could not expire orders.', { status: 500 });
+    } else if ((event.type === 'refund.updated' || event.type === 'refund.created') && session?.payment_intent) {
+      const status = session.status;
+      const nextStatus = status === 'succeeded' ? 'Refunded' : status === 'failed' || status === 'canceled' ? 'Paid' : 'Refund pending';
+      const result = await db.from('store_orders').update({
+        refund_status: status,
+        status: nextStatus,
+        refunded_at: status === 'succeeded' ? new Date().toISOString() : null,
+        updated_at: new Date().toISOString(),
+      }).eq('stripe_payment_intent_id', session.payment_intent).eq('refund_id', session.id);
+      if (result.error) return new Response('Could not update refund status.', { status: 500 });
     }
     return Response.json({ received: true });
   } } },
