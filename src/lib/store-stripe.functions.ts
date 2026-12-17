@@ -81,10 +81,12 @@ export const createStripeStoreCheckout = createServerFn({ method: 'POST' })
       couponId = coupon.id;
     }
 
+    const reservationKey = crypto.randomUUID();
     const orderRows = [...groups.entries()].map(([sellerId, group]) => ({
       order_number: 'JI-' + crypto.randomUUID().replace(/-/g, '').slice(0, 10).toUpperCase(),
       buyer_id: context.userId, seller_id: sellerId, items: group.items,
       delivery_address: data.address, subtotal: Number(group.subtotal.toFixed(2)),
+      stock_reservation_key: reservationKey,
       status: 'Pending payment',
     }));
     const inserted = await db.from('store_orders').insert(orderRows)
@@ -94,21 +96,21 @@ export const createStripeStoreCheckout = createServerFn({ method: 'POST' })
     const reserved: { productId: string; quantity: number }[] = [];
     try {
       for (const [productId, quantity] of stockNeeds) {
-        const reservation = await db.rpc('reserve_shop_product_stock', { p_product_id: productId, p_quantity: quantity });
+        const reservation = await db.rpc('reserve_shop_product_stock', { p_product_id: productId, p_quantity: quantity, p_reservation_key: reservationKey });
         if (reservation.error || reservation.data !== true) {
           throw new Error('库存不足或商品已售罄，请返回购物车调整数量。');
         }
         reserved.push({ productId, quantity });
       }
     } catch (error) {
-      for (const item of reserved) await db.rpc('release_shop_product_stock', { p_product_id: item.productId, p_quantity: item.quantity });
+      for (const item of reserved) await db.rpc('release_shop_product_stock', { p_product_id: item.productId, p_reservation_key: reservationKey });
       await db.from('store_orders').delete().in('id', inserted.data.map((o: any) => o.id));
       throw error;
     }
 
     const siteUrl = (process.env['APP_URL'] || process.env['SITE_URL'] || '').replace(/\/$/, '');
     if (!siteUrl || !siteUrl.startsWith('https://')) {
-      for (const item of reserved) await db.rpc('release_shop_product_stock', { p_product_id: item.productId, p_quantity: item.quantity });
+      for (const item of reserved) await db.rpc('release_shop_product_stock', { p_product_id: item.productId, p_reservation_key: reservationKey });
       await db.from('store_orders').delete().in('id', inserted.data.map((o: any) => o.id));
       throw new Error('Set APP_URL to your HTTPS JustIn app URL before enabling Stripe Checkout.');
     }
@@ -145,7 +147,7 @@ export const createStripeStoreCheckout = createServerFn({ method: 'POST' })
       }).in('id', inserted.data.map((o: any) => o.id));
       return { url: session.url as string, orderNumbers: inserted.data.map((o: any) => o.order_number) };
     } catch (error) {
-      for (const item of reserved) await db.rpc('release_shop_product_stock', { p_product_id: item.productId, p_quantity: item.quantity });
+      for (const item of reserved) await db.rpc('release_shop_product_stock', { p_product_id: item.productId, p_reservation_key: reservationKey });
       await db.from('store_orders').delete().in('id', inserted.data.map((o: any) => o.id)).eq('status', 'Pending payment');
       throw error;
     }
