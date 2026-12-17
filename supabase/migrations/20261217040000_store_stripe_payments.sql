@@ -38,7 +38,9 @@ begin
     raise exception 'Order details are immutable.';
   end if;
 
-  if auth.uid() = old.buyer_id then
+  if current_user = 'service_role' then
+    return new;
+  elsif auth.uid() = old.buyer_id then
     if old.status <> 'Pending payment'
       or new.status <> 'Cancelled'
       or new.tracking_number is distinct from old.tracking_number then
