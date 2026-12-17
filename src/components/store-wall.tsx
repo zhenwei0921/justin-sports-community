@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { ArrowUpRight, Heart, ShoppingBag, ShoppingCart, UserRound, Package, PackageCheck, Ticket, MapPin, Search } from 'lucide-react';
+import { ArrowUpRight, Heart, ShoppingBag, ShoppingCart, UserRound, Package, PackageCheck, Ticket, MapPin, Search, Bell } from 'lucide-react';
 import { EventAutoCover } from '@/components/event-cover';
 import { Button } from '@/components/ui/button';
 import { merchantOffers, type Offer } from '@/lib/phase-two';
@@ -18,7 +18,7 @@ type Item = { offer: Offer; seller: { to: '/merchants/$id' | '/members/$id'; id:
 /** Store 2.0 embedded in Community: icon sub-navigation and the familiar two-column masonry wall. */
 export function StoreWall() {
   const t = useCommunityText();
-  const [section, setSection] = useState<'shop'|'cart'|'wishlist'|'orders'|'vouchers'|'addresses'|'sellerOrders'|'myProducts'>('shop');
+  const [section, setSection] = useState<'shop'|'cart'|'wishlist'|'orders'|'vouchers'|'addresses'|'sellerOrders'|'myProducts'|'notifications'>('shop');
   const [searchTerm, setSearchTerm] = useState('');
   const [sortMode, setSortMode] = useState<'recommended'|'price-asc'|'price-desc'>('recommended');
   const loadProducts = useServerFn(listShopProducts);
@@ -51,6 +51,7 @@ export function StoreWall() {
     { id: 'addresses', label: 'Addresses', icon: MapPin },
     { id: 'sellerOrders', label: 'Seller orders', icon: PackageCheck },
     { id: 'myProducts', label: 'My products', icon: Package },
+    { id: 'notifications', label: 'Notifications', icon: Bell },
   ] as const;
   return <>
     <nav className="flex items-center gap-2 overflow-x-auto border-b border-border px-1 py-3" aria-label={t('Store sections')}>
