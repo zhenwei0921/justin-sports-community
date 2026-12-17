@@ -59,7 +59,7 @@ export function StoreWall() {
           <div className="plaza-card-body">
             <div className="plaza-card-meta"><span>{t(o.kind === 'membership' ? 'Membership' : 'Products')}</span>{seller && <Link to={seller.to} params={{ id: seller.id }} className="plaza-club-tag">{seller.name}<ArrowUpRight size={12} /></Link>}</div>
             <Link to="/store/$productId" params={{ productId: product?.id ?? o.id }} onClick={rememberCommunityStorePosition} className="plaza-caption">{t(o.title)}</Link>
-            <div className="plaza-card-actions"><strong>{o.price ? `RM ${o.price}` : t('Free')}</strong><Link to="/store/$productId" params={{ productId: product?.id ?? o.id }} onClick={rememberCommunityStorePosition} className="store-view-details text-sm font-semibold text-white">View Details ↗</Link></div>
+            <div className="plaza-card-actions"><strong>{o.price ? `RM ${Number(o.price).toFixed(2).replace(/\.00$/, '')}` : t('Free')}</strong><Link to="/store/$productId" params={{ productId: product?.id ?? o.id }} onClick={rememberCommunityStorePosition} className="store-view-details">View Details ↗</Link></div>
           </div>
         </article>;
       })}</div>)}</div>

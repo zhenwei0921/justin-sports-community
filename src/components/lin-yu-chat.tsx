@@ -56,7 +56,7 @@ export function LinYuChatPanel() {
   return <div className="lin-yu-chat flex min-h-0 flex-1 flex-col">
     <div className="flex items-center gap-3 border-b border-border p-4"><img src={avatar} alt="Lin Yu" className="h-10 w-10 rounded-full object-cover"/><div><h2 className="font-semibold">Lin Yu AI · 林雨</h2><p className="text-xs text-muted-foreground">{zh ? 'JustIn Sports 社群助手' : 'JustIn Sports community assistant'}</p></div></div>
     <Conversation className="min-h-0"><ConversationContent>
-      {!chat?.messages.length && <div className="py-10 text-center"><img src={avatar} alt="Lin Yu" className="mx-auto mb-4 h-20 w-20 rounded-full object-cover"/><p>{zh ? '今天想参加什么运动？' : 'What would you like to play today?'}</p></div>}
+      {!chat?.messages.length && <div className="py-10 text-center"><img src={avatar} alt="Lin Yu" className="mx-auto mb-4 h-44 w-auto rounded-2xl object-cover"/><p>{zh ? '今天想参加什么运动？' : 'What would you like to play today?'}</p></div>}
       {chat?.messages.map(m => <Message from={m.role} key={m.id}><MessageContent className={m.role === 'user' ? 'bg-primary text-primary-foreground' : ''}>{m.parts.map((p, i) => p.type === 'text' ? <MessageResponse key={i}>{p.text}</MessageResponse> : p.type === 'reasoning' ? <details key={i} className="text-xs text-muted-foreground"><summary>{zh ? '思考' : 'Thinking'}</summary><MessageResponse>{p.text}</MessageResponse></details> : null)}</MessageContent></Message>)}
       {chat?.status === 'submitted' && <Shimmer>{zh ? '林雨正在思考…' : 'Lin Yu is thinking…'}</Shimmer>}
     </ConversationContent><ConversationScrollButton /></Conversation>
@@ -71,6 +71,6 @@ function FloatingChat() {
   if (pathname === '/inbox' || pathname === '/lin-yu-chat') return null;
   return <div className="linyu-floating-chat fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
     {open && <div className="flex h-[min(650px,calc(100dvh-120px))] w-[min(400px,calc(100vw-40px))] flex-col rounded-md border border-border bg-background shadow-lg"><div className="flex justify-end gap-1 border-b border-border p-2"><Button variant="ghost" size="icon" asChild><Link to="/lin-yu-chat" aria-label="Open Lin Yu chat"><Maximize2 size={18}/></Link></Button><Button variant="ghost" size="icon" aria-label="Close Lin Yu chat" onClick={() => setOpen(false)}><X size={18}/></Button></div><LinYuChatPanel /></div>}
-    <Button variant="outline" className="h-14 gap-3 rounded-full pl-1 pr-5" onClick={() => setOpen(v => !v)} aria-label="Chat with Lin Yu"><img src={avatar} alt="" className="h-11 w-11 rounded-full object-cover"/>{lang === 'zh' ? '聊聊 · 林雨' : 'Chat · Lin Yu'}</Button>
+    <button type="button" className="linyu-photo-btn" onClick={() => setOpen(v => !v)} aria-label="Chat with Lin Yu" title={lang === 'zh' ? '聊聊 · 林雨' : 'Chat · Lin Yu'}><img src={avatar} alt="" width={928} height={1152}/></button>
   </div>;
 }
