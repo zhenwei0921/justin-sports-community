@@ -64,7 +64,7 @@ export const createShopProductReview = createServerFn({ method: 'POST' })
       rating: data.rating,
       body: data.body,
       verified_purchase: true,
-      moderation_status: 'pending',
+      moderation_status: 'approved',
     }).select('id,rating,body,created_at,moderation_status').single();
     if (inserted.error) {
       if (inserted.error.code === '23505') throw new Error('You have already reviewed this product for this order.');
