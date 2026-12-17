@@ -25,6 +25,10 @@ security invoker
 set search_path = public
 as $$
 begin
+  if current_user = 'service_role' then
+    return new;
+  end if;
+
   if new.id is distinct from old.id
     or new.order_number is distinct from old.order_number
     or new.buyer_id is distinct from old.buyer_id
@@ -42,9 +46,7 @@ begin
     raise exception 'Order details are immutable.';
   end if;
 
-  if current_user = 'service_role' then
-    return new;
-  elsif auth.uid() = old.buyer_id then
+  if auth.uid() = old.buyer_id then
     if old.status <> 'Pending payment'
       or new.status <> 'Cancelled'
       or new.tracking_number is distinct from old.tracking_number then
