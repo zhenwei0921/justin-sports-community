@@ -75,6 +75,8 @@ function ProductPage() {
 
   function addSelectedToCart() {
     if (!product) return;
+    if (product.stockQuantity === 0) { toast.error('该商品暂时售罄'); return; }
+    if (product.stockQuantity !== null && quantity > product.stockQuantity) { toast.error('购买数量超过当前库存'); return; }
     addCart(product.id, quantity);
     toast.success('已加入购物车', { description: product.title + ' × ' + quantity });
   }
@@ -122,6 +124,7 @@ function ProductPage() {
 
       <section className="space-y-3 rounded-xl border border-border bg-card p-4">
         <div className="flex items-end gap-2"><span className="text-xs font-semibold text-primary">RM</span><strong className="text-[30px] font-extrabold leading-none text-primary">{product.price.toFixed(2)}</strong><span className="mb-0.5 text-xs text-muted-foreground">商家标价</span></div>
+        <p className={`text-xs ${product.stockQuantity === 0 ? 'font-semibold text-destructive' : 'text-muted-foreground'}`}>{product.stockQuantity === null ? '库存以商家确认为准' : product.stockQuantity === 0 ? '暂时售罄' : `库存 ${product.stockQuantity} 件`}</p>
         <button onClick={claimCoupon} className="flex w-full items-center justify-between rounded-lg bg-secondary px-3 py-2 text-left text-xs text-primary"><span className="flex items-center gap-2"><Ticket size={15}/>满 RM200 减 RM20 <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] text-white">领券</span></span><span>领取 ›</span></button>
         <h1 className="text-[17px] font-bold leading-6">{product.title}</h1>
         <div className="flex flex-wrap gap-2 text-[11px] text-muted-foreground"><span className="rounded bg-background px-2 py-1">正品保障</span><span className="rounded bg-background px-2 py-1">商家直发</span><span className="rounded bg-background px-2 py-1">售前咨询</span></div>
@@ -171,7 +174,7 @@ function ProductPage() {
       <div className="mx-auto flex w-full max-w-[1440px] items-center gap-3 px-4 py-3 md:px-8">
         {merchant ? <Link to="/merchants/$id" params={{id:merchant.id}} className="flex w-12 shrink-0 flex-col items-center gap-0.5 text-[10px] text-muted-foreground"><Store size={19}/>店铺</Link> : <Link to="/members/$id" params={{id:product.sellerKey}} className="flex w-12 shrink-0 flex-col items-center gap-0.5 text-[10px] text-muted-foreground"><Store size={19}/>店铺</Link>}
         <button type="button" onClick={() => toggleWish(product.id)} aria-pressed={isWished} className={`flex w-12 shrink-0 flex-col items-center gap-0.5 text-[10px] ${isWished ? 'text-primary' : 'text-muted-foreground'}`}><Heart size={20} className={isWished ? 'fill-current' : ''}/>收藏</button>
-        <button type="button" onClick={addSelectedToCart} className="ml-auto min-h-11 flex-1 rounded-full bg-primary px-4 py-3 text-sm font-bold text-primary-foreground">加入购物车</button>
+        <button type="button" onClick={addSelectedToCart} disabled={product.stockQuantity === 0} className="ml-auto min-h-11 flex-1 rounded-full bg-primary px-4 py-3 text-sm font-bold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50">{product.stockQuantity === 0 ? '暂时售罄' : '加入购物车'}</button>
       </div>
     </div>
 
@@ -180,7 +183,7 @@ function ProductPage() {
         <SheetHeader className="mb-4 pr-8 text-left"><SheetTitle>选择规格</SheetTitle><SheetDescription>选择商品规格及购买数量</SheetDescription></SheetHeader>
         <div className="flex gap-3 border-b border-border pb-4"><div className="h-20 w-20 overflow-hidden rounded-lg bg-muted">{photos[0] && <img src={photos[0].url} alt="" className="h-full w-full object-cover"/>}</div><div><p className="text-lg font-bold text-primary">RM {product.price.toFixed(2)}</p><p className="mt-1 text-xs text-muted-foreground">已选：{selectedSku}</p></div></div>
         <div className="py-5"><p className="mb-3 text-sm font-semibold">规格</p><div className="flex flex-wrap gap-2">{['标准款','款式 A','款式 B'].map(sku=><button key={sku} onClick={() => setSelectedSku(sku)} className={selectedSku === sku ? 'rounded-lg border border-primary bg-secondary px-4 py-2 text-sm text-primary' : 'rounded-lg bg-background px-4 py-2 text-sm text-foreground'}>{sku}</button>)}</div><p className="mt-2 text-[11px] text-muted-foreground">实际可选规格以商家提供的商品信息为准。</p></div>
-        <div className="flex items-center justify-between border-t border-border py-4"><span className="text-sm font-semibold">购买数量</span><div className="flex items-center gap-4"><button aria-label="减少数量" onClick={() => setQuantity(value => Math.max(1,value-1))} className="grid h-8 w-8 place-items-center rounded-full bg-background"><Minus size={15}/></button><span className="min-w-5 text-center text-sm font-semibold">{quantity}</span><button aria-label="增加数量" onClick={() => setQuantity(value => Math.min(99,value+1))} className="grid h-8 w-8 place-items-center rounded-full bg-background"><Plus size={15}/></button></div></div>
+        <div className="flex items-center justify-between border-t border-border py-4"><span className="text-sm font-semibold">购买数量</span><div className="flex items-center gap-4"><button aria-label="减少数量" onClick={() => setQuantity(value => Math.max(1,value-1))} className="grid h-8 w-8 place-items-center rounded-full bg-background"><Minus size={15}/></button><span className="min-w-5 text-center text-sm font-semibold">{quantity}</span><button aria-label="增加数量" disabled={product.stockQuantity !== null && quantity >= product.stockQuantity} onClick={() => setQuantity(value => Math.min(99, product.stockQuantity === null ? value + 1 : Math.min(value + 1, product.stockQuantity)))} className="grid h-8 w-8 place-items-center rounded-full bg-background disabled:opacity-40"><Plus size={15}/></button></div></div>
         <Button onClick={() => { setSkuOpen(false); addSelectedToCart(); }} className="h-11 w-full rounded-full bg-primary hover:bg-primary/90">确定</Button>
       </SheetContent>
     </Sheet>
