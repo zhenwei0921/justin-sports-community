@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { arenaEvents, type ArenaEvent } from '@/lib/catalog';
 import { eventPhase } from '@/lib/club-schedule';
+import { programmeEvents } from '@/lib/phase-two';
 
 /** Browser-safe rules for event sign-ups, tickets and check-in, shared by the event page and its server functions. */
 export type EventStatus = 'open' | 'few' | 'full' | 'ongoing' | 'ended';
@@ -84,9 +85,11 @@ export function canManageEvent(v: { actor: string; hostKey: string; hosted: bool
   return v.justinPage && v.actor === 'justin-sports';
 }
 
-/** Activities and tournaments open the event page with sign-up; classes and programmes keep their own enrolment flow. */
-export const canOpenEvent = (e: { id: string; kind: string }) => (e.kind === 'activity' || e.kind === 'tournament') && !e.id.startsWith('draft-') && (e.id.startsWith('hosted-') || arenaEvents.some(x => x.id === e.id));
-export const findCatalogueEvent = (id: string): ArenaEvent | undefined => arenaEvents.find(e => e.id === id && canOpenEvent(e));
+/** Activities, tournaments, classes and programmes all open the same event page with sign-up. */
+const catalogue = [...arenaEvents, ...programmeEvents];
+export const eventKindLabel = (kind: string, zh: boolean) => ({ activity: zh ? '活动' : 'Activity', tournament: zh ? '赛事' : 'Tournament', class: zh ? '班课' : 'Class', programme: zh ? '课程项目' : 'Programme' } as Record<string, string>)[kind] ?? kind;
+export const canOpenEvent = (e: { id: string; kind: string }) => ['activity', 'tournament', 'class', 'programme'].includes(e.kind) && !e.id.startsWith('draft-') && (e.id.startsWith('hosted-') || catalogue.some(x => x.id === e.id));
+export const findCatalogueEvent = (id: string): ArenaEvent | undefined => catalogue.find(e => e.id === id && canOpenEvent(e));
 export type EventView = ArenaEvent & { hostKey: string; clubId?: string; membersOnly: boolean; hosted: boolean };
 export type Attendee = { key: string; name: string; avatar: string; guests: number; guest?: boolean };
 /** Guest names live in the ticket's saved answers as guest_2, guest_3 … so no extra column is needed. */

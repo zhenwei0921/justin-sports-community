@@ -39,7 +39,7 @@ export const sportIntro: Record<string, string> = {
 };
 export const genericIntro = 'A growing JustIn sport. Clubs, academies and events for this sport are coming soon — follow along and be the first to join.';
 
-export type Merchant = { id: string; name: string; kind: 'club' | 'academy'; sport: string; region: Region; image?: string | undefined; official?: boolean; followers: number; bio: string; address: string; hours: string };
+export type Merchant = { id: string; name: string; kind: 'club' | 'academy' | 'venue'; sport: string; region: Region; image?: string | undefined; official?: boolean; followers: number; bio: string; address: string; hours: string };
 const img = (id: ClubId, i: number) => (programmePhotos as Record<ClubId, string[]>)[id][i];
 export const merchants: Merchant[] = [
   { id: 'kheow-bin-taekwondo-academy', name: 'Kheow Bin Taekwondo Academy', kind: 'academy', sport: 'taekwondo', region: 'Kuala Lumpur', image: clubs[0].image, official: true, followers: 1280, bio: 'Taekwondo training for children and teenagers aged 5–18. Basic, Poomsae, Kyorugi and Fitness.', address: 'Cheras, Kuala Lumpur', hours: 'Mon–Sat · 3pm–9pm' },
@@ -65,6 +65,18 @@ export const merchants: Merchant[] = [
   { id: 'selangor-pickle-coaches', name: 'Selangor Pickle Coaches', kind: 'academy', sport: 'pickleball', region: 'Selangor', followers: 150, bio: 'Beginner-friendly pickleball coaching.', address: 'Subang, Selangor', hours: 'Sat · 10am' },
 ];
 export const findMerchant = (id: string) => merchants.find(m => m.id === id);
+/** Demo venues, managed by JustIn Sports until real venue partners are onboarded. */
+const venueRows: Omit<Merchant, 'kind' | 'official'>[] = [
+  { id: 'justin-venue-pj-badminton-hall', name: 'PJ Badminton Hall', sport: 'badminton', region: 'Selangor', image: img('badminton', 3), followers: 420, bio: '8 sprung-floor badminton courts with bookable hourly slots, changing rooms and a pro shop.', address: 'Section 14, Petaling Jaya, Selangor', hours: 'Daily · 9am–11pm' },
+  { id: 'justin-venue-kl-pickle-courts', name: 'KL Pickle Courts', sport: 'pickleball', region: 'Kuala Lumpur', image: sports.find(s => s.id === 'pickleball')?.image, followers: 380, bio: '6 indoor pickleball courts with paddle rental, open play evenings and beginner clinics.', address: 'Bukit Jalil, Kuala Lumpur', hours: 'Daily · 8am–11pm' },
+  { id: 'justin-venue-titiwangsa-track', name: 'Titiwangsa Lake Running Track', sport: 'running', region: 'Kuala Lumpur', image: img('running', 0), followers: 610, bio: 'Scenic 4 km lakeside loop with a marked 400 m track, water points and weekend pacer groups.', address: 'Taman Tasik Titiwangsa, Kuala Lumpur', hours: 'Daily · 5am–10pm' },
+  { id: 'justin-venue-cheras-dojang', name: 'Cheras Martial Arts Dojang', sport: 'taekwondo', region: 'Kuala Lumpur', image: img('taekwondo', 1), followers: 290, bio: 'Mat-floor dojang with sparring zone, available for classes, gradings and private hire.', address: 'Taman Connaught, Cheras, Kuala Lumpur', hours: 'Mon–Sat · 10am–10pm' },
+  { id: 'justin-venue-penang-barbell', name: 'Penang Barbell Studio', sport: 'fitness', region: 'Penang', image: img('fitness', 0), followers: 340, bio: 'Strength studio with racks, platforms and a functional zone. Day passes and small-group hire.', address: 'Bayan Lepas, Penang', hours: 'Daily · 6am–11pm' },
+  { id: 'justin-venue-johor-cycling-hub', name: 'Johor Waterfront Cycling Hub', sport: 'cycling', region: 'Johor', image: img('cycling', 2), followers: 260, bio: 'Start point for waterfront group rides with bike hire, repair stand and secure parking.', address: 'Johor Bahru Waterfront, Johor', hours: 'Daily · 6am–9pm' },
+];
+merchants.push(...venueRows.map((v): Merchant => ({ ...v, kind: 'venue', official: true })));
+export const officialVenues = merchants.filter(m => m.official && m.kind === 'venue');
+
 export const merchantsFor = (sport: string, kind: Merchant['kind']) =>
   rankByInterest(merchants.filter(m => m.sport === sport && m.kind === kind)).sort((a, b) => Number(!!b.official) - Number(!!a.official) || b.followers - a.followers);
 

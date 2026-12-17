@@ -17,7 +17,7 @@ export function eventOffer(e: ArenaEvent): Offer {
 }
 export const merchantOffers: Offer[] = merchants.flatMap(m => {
   const club = clubs.find(c => c.id === m.sport);
-  if (!club) return [];
+  if (!club || m.kind === 'venue') return [];
   const programmes = club.programs.map((p, i): Offer => ({
     id: `${m.id}-programme-${i}`, merchantId: m.id, title: p.name, description: p.description,
     price: m.kind === 'academy' ? 180 : 30, image: programmePhotos[club.id][i], kind: 'programme',
@@ -28,7 +28,7 @@ export const merchantOffers: Offer[] = merchants.flatMap(m => {
   ];
 });
 
-const programmeEvents: ArenaEvent[] = merchantOffers.filter(o => o.kind === 'programme' || o.kind === 'membership').flatMap(o => {
+export const programmeEvents: ArenaEvent[] = merchantOffers.filter(o => o.kind === 'programme' || o.kind === 'membership').flatMap(o => {
   const merchant = merchants.find(m => m.id === o.merchantId);
   if (!merchant) return [];
   return [{ id: o.id, title: o.title, description: o.description, sport: merchant.sport, region: merchant.region,
@@ -39,7 +39,7 @@ const programmeEvents: ArenaEvent[] = merchantOffers.filter(o => o.kind === 'pro
 export const hostedEventSchema = z.object({
   title: z.string().trim().min(1).max(100),
   host: z.string().trim().min(1).max(80),
-  kind: z.enum(['activity', 'tournament']),
+  kind: z.enum(['activity', 'tournament', 'class', 'programme']),
   sport: z.string().refine(s => sports.some(x => x.id === s)),
   region: z.string().trim().min(2, 'Choose a location.').max(80),
   date: z.string().min(1).refine(s => Number.isFinite(Date.parse(s))),
@@ -76,7 +76,7 @@ export function useArenaEvents() {
 export { regions };
 
 const words: Record<string, string> = {
-  'Programme': '项目', 'Minus': '减少', 'Plus': '增加',
+  'Programme': '课程项目', 'Class': '班课', 'Minus': '减少', 'Plus': '增加',
   'Follow': '关注', 'Following': '已关注', 'Followers': '粉丝', 'Group chat': '社群聊天室', 'Our Community': '我们的社群',
   'Group chat opens in Phase 4.': '社群聊天室将在第四阶段开放。', 'Join this club to read and post in its group chat.': '加入此俱乐部即可查看并参与社群聊天。', 'Join club': '加入俱乐部', 'Leave club': '退出俱乐部', 'members': '位成员', 'No messages yet. Say hello!': '还没有消息，打个招呼吧！', 'Write to the club…': '写给俱乐部成员…', 'Send': '发送', 'Message': '消息', 'Loading…': '加载中…', 'Events': '活动', 'Products': '商品', 'Programmes': '项目', 'About': '关于',
   'End time (optional)': '结束时间（选填）', 'Leave empty to end at 23:59 that day.': '不填则当天 23:59 结束。', 'Ongoing': '进行中', 'Past': '往期', 'No past events yet.': '还没有往期活动。',

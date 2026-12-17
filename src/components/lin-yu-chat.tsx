@@ -16,7 +16,7 @@ import { LinYuActionCards } from '@/components/lin-yu-cards';
 import { aiTextSchema, isTeamQuestion } from '@/lib/lin-yu-ai';
 import { supabase } from '@/integrations/supabase/client';
 import { useLang } from '@/lib/i18n';
-import avatar from '@/assets/lin-yu-home-1.jpg';
+import avatar from '@/assets/lin-yu-face.jpg';
 
 type ChatState = ReturnType<typeof useChat> & { historyReady: boolean };
 const Context = createContext<ChatState | null>(null);

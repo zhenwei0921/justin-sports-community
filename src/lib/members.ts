@@ -38,7 +38,7 @@ export const members: Member[] = [
 /** Clubs and academies as post authors, so page logo edits apply wherever they appear. */
 export function merchantMember(id: string): Member | undefined {
   const m = findMerchant(id);
-  return m ? { id, name: m.name, handle: `@${id}`, badge: m.kind === 'academy' ? 'Academy' : 'Club', bio: m.bio, clubs: [], avatar: m.image ?? '', sessions: 0, followers: m.followers, following: 0 } : undefined;
+  return m ? { id, name: m.name, handle: `@${id}`, badge: m.kind === 'academy' ? 'Academy' : m.kind === 'venue' ? 'Venue' : 'Club', bio: m.bio, clubs: [], avatar: m.image ?? '', sessions: 0, followers: m.followers, following: 0 } : undefined;
 }
 
 const ME_KEY = 'justin-member';

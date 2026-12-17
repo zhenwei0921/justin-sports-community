@@ -24,7 +24,7 @@ import { EventPoster } from '@/components/event-poster';
 import { PartnerFields, emptyPartner, type PartnerDraft } from '@/components/event-partners';
 import { checkFields, describeFields, visibleFields, type FieldValues } from '@/lib/event-fields';
 import { daysUntil } from '@/lib/club-schedule';
-import { MAX_PARTY, canRegister, canWaitlist, parseTicketInput, guestNamesOf, partyOf, eventStatus, registrationSchema, type Attendee, type EventStatus, type EventView, type RosterRow, type Ticket } from '@/lib/event-registration';
+import { MAX_PARTY, eventKindLabel, canRegister, canWaitlist, parseTicketInput, guestNamesOf, partyOf, eventStatus, registrationSchema, type Attendee, type EventStatus, type EventView, type RosterRow, type Ticket } from '@/lib/event-registration';
 import { cancelRegistration, getEventPublic, getEventViewer, manageRegistration, registerForEvent } from '@/lib/event-registration.functions';
 
 type PublicData = { event: EventView | null; wall: Attendee[]; taken: number; waiting: number };
@@ -132,6 +132,7 @@ export function EventPage({ id, initial, checkin, openTicket }: { id: string; in
   const waitlistOpen = canWaitlist(status);
   const extraFields = visibleFields(event.sport, fields);
   const hostTo = event.clubId ?? event.merchantId;
+  const learn = event.kind === 'class' || event.kind === 'programme';
   return <section className="event-page">
     <div className="ev-cover">
       {event.image ? <img src={event.image} alt={event.title} /> : <EventAutoCover hero title={event.title} sport={event.sport} label={sportName} />}
@@ -140,7 +141,7 @@ export function EventPage({ id, initial, checkin, openTicket }: { id: string; in
       <button type="button" className="ev-round ev-poster-open" aria-label={t('Share poster', '分享海报')} onClick={() => setPosterOpen(true)}><ImageDown size={19} /></button>
     </div>
     <div className="ev-body">
-      <div className="ev-tags"><span>{sportName}</span><span>{event.kind === 'tournament' ? t('Tournament', '赛事') : event.kind === 'activity' ? t('Activity', '活动') : event.kind}</span>{event.clubId && <ClubLevelBadge clubId={event.clubId} compact />}{event.membersOnly && <span className="ev-lock"><Lock size={12} />{t('Members only', '仅限成员')}</span>}</div>
+      <div className="ev-tags"><span>{sportName}</span><span>{eventKindLabel(event.kind, lang === 'zh')}</span>{event.clubId && <ClubLevelBadge clubId={event.clubId} compact />}{event.membersOnly && <span className="ev-lock"><Lock size={12} />{t('Members only', '仅限成员')}</span>}</div>
       <h1>{event.title}</h1>
       <p className={`ev-status is-${status}`}>{statusText[status]}</p>
 
@@ -152,7 +153,7 @@ export function EventPage({ id, initial, checkin, openTicket }: { id: string; in
       {chatId && <Button asChild variant="sportOutline" className="ev-chat-link"><Link to="/inbox" search={{ tab: 'messages', group: chatId }}><MessagesSquare />{status === 'ended' ? t('Event group chat (archived)', '活动群聊（已归档）') : t('Event group chat', '活动群聊')}</Link></Button>}
 
       <div className="ev-cards">
-        <div className="ev-card"><CalendarDays size={18} /><div><strong suppressHydrationWarning>{fixedDate ? new Date(event.date).toLocaleString(locale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : event.date}</strong>
+        <div className="ev-card"><CalendarDays size={18} /><div>{learn && <small>{event.kind === 'class' ? t('Class schedule', '上课时间') : t('Programme start', '开课时间')}</small>}<strong suppressHydrationWarning>{fixedDate ? new Date(event.date).toLocaleString(locale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : event.date}</strong>
           {days !== null && status !== 'ended' && status !== 'ongoing' && <small className="ev-count">{days === 0 ? t('Starts today', '今天开始') : days === 1 ? t('Starts tomorrow', '明天开始') : t(`Starts in ${days} days`, `${days} 天后开始`)}</small>}</div></div>
         <div className="ev-card"><MapPin size={18} /><div><strong>{event.place}</strong><small>{event.region}</small>
           <div className="ev-card-actions"><Button variant="outline" size="sm" onClick={() => { navigator.clipboard.writeText(address).then(() => setNotice(t('Address copied', '地址已复制')), () => window.prompt(t('Copy this address', '复制这个地址'), address)); }}><Copy />{t('Copy address', '复制地址')}</Button>
@@ -160,16 +161,24 @@ export function EventPage({ id, initial, checkin, openTicket }: { id: string; in
       </div>
 
       <p className="ev-desc">{event.description}</p>
+      {learn && <section className="ev-how" aria-label={t('How it works', '报名流程')}>
+        <h2>{event.kind === 'class' ? t('About this class', '关于这个班课') : t('About this programme', '关于这个课程项目')}</h2>
+        <ul>
+          <li><Users size={16} /><span>{event.kind === 'class' ? t('A regular class with a fixed weekly slot — enrol to hold your seat.', '固定时段的常规班课，报名即占位。') : t('A coached programme that runs over several sessions — enrol once for the whole programme.', '由教练带领、分多次进行的课程项目，一次报名涵盖整个项目。')}</span></li>
+          <li><CalendarDays size={16} /><span>{event.kind === 'class' ? t('Class times are shown above; the host confirms any changes in the group chat.', '上课时间见上方，如有调整由主办方在群聊通知。') : t('The start date is shown above; the host shares the full session plan in the group chat.', '开课时间见上方，完整课表由主办方在群聊发布。')}</span></li>
+          <li><TicketIcon size={16} /><span>{t('Fees are paid to the host directly. You get an e-ticket to check in at each session.', '费用直接交给主办方，每次上课凭电子票签到。')}</span></li>
+        </ul>
+      </section>}
 
       <section className="ev-wall" aria-label={t('Attendees', '参加名单')}>
-        <header><h2><Users size={17} />{t('Who is going', '参加名单')}</h2><span>{taken} / {event.spots} {t('joined', '人已报名')}{left > 0 && status !== 'ended' ? ` · ${t(`${left} left`, `仅剩 ${left} 席`)}` : ''}{waiting > 0 ? ` · ${t(`${waiting} on waitlist`, `${waiting} 人候补`)}` : ''}</span></header>
+        <header><h2><Users size={17} />{learn ? t('Enrolled', '已报名学员') : t('Who is going', '参加名单')}</h2><span>{taken} / {event.spots} {t('joined', '人已报名')}{left > 0 && status !== 'ended' ? ` · ${t(`${left} left`, `仅剩 ${left} 席`)}` : ''}{waiting > 0 ? ` · ${t(`${waiting} on waitlist`, `${waiting} 人候补`)}` : ''}</span></header>
         <div className="ev-progress" role="progressbar" aria-valuemin={0} aria-valuemax={event.spots} aria-valuenow={Math.min(taken, event.spots)}><i style={{ width: `${Math.min(100, (taken / event.spots) * 100)}%` }} /></div>
         {wall.length ? <ul className="ev-people">{wall.map(p => <li key={p.key}>{p.guest ? <PersonAvatar id={p.key} name={p.name} avatar={p.avatar} size={48} /> : <QuickProfile id={p.key} name={p.name} avatar={p.avatar} size={48} />}<span>{p.name}</span></li>)}</ul>
           : <p className="text-muted-foreground text-sm">{t('No one has signed up yet. Be the first.', '还没有人报名，来做第一个吧。')}</p>}
       </section>
 
       <section className="ev-recap" aria-label={t('Event photos', '活动返图')}>
-        <header><h2>{t('Event photos', '活动返图')}{recap.length > 0 && <small> · {recap.length}</small>}</h2>{!!user && (status === 'ongoing' || status === 'ended') && <Button size="sm" variant="sport" onClick={() => setRecapOpen(true)}>{t('Upload photos', '上传返图')}</Button>}</header>
+        <header><h2>{learn ? (event.kind === 'class' ? t('Class photos', '班课返图') : t('Programme photos', '课程返图')) : t('Event photos', '活动返图')}{recap.length > 0 && <small> · {recap.length}</small>}</h2>{!!user && (status === 'ongoing' || status === 'ended') && <Button size="sm" variant="sport" onClick={() => setRecapOpen(true)}>{t('Upload photos', '上传返图')}</Button>}</header>
         {recap.length ? <ul className="ev-recap-grid">{recap.map(p => <li key={p.src}><Link to="/posts/$id" params={{ id: p.postId }} aria-label={p.caption || t('Open post', '查看贴文')}><img src={p.src} alt="" loading="lazy" /></Link></li>)}</ul>
           : <p className="text-muted-foreground text-sm">{t('No photos from this event yet.', '还没有这场活动的返图。')}</p>}
         {recapOpen && <CommunityComposer open onOpenChange={setRecapOpen} hideTrigger recapEvent={{ id, title: event.title }} />}
@@ -195,7 +204,7 @@ export function EventPage({ id, initial, checkin, openTicket }: { id: string; in
     <div className="ev-bar">
       <div><strong>{fee}</strong><small>{event.price ? t('per person · your place is held; pay the host directly', '每人 · 报名即占位，费用直接交给主办方') : t('per person', '每人')}</small></div>
       {mine ? <Button variant="sport" onClick={() => setTicketOpen(true)}>{queued ? <Hourglass /> : <TicketIcon />}{queued ? (waitPosition ? t(`Waitlist #${waitPosition}`, `候补第 ${waitPosition} 位`) : t('On the waitlist', '候补中')) : mine.status === 'excused' ? t('On leave · My ticket', '已请假 · 查看电子票') : t('Registered · My ticket', '已报名 · 查看电子票')}</Button>
-        : canRegister(status) ? <Button variant="sport" disabled={!!user && viewer.isLoading} onClick={openForm}>{user ? t('Join now', '立即报名') : t('Sign in to join', '登录后报名')}</Button>
+        : canRegister(status) ? <Button variant="sport" disabled={!!user && viewer.isLoading} onClick={openForm}>{user ? (learn ? t('Enrol now', '立即报名上课') : t('Join now', '立即报名')) : t('Sign in to join', '登录后报名')}</Button>
           : waitlistOpen ? <Button variant="sportOutline" disabled={!!user && viewer.isLoading} onClick={openForm}><Hourglass />{user ? t('Join waitlist', '加入候补队列') : t('Sign in to join waitlist', '登录后加入候补')}</Button>
           : <Button variant="outline" disabled>{status === 'ongoing' ? t('Registration closed', '报名已截止') : t('Event ended', '活动已结束')}</Button>}
     </div>
@@ -228,7 +237,7 @@ export function EventPage({ id, initial, checkin, openTicket }: { id: string; in
       {mine && !mine.checkedInAt && status !== 'ended' && <Button variant="ghost" className="text-destructive" disabled={busy} onClick={() => void cancelMine()}>{queued ? t('Leave waitlist', '退出候补') : t('Cancel my registration', '取消报名')}</Button>}
     </DialogContent></Dialog>
     {manage && <EventScanner open={scanOpen} onOpenChange={setScanOpen} zh={lang === 'zh'} checked={checkedCount} total={goingRows.length} onCode={scanTicket} />}
-    {posterOpen && <EventPoster open onOpenChange={setPosterOpen} zh={lang === 'zh'} info={{ title: event.title, tags: `${sportName} · ${event.kind === 'tournament' ? 'Tournament' : 'Activity'}`, when: fixedDate ? new Date(event.date).toLocaleString(locale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : event.date, venue: `${event.place} · ${event.region}`, host: event.host ?? '', fee, image: event.image ?? '', url: `${window.location.origin}/events/${id}` }} />}
+    {posterOpen && <EventPoster open onOpenChange={setPosterOpen} zh={lang === 'zh'} info={{ title: event.title, tags: `${sportName} · ${eventKindLabel(event.kind, false)}`, when: fixedDate ? new Date(event.date).toLocaleString(locale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : event.date, venue: `${event.place} · ${event.region}`, host: event.host ?? '', fee, image: event.image ?? '', url: `${window.location.origin}/events/${id}` }} />}
   </section>;
 }
 

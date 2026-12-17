@@ -52,7 +52,7 @@ function HostForm({ onSave, onClose }: { onSave: ReturnType<typeof useArenaEvent
   return <form className="phase-form" onSubmit={submit}><PublishAsSelect />
     <label>{t('Event title')}<Input name="title" required maxLength={100} /></label>
     <label>{t('Host name')}<Input name="host" required maxLength={80} key={author} defaultValue={hostName} /></label>
-    <div className="phase-form-row"><label>{t('Activity')}<select name="kind" aria-label={t('Activity')}><option value="activity">{t('Activity')}</option><option value="tournament">{t('Tournament')}</option></select></label><label>{t('Sport')}<select name="sport" aria-label={t('Sport')}>{sports.map(s => <option key={s.id} value={s.id}>{t(s.name)}</option>)}</select></label></div>
+    <div className="phase-form-row"><label>{t('Activity')}<select name="kind" aria-label={t('Activity')}><option value="activity">{t('Activity')}</option><option value="tournament">{t('Tournament')}</option><option value="class">{t('Class')}</option><option value="programme">{t('Programme')}</option></select></label><label>{t('Sport')}<select name="sport" aria-label={t('Sport')}>{sports.map(s => <option key={s.id} value={s.id}>{t(s.name)}</option>)}</select></label></div>
     <label>{t('Date and time')}<Input name="date" type="datetime-local" required /></label>
     <label>{t('End time (optional)')}<Input name="endsAt" type="datetime-local" /><small className="text-muted-foreground">{t('Leave empty to end at 23:59 that day.')}</small></label>
     <div className="phase-form-row"><label>{t('Region')}<LocationPicker value={region} onChange={setRegion} zh={zh} allowAnywhere={false} citiesOnly label={t('Region')} /></label><label>{t('Location')}<Input name="place" required maxLength={160} /></label></div>

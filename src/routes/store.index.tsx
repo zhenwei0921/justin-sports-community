@@ -34,6 +34,8 @@ function StorePage() {
   const listedProducts = listed.data ?? [];
   const offers = merchantOffers.filter(o => o.kind === 'product' || o.kind === 'membership');
   const accountProducts = [...listedProducts, ...offers.map(demoOfferProduct)];
+  const [seller, setSeller] = useState<'all' | 'justin' | 'community'>('all');
+  const isJustin = (key: string) => key === 'justin-sports' || !!findMerchant(key)?.official;
   const sellerDirectory = useStoreSellerDirectory();
   const sellerName = (key: string) => resolveStoreSellerName(key, sellerDirectory);
   const nav = [
@@ -58,21 +60,22 @@ function StorePage() {
       </Button>)}
     </nav>
     {section === 'shop' ? <>
+      <div className="flex gap-2 mb-4" role="group" aria-label={t('Seller')}>{([['all', 'All sellers'], ['justin', 'JustIn Sports'], ['community', 'Community sellers']] as const).map(([id, label]) => <Button key={id} type="button" size="sm" variant={seller === id ? 'secondary' : 'ghost'} aria-pressed={seller === id} className="rounded-full" onClick={() => setSeller(id)}>{t(label)}</Button>)}</div>
       <div className="program-grid">
-        {listedProducts.map(p => {
+        {listedProducts.filter(p => seller === 'all' || (seller === 'justin') === isJustin(p.sellerKey)).map(p => {
           const offer = productOffer(p);
           return <article className="program-item" key={p.id}>
             <Link to="/store/$productId" params={{ productId: p.id }}>
               {p.image ? <img className="program-photo" src={p.image} alt={t(p.title)} loading="lazy"/> : <EventAutoCover title={t(p.title)} sport="badminton" label={t('Products')}/>}
               <span className="section-label">PRODUCT</span><h3>{t(p.title)}</h3>
             </Link>
-            <strong>RM {p.price.toFixed(2)}</strong><p>{t(p.description)}</p>
-            <Link to="/store/$productId" params={{ productId: p.id }} className="store-view-details text-sm font-semibold text-white">View Details ↗</Link>
+            <p>{t(p.description)}</p>
+            <div className="offer-bottom"><strong>RM {p.price.toFixed(2)}</strong><Link to="/store/$productId" params={{ productId: p.id }} className="store-view-details">View Details ↗</Link></div>
             <ProductPhotos product={p}/>
             {sellerName(p.sellerKey) && <Link to="/members/$id" params={{id:p.sellerKey}} className="text-primary store-merchant">{sellerName(p.sellerKey)}</Link>}
           </article>;
         })}
-        {offers.map(o => {
+        {(seller === 'community' ? [] : offers).map(o => {
           const merchant = findMerchant(o.merchantId);
           return <article className="program-item offer-item" key={o.id}>
             <Link to="/store/$productId" params={{productId:o.id}}>
@@ -80,7 +83,7 @@ function StorePage() {
               <span className="section-label">{t(o.kind === 'membership' ? 'Membership' : 'Products')}</span><h3>{t(o.title)}</h3>
             </Link>
             <p>{t(o.description)}</p>
-            <div className="offer-bottom"><strong>{o.price ? `RM ${o.price.toFixed(2)}` : t('Free')}</strong><Link to="/store/$productId" params={{productId:o.id}} className="store-view-details text-white">View Details ↗</Link></div>
+            <div className="offer-bottom"><strong>{o.price ? `RM ${o.price.toFixed(2)}` : t('Free')}</strong><Link to="/store/$productId" params={{productId:o.id}} className="store-view-details">View Details ↗</Link></div>
             {merchant && <Link to="/merchants/$id" params={{id:merchant.id}} className="text-primary store-merchant">{merchant.name}</Link>}
           </article>;
         })}

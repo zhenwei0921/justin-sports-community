@@ -98,7 +98,7 @@ export function CommunityFeed({ selectedPost }: { selectedPost?: string }) {
     const merchant = merchants.find(m => m.id === id);
     const name = merchant?.name ?? joined.get(id);
     if (!name) return undefined;
-    return { id, name, handle: `@${id}`, badge: merchant?.kind === 'academy' ? 'Academy' : 'Club', bio: merchant?.bio ?? '', clubs: [], avatar: merchant?.image ?? '', sessions: 0, followers: merchant?.followers ?? 0, following: 0 };
+    return { id, name, handle: `@${id}`, badge: merchant?.kind === 'academy' ? 'Academy' : merchant?.kind === 'venue' ? 'Venue' : 'Club', bio: merchant?.bio ?? '', clubs: [], avatar: merchant?.image ?? '', sessions: 0, followers: merchant?.followers ?? 0, following: 0 };
   }
   return <section id="feed" className="site-container plaza-page" {...swipe}>
     <header className="plaza-heading"><div><p className="section-label">JustIn Sports</p><h1>{t('Community')}<span>.</span></h1></div><CommunityComposer /></header>

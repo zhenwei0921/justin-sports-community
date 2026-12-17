@@ -1,3 +1,4 @@
+import { listMemberClubs } from '@/lib/member-clubs.functions';
 import { merchantAvatar } from '@/lib/default-avatar';
 import { isReel } from '@/lib/reels';
 import { useCatalogStates } from '@/hooks/use-catalog-states';
@@ -85,6 +86,7 @@ function MemberProfile({ id }: { id: string }) {
   const registered = useQuery({ queryKey: ['profile-sessions', id, user?.id ?? 'visitor'], queryFn: () => loadJoined({ data: { profileKey: id } }), enabled: !!user });
   const example = findMember(id);
   const overrides = usePageOverrides();
+  const { data: memberClubList = [] } = useQuery({ queryKey: ['member-clubs'], queryFn: () => listMemberClubs() });
   const baseMember = publicMember ? { ...publicMember, ...(example ? { clubs:example.clubs, handle:example.handle, sessions:example.sessions, followers:example.followers, following:example.following, avatar:publicMember.avatar || example.avatar } : {}) } : example;
   const member = withPageOverride(baseMember, overrides.get(id));
   // Identities are separate users: only the identity currently in use owns this page.
@@ -114,7 +116,7 @@ function MemberProfile({ id }: { id: string }) {
   const attended = (registered.data ?? []).map(eid => known.find(e => e.id === eid)).filter((e): e is NonNullable<typeof e> => !!e);
   const events = [...base, ...attended].filter((e, i, all) => all.findIndex(x => x.id === e.id) === i).filter(e => !catalogStates.has(e.id));
   const hostIds = new Set([...myHosted.map(e => e.id), ...events.filter(e => e.host === member.name || (isBrand && officialEvents.some(o => o.id === e.id))).map(e => e.id)]);
-  const entityCard = (c: ProfileClub) => <article className="program-item" key={c.id}><img className="program-photo" src={c.image || merchantAvatar(c.sport)} alt={c.name} loading="lazy" /><h3 className="club-name-row">{c.name}<OfficialTag club={c} /></h3><div className="club-tags"><ClubRoleTags club={c} /></div><p>{t(clubs.find(s => s.id === c.sport)?.name ?? c.sport)} · {t(c.region)}</p><Button variant="outline" asChild><Link to="/merchants/$id" params={{ id: c.id }}>{pt('View details')}</Link></Button></article>;
+  const entityCard = (c: ProfileClub) => <article className="program-item" key={c.id}><img className="program-photo" src={overrides.get(c.id)?.avatar || c.image || memberClubList.find(x => x.id === c.id)?.logo || merchantAvatar(c.sport)} alt={c.name} loading="lazy" /><h3 className="club-name-row">{c.name}<OfficialTag club={c} /></h3><div className="club-tags"><ClubRoleTags club={c} /></div><p>{t(clubs.find(s => s.id === c.sport)?.name ?? c.sport)} · {t(c.region)}</p><Button variant="outline" asChild><Link to="/merchants/$id" params={{ id: c.id }}>{pt('View details')}</Link></Button></article>;
   const entertainment = mine.filter(p => isReel(p) || p.audio || p.category === 'AI Ambassador');
   const tabs = [{ id: 'feed', label: 'Feed', Icon: Rows3 }, { id: 'event', label: 'Event', Icon: CalendarDays }, { id: 'clubs', label: 'Clubs', Icon: Users }, ...(isBrand ? [{ id: 'academies', label: 'Academies', Icon: GraduationCap }] as const : []), { id: 'products', label: 'Products', Icon: ShoppingBag }, { id: 'entertainment', label: 'Entertainment', Icon: Film }] as const;
   return <section className="section site-container profile-page">

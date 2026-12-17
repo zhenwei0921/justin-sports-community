@@ -2,7 +2,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useServerFn } from '@tanstack/react-start';
-import { ArrowLeft, ArrowUpRight, CalendarDays, GraduationCap, LayoutList, MessageCircle, Rows3, ShieldCheck, Users } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, CalendarDays, GraduationCap, LayoutList, MapPin, MessageCircle, Rows3, ShieldCheck, Users } from 'lucide-react';
 import { managedPages, isManagedPage, isJustinCreatedClub, type ManagedPage } from '@/lib/managed-pages';
 import { listMemberClubs } from '@/lib/member-clubs.functions';
 import { listMyHostedEvents } from '@/lib/hosted-events.functions';
@@ -15,7 +15,7 @@ import { PostCard } from '@/components/community-post';
 import { RestorePostButton } from '@/components/post-settings';
 import { QuickCheckout } from '@/components/quick-checkout';
 import { canManageSite } from '@/lib/account';
-import { officialAcademies, officialClubs, officialEvents, sportName, findMerchant, isOfficialMerchant, type Merchant } from '@/lib/catalog';
+import { officialAcademies, officialClubs, officialVenues, officialEvents, sportName, findMerchant, isOfficialMerchant, type Merchant } from '@/lib/catalog';
 import { eventOffer, type Offer } from '@/lib/phase-two';
 import { useCommunity, type Member, type Post } from '@/lib/members';
 import { listArchivedPosts } from '@/lib/post-management.functions';
@@ -60,7 +60,7 @@ function ManageConsole() {
   const author = (id: string): Member | undefined => {
     const member = findMember(id); if (member) return member;
     const m = findMerchant(id);
-    return m ? { id, name: m.name, handle: `@${id}`, badge: m.kind === 'academy' ? 'Academy' : 'club', bio: m.bio, clubs: [], avatar: m.image ?? '', sessions: 0, followers: m.followers, following: 0 } : undefined;
+    return m ? { id, name: m.name, handle: `@${id}`, badge: m.kind === 'academy' ? 'Academy' : m.kind === 'venue' ? 'Venue' : 'club', bio: m.bio, clubs: [], avatar: m.image ?? '', sessions: 0, followers: m.followers, following: 0 } : undefined;
   };
   const ownsPost = (p: Post) => p.memberId === 'justin-sports' || isOfficialMerchant(p.memberId) || isManagedPage(p.memberId);
   const brandPosts = posts.filter(ownsPost);
@@ -68,7 +68,7 @@ function ManageConsole() {
   const pages: ManagedPage[] = [...managedPages(), ...(createdClubs.data ?? []).filter(isJustinCreatedClub).map(c => ({ id: c.id, name: c.name, kind: c.kind, detail: c.region }))].filter(p => states.get(p.id) !== 'removed');
   const sections = [
     { id: 'pages', label: txt('Managed Pages', '旗下主页'), Icon: LayoutList, count: pages.length },
-    { id: 'entities', label: txt('Clubs & Academies', '俱乐部与学院'), Icon: Users, count: officialClubs.length + officialAcademies.length },
+    { id: 'entities', label: txt('Clubs, Academies & Venues', '俱乐部、学院与场馆'), Icon: Users, count: officialClubs.length + officialAcademies.length + officialVenues.length },
     { id: 'events', label: txt('Arena Events', '运动广场活动'), Icon: CalendarDays, count: officialEvents.length },
     { id: 'content', label: txt('Content', '内容'), Icon: Rows3, count: brandPosts.length },
   ] as const;
@@ -79,7 +79,7 @@ function ManageConsole() {
     <p className="text-muted-foreground">{m.followers.toLocaleString()} {txt('followers', '粉丝')} · {m.hours}</p>
     <div className="phase-actions mt-3">
       <Button variant="outline" size="sm" asChild><Link to="/merchants/$id" params={{ id: m.id }}><ArrowUpRight size={16} />{txt('Page', '主页')}</Link></Button>
-      <Button variant="sport" size="sm" asChild><Link to="/communities/$id" params={{ id: m.id }}><MessageCircle size={16} />{txt('Community & approvals', '社群与审核')}</Link></Button>
+      {m.kind !== 'venue' && <Button variant="sport" size="sm" asChild><Link to="/communities/$id" params={{ id: m.id }}><MessageCircle size={16} />{txt('Community & approvals', '社群与审核')}</Link></Button>}
     </div>
     <CatalogActions id={m.id} kind="club" state={states.get(m.id)} />
   </article>;
@@ -96,16 +96,18 @@ function ManageConsole() {
     <div className="profile-tab-content">
       {section === 'pages' && <ul className="divide-y divide-border border-y border-border">{pages.map(p => <li key={p.id} className="flex flex-wrap items-center gap-3 py-3">
         {p.image ? <img src={p.image} alt="" width={48} height={48} loading="lazy" className="size-12 rounded-full object-cover" /> : <span className="size-12 rounded-full bg-muted" />}
-        <div className="min-w-0 flex-1"><p className="font-semibold">{p.name}</p><p className="text-sm text-muted-foreground">{p.kind === 'member' ? txt('Member', '会员') : p.kind === 'club' ? txt('Club', '俱乐部') : txt('Academy', '学院')} · {p.detail}</p></div>
+        <div className="min-w-0 flex-1"><p className="font-semibold">{p.name}</p><p className="text-sm text-muted-foreground">{p.kind === 'member' ? txt('Member', '会员') : p.kind === 'club' ? txt('Club', '俱乐部') : p.kind === 'venue' ? txt('Venue', '场馆') : txt('Academy', '学院')} · {p.detail}</p></div>
         <Button variant="outline" size="sm" asChild>{p.kind === 'member' ? <Link to="/members/$id" params={{ id: p.id }}><ArrowUpRight size={16} />{txt('Open page', '打开主页')}</Link> : <Link to="/merchants/$id" params={{ id: p.id }}><ArrowUpRight size={16} />{txt('Open page', '打开主页')}</Link>}</Button>
-        {p.kind !== 'member' && <Button variant="sport" size="sm" asChild><Link to="/communities/$id" params={{ id: p.id }}><MessageCircle size={16} />{txt('Community', '社群')}</Link></Button>}
+        {p.kind !== 'member' && p.kind !== 'venue' && <Button variant="sport" size="sm" asChild><Link to="/communities/$id" params={{ id: p.id }}><MessageCircle size={16} />{txt('Community', '社群')}</Link></Button>}
         {p.kind !== 'member' && <div className="w-full"><CatalogActions id={p.id} kind="club" state={states.get(p.id)} /></div>}
       </li>)}</ul>}
       {section === 'entities' && <>
         <h2 className="font-display text-3xl mb-4 flex items-center gap-2"><Users />{txt('Clubs', '俱乐部')}</h2>
         <div className="program-grid mb-10">{officialClubs.filter(m => states.get(m.id) !== 'removed').map(entityRow)}</div>
         <h2 className="font-display text-3xl mb-4 flex items-center gap-2"><GraduationCap />{txt('Academies', '学院')}</h2>
-        <div className="program-grid">{officialAcademies.filter(m => states.get(m.id) !== 'removed').map(entityRow)}</div>
+        <div className="program-grid mb-10">{officialAcademies.filter(m => states.get(m.id) !== 'removed').map(entityRow)}</div>
+        <h2 className="font-display text-3xl mb-4 flex items-center gap-2"><MapPin />{txt('Venues', '场馆')}</h2>
+        <div className="program-grid">{officialVenues.filter(m => states.get(m.id) !== 'removed').map(entityRow)}</div>
       </>}
       {section === 'events' && <><h2 className="font-display text-3xl mb-4">{txt('Hosted events', '发布的活动')}</h2>{myEvents.isPending ? <p role="status">{txt('Loading…', '加载中…')}</p> : myEvents.error ? <p role="alert" className="text-destructive">{myEvents.error.message}</p> : (myEvents.data ?? []).filter(e => e.hostKey === 'justin-sports' || isManagedPage(e.hostKey)).length ? <ul className="divide-y divide-border border-y border-border mb-10">{(myEvents.data ?? []).filter(e => e.hostKey === 'justin-sports' || isManagedPage(e.hostKey)).map(e => <li key={e.id} className="py-3"><p className="font-semibold">{e.title}</p><p className="text-sm text-muted-foreground">{managedPages().find(p => p.id === e.hostKey)?.name ?? 'JustIn Sports'} · {e.date}</p><HostedEventActions id={e.id} published={e.published} /></li>)}</ul> : <p className="text-muted-foreground mb-10">{txt('No hosted events yet.', '暂无发布的活动。')}</p>}<h2 className="font-display text-3xl mb-4">{txt('Official events', '官方活动')}</h2><div className="program-grid">{officialEvents.filter(e => states.get(e.id) !== 'removed').map(e => <article key={e.id} className="program-item">
         {e.image ? <img className="program-photo" src={e.image} alt={e.title} loading="lazy" /> : <EventAutoCover title={e.title} sport={e.sport} />}

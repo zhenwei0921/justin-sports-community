@@ -35,13 +35,22 @@ export function resolveStoreSellerName(sellerKey: string, clubs: MemberClub[]) {
   // Backward compatibility for already-published records using the older identity format.
   const legacy = key.match(/^club\\s*-\\s*(.*?)\\s*-\\s*([a-f0-9]{6,})$/i);
   if (legacy) {
-    const wanted = normalizedName(legacy[1]).toLowerCase();
+    const wanted = normalizedName(legacy[1] ?? '').toLowerCase();
     const matched = clubs.find(club => normalizedName(club.name).toLowerCase() === wanted);
-    return matched?.name ?? normalizedName(legacy[1]);
+    return matched?.name ?? normalizedName(legacy[1] ?? '');
   }
 
   // Never display opaque IDs or their hash suffixes as public seller names.
   if (/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(key)) return '';
   if (/^[a-z]+\\s*[-_:]\\s*[0-9a-f-]{6,}$/i.test(key)) return '';
   return key;
+}
+
+/** The seller's own avatar from its Community club record (same match rules as the seller name). */
+export function resolveStoreSellerAvatar(sellerKey: string, clubs: MemberClub[]) {
+  const key = normalizedName(sellerKey).toLowerCase();
+  if (!key) return '';
+  const slugOf = (id: string) => id.toLowerCase().replace(/^club-/, '').replace(/-[a-f0-9]{6,}$/, '');
+  const club = clubs.find(c => c.id.toLowerCase() === key) ?? (key.startsWith('club-') ? clubs.find(c => slugOf(c.id) === slugOf(key)) : undefined);
+  return club?.logo ?? '';
 }

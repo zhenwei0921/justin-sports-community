@@ -10,7 +10,10 @@ import { demoOfferProduct } from '@/lib/shop-products';
 import { useStoreState } from '@/components/store-shopping';
 import { merchantOffers } from '@/lib/phase-two';
 import { findMerchant } from '@/lib/catalog';
-import { resolveStoreSellerName, useStoreSellerDirectory } from '@/lib/store-seller';
+import { resolveStoreSellerAvatar, resolveStoreSellerName, useStoreSellerDirectory } from '@/lib/store-seller';
+import { merchantAvatar, personAvatar } from '@/lib/default-avatar';
+import { usePageOverrides } from '@/components/managed-page-editor';
+import { EventAutoCover } from '@/components/event-cover';
 import { toast } from 'sonner';
 
 export const Route = createFileRoute('/store/$productId')({ component: ProductPage });
@@ -24,7 +27,9 @@ function ProductPage() {
   const product = listedProduct ?? (offer ? demoOfferProduct(offer) : undefined);
   const merchant = offer ? findMerchant(offer.merchantId) : null;
   const sellerDirectory = useStoreSellerDirectory();
+  const pageOverrides = usePageOverrides();
   const sellerDisplayName = product ? (merchant?.name || resolveStoreSellerName(product.sellerKey, sellerDirectory)) : '';
+  const sellerAvatar = product ? ((merchant ? pageOverrides.get(merchant.id)?.avatar : '') || merchant?.image || resolveStoreSellerAvatar(product.sellerKey, sellerDirectory) || (merchant || /^club-/i.test(product.sellerKey) ? merchantAvatar(merchant?.sport) : personAvatar(product.sellerKey))) : '';
   const { state, addCart, setState, toggleWish } = useStoreState();
   const [activePhoto, setActivePhoto] = useState(0);
   const [quantity, setQuantity] = useState(1);
@@ -96,7 +101,7 @@ function ProductPage() {
     <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 gap-3 px-4 pb-6 md:px-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(380px,.9fr)] lg:items-start lg:gap-8">
       <section id="product-top" className="scroll-mt-14 lg:row-span-2">
         <div className="relative overflow-hidden bg-card">
-          {photos.length ? <img src={photos[activePhoto]?.url ?? photos[0].url} alt={product.title} className="aspect-[3/4] w-full touch-pan-y object-cover lg:max-h-[78vh]" onTouchStart={event => { touchStartX.current = event.touches[0]?.clientX ?? null; }} onTouchEnd={event => { if (touchStartX.current === null) return; const delta = (event.changedTouches[0]?.clientX ?? touchStartX.current) - touchStartX.current; if (Math.abs(delta) > 45) movePhoto(delta < 0 ? 1 : -1); touchStartX.current = null; }}/>: <div className="grid aspect-[3/4] place-items-center bg-muted text-muted-foreground"><ImageOff size={42}/><span className="mt-2 text-sm">暂无商品图片</span></div>}
+          {photos.length ? <img src={photos[activePhoto]?.url ?? photos[0]?.url} alt={product.title} className="aspect-[3/4] w-full touch-pan-y object-cover lg:max-h-[78vh]" onTouchStart={event => { touchStartX.current = event.touches[0]?.clientX ?? null; }} onTouchEnd={event => { if (touchStartX.current === null) return; const delta = (event.changedTouches[0]?.clientX ?? touchStartX.current) - touchStartX.current; if (Math.abs(delta) > 45) movePhoto(delta < 0 ? 1 : -1); touchStartX.current = null; }}/>: <div className="aspect-[3/4] w-full overflow-hidden [&>div]:h-full [&>div]:w-full"><EventAutoCover hero title={product.title} sport={merchant?.sport ?? 'badminton'} label="商品"/></div>}
           {photos.length > 1 && <><button onClick={() => movePhoto(-1)} aria-label="上一张" className="absolute left-3 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-black/25 text-white"><ChevronLeft size={20}/></button><button onClick={() => movePhoto(1)} aria-label="下一张" className="absolute right-3 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-black/25 text-white"><ChevronRight size={20}/></button><div className="absolute bottom-3 right-3 rounded-full bg-black/55 px-3 py-1 text-xs text-white">{activePhoto + 1}/{photos.length}</div><div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-1.5">{photos.map((photo,index)=><button key={photo.path} onClick={() => setActivePhoto(index)} aria-label={`第 ${index+1} 张`} className={activePhoto === index ? 'h-1.5 w-4 rounded-full bg-card' : 'h-1.5 w-1.5 rounded-full bg-card/60'}/>)}</div></>}
         </div>
       </section>
@@ -123,7 +128,7 @@ function ProductPage() {
       </section>
 
       <section className="flex items-center gap-3 rounded-xl border border-border bg-card p-4">
-        <div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-secondary text-primary"><Store size={22}/></div>
+        <img src={sellerAvatar} alt="" className="h-12 w-12 shrink-0 rounded-full object-cover"/>
         <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{sellerDisplayName || 'JustIn Store Seller'}</p><p className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground"><Star size={12} className="fill-amber-400 text-amber-400"/> 商家主页 · JustIn Store</p></div>
         {merchant ? <Link to="/merchants/$id" params={{id:merchant.id}} className="shrink-0 rounded-full border border-primary px-3 py-2 text-xs font-semibold text-primary">进店逛逛</Link> : <Link to="/members/$id" params={{id:product.sellerKey}} className="shrink-0 rounded-full border border-primary px-3 py-2 text-xs font-semibold text-primary">进店逛逛</Link>}
       </section>

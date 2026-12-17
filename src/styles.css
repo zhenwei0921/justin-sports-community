@@ -1545,3 +1545,25 @@ html, body { overscroll-behavior-x: none; }
 .plaza-interest-row { padding-top: 14px; padding-bottom: 14px; }
 .app-shell.is-app-mode .plaza-interest-row { padding-top: 12px; padding-bottom: 14px; }
 .plaza-filter-panel { margin-bottom: 14px; }
+
+/* Store cards: price and "View Details" always share one tidy line inside the card. */
+.program-item .offer-bottom { flex-wrap: nowrap; gap: .5rem; min-width: 0; }
+.program-item .offer-bottom strong { font-size: 1.15rem; white-space: nowrap; letter-spacing: .01em; }
+.store-view-details { display: inline-flex; align-items: center; gap: .25rem; flex-shrink: 0; white-space: nowrap; border: 1px solid color-mix(in oklab, var(--primary) 55%, transparent); border-radius: 999px; padding: .35rem .7rem; font-size: .72rem; font-weight: 600; color: var(--primary); background: color-mix(in oklab, var(--primary) 8%, transparent); line-height: 1.2; }
+.store-view-details:hover { background: color-mix(in oklab, var(--primary) 16%, transparent); }
+
+/* Event page is a full page: the bottom navigation is hidden, so the booking bar sits at the very bottom. */
+.app-shell.is-app-mode .event-page { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+.app-shell.is-app-mode .ev-bar { bottom: 0; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+.ev-toast { bottom: calc(100px + env(safe-area-inset-bottom)); }
+
+.ev-how { display: grid; gap: .6rem; margin: 1.25rem 0; padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
+.ev-how h2 { font-size: 1rem; margin: 0; }
+.ev-how ul { display: grid; gap: .6rem; margin: 0; padding: 0; list-style: none; }
+.ev-how li { display: flex; gap: .6rem; align-items: flex-start; font-size: .88rem; color: var(--muted-foreground); }
+.ev-how li svg { flex-shrink: 0; margin-top: .15rem; color: var(--primary); }
+.ev-card small { display: block; font-size: .7rem; color: var(--primary); text-transform: uppercase; letter-spacing: .04em; }
+
+/* Post page is full screen: no bottom navigation, just a back arrow above the unchanged post. */
+.post-page-back { position: sticky; top: 8px; z-index: 30; display: grid; place-items: center; width: 40px; height: 40px; margin: 0 0 8px; border-radius: 999px; border: 1px solid var(--border); background: color-mix(in oklab, var(--background) 88%, transparent); backdrop-filter: blur(8px); color: var(--foreground); }
+.app-shell.is-app-mode > main:has(.post-detail-page) { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
