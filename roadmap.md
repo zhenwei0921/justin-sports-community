@@ -1,5 +1,11 @@
 # Website roadmap
 
+## Day 28 — Reels 10 details
+- [x] Player controls, sound session, speed lock, quick comments, authorized report entry and entity links added.
+- [x] Typecheck and 7 tests passed; phone browser verified drag bubble, sound reload, 2x lock/reset, report form and landscape clear/wake.
+- [ ] Live comment/report delivery, a separate music soundtrack and follow/profile links have not been exercised; no test messages were published.
+
+
 ## Day 14 (5-credit cap)
 - [x] City picker scrolls by touch/wheel inside publish dialogs (post, event, club, profile).
 - [x] Member-created club authors link to their club page; page owners publish as the page from its own page without switching identity.

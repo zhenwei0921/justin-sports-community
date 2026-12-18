@@ -1630,3 +1630,39 @@ html, body { overscroll-behavior-x: none; }
 .ev-details dt { color: var(--muted-foreground); }
 .ev-details dd { text-align: right; font-weight: 600; word-break: break-word; }
 .ev-venue-link { display: inline-block; margin-top: 4px; font-size: 13px; color: var(--primary); text-decoration: underline; }
+
+/* Day 28: controls are separate from video gestures and safe-area aligned. */
+.reel-seek { position:absolute; z-index:5; bottom:env(safe-area-inset-bottom, 0px); left:0; right:0; height:16px; display:flex; align-items:flex-end; cursor:ew-resize; touch-action:none; }
+.reel-seek-track { width:100%; height:2px; background:color-mix(in oklab,var(--background) 35%,transparent); }
+.reel-seek-track > span { display:block; height:100%; background:var(--primary); }
+.reel-seek.is-seeking .reel-seek-track { height:4px; }
+.reel-seek-time { position:absolute; bottom:28px; left:50%; transform:translateX(-50%); padding:6px 12px; border-radius:99px; background:var(--foreground); color:var(--primary); font-variant-numeric:tabular-nums; }
+.reel-music { display:flex; align-items:center; gap:8px; max-width:100%; border-radius:99px; padding:5px 9px; margin-top:8px; background:color-mix(in oklab,var(--foreground) 65%,transparent); color:var(--background); font-size:12px; }
+.reel-disc { flex-shrink:0; width:24px; height:24px; display:grid; place-items:center; border-radius:50%; border:2px solid var(--background); background:var(--foreground); }
+.reel-disc.spinning { animation:reel-spin 5s linear infinite; }
+.reel-music-window { overflow:hidden; width:160px; }
+.reel-music-window > span { display:inline-block; white-space:nowrap; animation:reel-marquee 9s linear infinite; }
+.reel-volume { display:flex; align-items:center; gap:8px; font-size:11px; margin-top:6px; }
+.reel-volume input { width:100px; accent-color:var(--primary); }
+.reel-quick-comment { display:flex; gap:8px; margin-top:8px; border-radius:99px; background:color-mix(in oklab,var(--foreground) 65%,transparent); padding:8px 12px; }
+.reel-quick-comment input { width:100%; min-width:0; outline:none; font-size:16px; }
+.reel-quick-comment button { flex-shrink:0; color:var(--primary); }
+.reel-info a.reel-tag, .reel-info p a { color:var(--primary); }
+.reel-follow { min-height:32px; transition:background .2s,color .2s; flex-shrink:0; }
+.reel-follow.is-following { background:color-mix(in oklab,var(--foreground) 60%,transparent); border-color:transparent; }
+.reel-heart { color:var(--primary); left:calc(50% - 48px); top:calc(50% - 48px); }
+.reel-side,.reel-info { transition:opacity .25s; }
+.reel[data-pure="true"] .reel-side,.reel[data-pure="true"] .reel-info,.reel[data-pure="true"] .reel-danmaku,.reel[data-pure="true"] .reel-seek { opacity:0; pointer-events:none; }
+.reels:has(.reel[data-pure="true"]) > .reel-back,.reels:has(.reel[data-pure="true"]) > .reel-tabs { opacity:0; pointer-events:none; }
+.reel[data-comments="open"] .reel-seek { display:none; }
+@keyframes reel-spin { to { transform:rotate(360deg); } }
+@keyframes reel-marquee { 0%,15% { transform:translateX(0); } 85%,100% { transform:translateX(-50%); } }
+@media(prefers-reduced-motion:reduce) { .reel-disc.spinning,.reel-music-window > span { animation:none; } }
+
+.reel > video { position:absolute; inset:0; min-height:0; touch-action:none; user-select:none; }
+
+.reel-info,.reel-side,.reel-side button,.reel-tabs,.reel-author a { color:var(--photo-foreground); }
+.reel-music,.reel-quick-comment,.reel-follow.is-following { background:var(--photo-shade); color:var(--photo-foreground); }
+.reel-disc { border-color:var(--photo-foreground); background:var(--photo-shade); }
+.reel-side button.liked svg { fill:var(--primary); color:var(--primary); }
+.reel-quick-comment input::placeholder { color:color-mix(in oklab,var(--photo-foreground) 75%,transparent); }

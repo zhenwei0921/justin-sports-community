@@ -21,3 +21,14 @@ export function reelFeed(posts: Post[], o: { mode: ReelMode; openId: string; cit
   const rank = (p: Post) => (p.id === o.openId ? 2 : 0) + (o.mode === 'foryou' && o.followed.includes(p.memberId) ? 1 : 0);
   return [...pool].sort((a, b) => rank(b) - rank(a) || b.likes - a.likes || (b.createdAt ?? 0) - (a.createdAt ?? 0));
 }
+
+/** Shared player values keep drag/keyboard seeking finite and bounded. */
+export function reelSeekTime(fraction: number, duration: number): number {
+  if (!Number.isFinite(fraction) || !Number.isFinite(duration) || duration <= 0) return 0;
+  return Math.min(1, Math.max(0, fraction)) * duration;
+}
+export function reelTime(seconds: number): string {
+  const value = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
+  return `${Math.floor(value / 60).toString().padStart(2, '0')}:${(value % 60).toString().padStart(2, '0')}`;
+}
+export const reelSpeedLocked = (startY: number, currentY: number): boolean => startY - currentY >= 30;
