@@ -1,3 +1,4 @@
+import { classSchema, type ClassInfo } from '@/lib/class-options';
 import { z } from 'zod';
 import { tournamentSchema, type Tournament } from '@/lib/tournament-options';
 
@@ -129,7 +130,7 @@ export const eventExtrasShape = {
   level: z.enum(['beginner', 'intermediate', 'advanced', 'professional']).optional(),
   sportDetails: z.record(z.string().max(40), z.string().max(300)).optional(),
   gender: z.enum(['male', 'female']).optional(),
-  ageGroup: z.enum(['adult', 'junior', 'senior']).optional(),
+  ageGroup: z.enum(['adult', 'junior', 'senior', 'kids', 'teen']).optional(),
   repeat: z.enum(['none', '1', '2', '3', '4', 'ongoing']).optional(),
   hostRole: z.enum(['play', 'only']).optional(),
   cancelFreeze: z.coerce.number().int().refine(n => (freezeHours as readonly number[]).includes(n)).optional(),
@@ -138,13 +139,14 @@ export const eventExtrasShape = {
   eventChat: z.boolean().optional(),
   allowInvite: z.boolean().optional(),
   tournament: tournamentSchema.optional(),
+  classInfo: classSchema.optional(),
 };
 export type EventExtras = {
   sessionType?: 'social' | 'training' | 'competitive' | undefined; activityType?: string | undefined; duration?: number | undefined; venueId?: string | undefined;
   privacy?: 'public' | 'private' | undefined; feeType?: 'free' | 'split' | 'fixed' | undefined; level?: string | undefined; sportDetails?: Record<string, string> | undefined;
-  gender?: 'male' | 'female' | undefined; ageGroup?: 'adult' | 'junior' | 'senior' | undefined; repeat?: string | undefined; hostRole?: 'play' | 'only' | undefined;
+  gender?: 'male' | 'female' | undefined; ageGroup?: 'adult' | 'junior' | 'senior' | 'kids' | 'teen' | undefined; repeat?: string | undefined; hostRole?: 'play' | 'only' | undefined;
   cancelFreeze?: number | undefined; autoApprove?: boolean | undefined; allowPlusOne?: boolean | undefined; eventChat?: boolean | undefined; allowInvite?: boolean | undefined;
-  tournament?: Tournament | undefined;
+  tournament?: Tournament | undefined; classInfo?: ClassInfo | undefined;
 };
 
 /** Defaults the host did not change. */
