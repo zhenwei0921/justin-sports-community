@@ -2,8 +2,9 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { resolvePeople } from '@/lib/identity-display';
-import { canManageEvent, canRegister, canWaitlist, parseTicketInput, waitlistPosition, eventIdSchema, eventStatus, eventViewerSchema, registrationSchema, rosterActionSchema, seatsTaken, ticketCode, type EventView, type RosterRow, type Ticket } from '@/lib/event-registration';
+import { MAX_PARTY, canManageEvent, canRegister, canWaitlist, parseTicketInput, waitlistPosition, eventIdSchema, eventStatus, eventViewerSchema, registrationSchema, rosterActionSchema, seatsTaken, ticketCode, type EventView, type RosterRow, type Ticket } from '@/lib/event-registration';
 import { cancellationLocked, needsApproval } from '@/lib/event-options';
+import { dietOptions, kitNeedsDiet, entriesPerDivision, entryKeys, entrySize, kitNeedsSize, kitSizes, registrationClosed } from '@/lib/tournament-options';
 import { eventStart } from '@/lib/club-schedule';
 import { checkFields } from '@/lib/event-fields';
 import { loadEvent, loadWall, publicEventClient } from '@/lib/event-registration.server';
@@ -30,6 +31,10 @@ export const listEventSeatCounts = createServerFn({ method: 'GET' }).handler(asy
   return counts;
 });
 
+async function clubMember(context: Ctx, club: string, identity: string): Promise<boolean> {
+  const [member, manager] = await Promise.all([context.supabase.rpc('is_club_member_as', { _club: club, _key: identity }), context.supabase.rpc('is_club_manager_as', { _club: club, _key: identity })]);
+  return member.data === true || manager.data === true;
+}
 type Ctx = { supabase: Parameters<typeof loadEvent>[0]; userId: string };
 async function actingOn(context: Ctx, id: string, identity: string) {
   const ok = await context.supabase.rpc('can_use_chat_identity', { identity_key: identity });
@@ -95,12 +100,14 @@ export const getEventViewer = createServerFn({ method: 'POST' }).middleware([req
 export const registerForEvent = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).inputValidator(i => registrationSchema.parse(i)).handler(async ({ data, context }) => {
   const event = await actingOn(context, data.id, data.identity);
   if (!event) throw new Error('This event is not available.');
-  if (event.allowPlusOne === false && data.partners.length) throw new Error('The host has turned off +1 requests for this event.');
+  const tour = event.kind === 'tournament' ? event.tournament : undefined;
+  if (!tour && data.partners.length > MAX_PARTY - 1) throw new Error(`You can sign up at most ${MAX_PARTY - 1} other people.`);
+  if (!tour && event.allowPlusOne === false && data.partners.length) throw new Error('The host has turned off +1 requests for this event.');
   if (needsApproval(event) && !(await managerOf(context, event, data.identity))) throw new Error('This event needs the host to approve each person. Approval requests are not open yet, so ask the host to invite you.');
   const extra = checkFields(event.sport, data.fields);
   if (!extra.ok) throw new Error(`Please complete: ${extra.field.en}.`);
   const admin = await adminClient();
-  const rows = await admin.from('event_registrations').select('attendee_key,guests,status').eq('event_id', data.id);
+  const rows = await admin.from('event_registrations').select('attendee_key,guests,status,custom_fields').eq('event_id', data.id);
   if (rows.error) throw new Error('Registration is temporarily unavailable.');
   if ((rows.data ?? []).some(r => r.attendee_key === data.identity)) throw new Error('You are already registered for this event.');
   const taken = seatsTaken(rows.data ?? []);
@@ -108,6 +115,25 @@ export const registerForEvent = createServerFn({ method: 'POST' }).middleware([r
   const queued = canWaitlist(status);
   if (!canRegister(status) && !queued) throw new Error('Registration for this event has closed.');
   if (queued && data.partners.length) throw new Error('The waitlist takes one place at a time. Join on your own first.');
+  // Tournament entry: the division decides who has to sign up together, how many entries fit and who may enter.
+  const entry: Record<string, string> = {};
+  if (tour) {
+    if (registrationClosed(tour, Date.now())) throw new Error('Registration for this tournament has closed.');
+    const division = tour.divisions.find(d => d.id === data.division);
+    if (!division) throw new Error('Choose a division to enter.');
+    if (queued) throw new Error('This tournament is full.');
+    if (division.clubOnly && event.clubId && !(await clubMember(context, event.clubId, data.identity))) throw new Error('This division is for club members only.');
+    if (data.partners.length !== entrySize(division) - 1) throw new Error(`This division needs ${entrySize(division)} ${entrySize(division) === 1 ? 'person' : 'people'} on one entry.`);
+    if (division.entry === 'team' && !data.teamName) throw new Error('Enter a team name.');
+    if (kitNeedsSize(tour) && !kitSizes.includes(data.kitSize ?? '')) throw new Error('Choose your kit size.');
+    if (kitNeedsDiet(tour) && !dietOptions.some(x => x.id === data.diet)) throw new Error('Choose your meal preference.');
+    const used = entriesPerDivision((rows.data ?? []).map(r => ({ status: r.status, fields: (typeof r.custom_fields === 'object' && r.custom_fields ? r.custom_fields : {}) as Record<string, string> })));
+    if ((used[division.id] ?? 0) >= division.max) throw new Error('This division is full.');
+    entry[entryKeys.division] = division.id;
+    if (data.teamName) entry[entryKeys.team] = data.teamName;
+    if (data.kitSize) entry[entryKeys.size] = data.kitSize;
+    if (data.diet) entry[entryKeys.diet] = data.diet;
+  }
   const places = 1 + data.partners.length;
   if (!queued && places > event.spots - taken) throw new Error(`Only ${event.spots - taken} place(s) left.`);
   const picked = data.partners.flatMap(p => p.userKey ? [p.userKey] : []);
@@ -123,12 +149,12 @@ export const registerForEvent = createServerFn({ method: 'POST' }).middleware([r
     return {
       event_id: data.id, attendee_key: p.userKey ?? `${data.identity}#p${i + 1}`, user_id: context.userId, host_key: hostKey,
       name: p.name || (p.userKey ? known.get(p.userKey)?.name : '') || `${data.name} +${i + 1}`, phone: p.phone, note: '', guests: 1,
-      custom_fields: { ...(mine.ok ? mine.values : {}), party: data.identity }, ticket_code: code(),
+      custom_fields: { ...(mine.ok ? mine.values : {}), ...(entry[entryKeys.division] ? { [entryKeys.division]: entry[entryKeys.division] } : {}), party: data.identity }, ticket_code: code(),
     };
   });
   const r = await admin.from('event_registrations').insert([{
     event_id: data.id, attendee_key: data.identity, user_id: context.userId, host_key: hostKey,
-    name: data.name, phone: data.phone, note: data.note, guests: 1, custom_fields: extra.values, ticket_code: code(), status: queued ? 'waitlist' : 'going',
+    name: data.name, phone: data.phone, note: data.note, guests: 1, custom_fields: { ...extra.values, ...entry }, ticket_code: code(), status: queued ? 'waitlist' : 'going',
   }, ...partnerRows]).select('id,ticket_code,name,phone,note,guests,status,checked_in_at,custom_fields,attendee_key');
   if (r.error) throw new Error(r.error.code === '23505' ? 'You or someone you added is already registered for this event.' : 'Your registration could not be saved. Please try again.');
   const main = r.data.find(x => x.attendee_key === data.identity);
@@ -194,4 +220,17 @@ export const listProfileSessions = createServerFn({ method: 'POST' }).middleware
   const admin = await adminClient();
   const r = await admin.from('event_registrations').select('event_id').eq('attendee_key', data.profileKey).eq('status', 'going').order('created_at', { ascending: false }).limit(200);
   return (r.data ?? []).map(x => x.event_id);
+});
+
+/** Who has entered each division, for the Participants tab. Names only; a pair or team shows once under its division. */
+export const listTournamentEntrants = createServerFn({ method: 'GET' }).inputValidator(i => z.object({ id: eventIdSchema }).parse(i)).handler(async ({ data }) => {
+  const admin = await adminClient();
+  const r = await admin.from('event_registrations').select('attendee_key,name,status,custom_fields').eq('event_id', data.id).eq('status', 'going').order('created_at', { ascending: true });
+  if (r.error) return [] as { division: string; label: string; members: string[] }[];
+  const rows = (r.data ?? []).map(x => ({ key: x.attendee_key, name: x.name, f: (typeof x.custom_fields === 'object' && x.custom_fields ? x.custom_fields : {}) as Record<string, string> }));
+  return rows.filter(x => x.f[entryKeys.division] && !x.f['party']).map(x => ({
+    division: x.f[entryKeys.division] as string,
+    label: x.f[entryKeys.team] || x.name,
+    members: [x.name, ...rows.filter(p => p.f['party'] === x.key).map(p => p.name)],
+  }));
 });

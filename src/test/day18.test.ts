@@ -34,7 +34,7 @@ describe('Day 18 event registration', () => {
     expect(registrationSchema.parse(ok).guests).toBe(1);
     expect(registrationSchema.safeParse({ ...ok, phone: 'abc' }).success).toBe(false);
     expect(registrationSchema.safeParse({ ...ok, name: ' ' }).success).toBe(false);
-    expect(registrationSchema.safeParse({ ...ok, guests: 5 }).success).toBe(false);
+    expect(registrationSchema.safeParse({ ...ok, guests: 13 }).success).toBe(false);
   });
   it('opens the ticket from the attendee notice and the event from the host notice', () => {
     expect(noticeTarget('event_ticket', 'e1', 'justin-sports')).toEqual({ to: '/events/$id', id: 'e1', ticket: true });

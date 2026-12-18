@@ -1666,3 +1666,38 @@ html, body { overscroll-behavior-x: none; }
 .reel-disc { border-color:var(--photo-foreground); background:var(--photo-shade); }
 .reel-side button.liked svg { fill:var(--primary); color:var(--primary); }
 .reel-quick-comment input::placeholder { color:color-mix(in oklab,var(--photo-foreground) 75%,transparent); }
+
+/* Tournament form and page. */
+.ec-presets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ec-presets small { width: 100%; color: var(--muted-foreground); }
+.ec-presets button, .ec-chips button { padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); font-size: 13px; }
+.ec-presets button:disabled { opacity: .45; }
+.ec-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ec-chips button[aria-pressed="true"] { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 14%, transparent); font-weight: 700; }
+.ec-division { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; }
+.ec-division-head { display: flex; gap: 8px; align-items: center; }
+.ec-icon { display: grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 10px; border: 1px solid var(--border); color: var(--destructive, #dc2626); }
+.ec-podium { display: grid; gap: 6px; }
+.tn-hero { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.tn-hero > span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: 13px; background: color-mix(in srgb, var(--primary) 12%, transparent); }
+.tn-count.is-closed { background: var(--muted); color: var(--muted-foreground); }
+.tn-tabs { position: sticky; top: 0; z-index: 5; display: flex; background: var(--background); border-bottom: 1px solid var(--border); overflow-x: auto; }
+.tn-tabs button { flex: 1 0 auto; padding: 12px 14px; font-size: 14px; font-weight: 600; color: var(--muted-foreground); border-bottom: 2px solid transparent; white-space: nowrap; }
+.tn-tabs button.is-active { color: var(--foreground); border-bottom-color: var(--primary); }
+.tn-panel { display: grid; gap: 16px; padding: 16px 0; }
+.tn-panel h2 { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+.tn-panel h2 small { font-weight: 400; color: var(--muted-foreground); }
+.tn-facts, .tn-list { display: grid; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; list-style: none; padding: 0; margin: 0; }
+.tn-facts > div, .tn-list > li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 14px; }
+.tn-facts > div:last-child, .tn-list > li:last-child { border-bottom: 0; }
+.tn-facts dt, .tn-list li > span { color: var(--muted-foreground); text-align: right; }
+.tn-facts dd { font-weight: 600; text-align: right; }
+.tn-rules { white-space: pre-line; font-size: 14px; }
+.tn-cards { display: grid; gap: 10px; list-style: none; padding: 0; margin: 0; }
+.tn-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); }
+.tn-card > div { display: grid; gap: 2px; min-width: 0; }
+.tn-card small { color: var(--muted-foreground); }
+.tn-early { color: var(--primary); font-style: normal; font-weight: 700; }
+.tn-lock { display: inline-flex; align-items: center; gap: 4px; }
+.tn-badge { padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--primary) 14%, transparent); font-size: 13px; font-weight: 700; }
+.tn-soon { display: flex; gap: 10px; align-items: center; padding: 16px; border: 1px dashed var(--border); border-radius: 12px; }

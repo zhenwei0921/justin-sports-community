@@ -3,11 +3,18 @@ import { activityTypesFor, cancellationLocked, detailFieldsFor, endFromDuration,
 import { hostedEventSchema } from '@/lib/phase-two';
 
 const base = { title: 'Sunday run', host: 'Host', kind: 'activity', sport: 'running', region: 'Kuala Lumpur', date: '2026-12-20T07:00', place: 'Lake', spots: 10, price: 0 };
+import { launchSports, sportDetailFields } from '@/lib/event-options';
+import { sports } from '@/lib/catalog';
 describe('event options', () => {
+  it('covers every sport with activity types and sport details', () => {
+    for (const id of launchSports) { expect(activityTypesFor(id, 'activity').length, id).toBeGreaterThan(2); expect(sportDetailFields[id]?.length, id).toBeGreaterThan(2); }
+    for (const id of ['tennis', 'golf', 'yoga', 'football', 'dance']) expect(sports.some(s => s.id === id), id).toBe(true);
+  });
   it('offers activity types only for activity events of the six sports', () => {
     expect(activityTypesFor('taekwondo', 'activity').map(a => a.id)).toContain('poomsae');
     expect(activityTypesFor('running', 'tournament')).toEqual([]);
-    expect(activityTypesFor('tennis', 'activity')).toEqual([]);
+    expect(activityTypesFor('tennis', 'activity').map(a => a.id)).toContain('rally-drills');
+    expect(activityTypesFor('unknown-sport', 'activity')).toEqual([]);
   });
   it('gives each sport its own detail fields', () => {
     expect(detailFieldsFor('badminton').map(f => f.key)).toEqual(['courts', 'ballBrand', 'bringGear']);

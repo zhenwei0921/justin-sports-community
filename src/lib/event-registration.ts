@@ -8,6 +8,8 @@ export type EventStatus = 'open' | 'few' | 'full' | 'ongoing' | 'ended';
 /** "Few spots left" shows once this many places or fewer remain. */
 export const FEW_SPOTS = 3;
 export const MAX_PARTY = 4;
+/** Tournament teams can be larger than a +N party of friends. */
+export const TOURNAMENT_MAX_PARTY = 12;
 
 export const eventIdSchema = z.string().min(1).max(60).regex(/^[A-Za-z0-9_-]+$/);
 const identity = z.string().trim().min(1).max(100);
@@ -23,10 +25,15 @@ export const registrationSchema = eventViewerSchema.extend({
   name: z.string().trim().min(1, 'Enter your name.').max(80),
   phone: z.string().trim().regex(/^\+?[0-9][0-9 -]{6,18}$/, 'Enter a valid phone number.'),
   note: z.string().trim().max(300).default(''),
-  guests: z.coerce.number().int().min(1).max(MAX_PARTY).default(1),
+  guests: z.coerce.number().int().min(1).max(TOURNAMENT_MAX_PARTY).default(1),
   fields: z.record(z.string().max(40), z.string().max(80)).default({}),
   /** Each extra place is its own attendee: a name (or a chosen member), optional phone and optional sign-up details. */
-  partners: z.array(partnerSchema).max(MAX_PARTY - 1).default([]),
+  partners: z.array(partnerSchema).max(TOURNAMENT_MAX_PARTY - 1).default([]),
+  /** Tournament sign-up: the division entered, the team name and the kit size. */
+  division: z.string().trim().max(30).optional(),
+  teamName: z.string().trim().max(60).optional(),
+  kitSize: z.string().trim().max(4).optional(),
+  diet: z.string().trim().max(12).optional(),
 });
 export const rosterActionSchema = eventViewerSchema.extend({
   action: z.enum(['checkin', 'undo_checkin', 'excuse', 'restore', 'remove']),

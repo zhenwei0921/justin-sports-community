@@ -16,6 +16,8 @@ import {
   isLaunchSport, levels, privacyTypes, repeatOptions, sessionTypes, type Choice,
 } from '@/lib/event-options';
 import type { ArenaEvent } from '@/lib/catalog';
+import { TournamentForm, emptyTournament, type TournamentDraft } from '@/components/tournament-form';
+import { startingFee, totalSeats, tournamentSchema, tournamentConfig } from '@/lib/tournament-options';
 import type { z } from 'zod';
 
 export type ComposedEvent = z.output<typeof hostedEventSchema>;
@@ -85,6 +87,10 @@ export function EventComposer({ mode, clubName, initial, onSubmit, onClose }: {
   const [chat, setChat] = useState(x?.eventChat ?? true);
   const [invite, setInvite] = useState(x?.allowInvite ?? true);
   const [membersOnly, setMembersOnly] = useState(x?.membersOnly ?? false);
+  const [tour, setTour] = useState<TournamentDraft>(() => x?.tournament ?? emptyTournament());
+  const isTournament = kind === 'tournament';
+  // A tournament host organises by default: they don't take a player seat.
+  useEffect(() => { if (!x && isTournament) setHostRole('only'); else if (!x) setHostRole(eventDefaults.hostRole); }, [isTournament, x]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -93,6 +99,8 @@ export function EventComposer({ mode, clubName, initial, onSubmit, onClose }: {
   const detailFields = detailFieldsFor(sport);
   useEffect(() => { if (!activityList.some(a => a.id === activityType)) setActivityType(''); }, [sport, kind]);   // eslint-disable-line react-hooks/exhaustive-deps
   const launch = isLaunchSport(sport) && kind === 'activity';
+  // A sport change reloads that sport's formats: keep the chosen one only if the new sport offers it.
+  useEffect(() => { if (tour.format && !tournamentConfig(sport).formats.includes(tour.format)) { const { format: _f, ...rest } = tour; setTour(rest); } }, [sport]);   // eslint-disable-line react-hooks/exhaustive-deps
   const venueChoices = [...venues.filter(v => v.region === (findCity(region)?.name ?? region)), ...venues.filter(v => v.region !== (findCity(region)?.name ?? region))];
 
   function changePrivacy(value: string) { setPrivacy(value); if (!x) setAutoApprove(value !== 'private'); }
@@ -100,16 +108,23 @@ export function EventComposer({ mode, clubName, initial, onSubmit, onClose }: {
   function submit(e: FormEvent) {
     e.preventDefault(); setError('');
     const venue = venues.find(v => v.id === venueId);
-    const missing = !title.trim() || !date || !(venue || place.trim()) || !spots || !level || (feeType !== 'free' && !(Number(fee) > 0)) || (launch && (!sessionType || !activityType));
+    const missing = !title.trim() || !date || !(venue || place.trim()) || (isTournament ? false : (!spots || !level || (feeType !== 'free' && !(Number(fee) > 0)))) || (launch && (!sessionType || !activityType));
+    if (isTournament) {
+      const bad = tournamentSchema.safeParse(tour);
+      if (!bad.success || !tour.format || !tour.regDeadline || tour.divisions.some(d => !d.name.trim())) { setError(t('Add at least one named division, a format and the registration deadline.', '请至少添加一个有名称的组别，并选择赛制和报名截止日期。')); return; }
+      if (tour.regDeadline > date.slice(0, 10)) { setError(t('Registration must close on or before the event date.', '报名截止日期不能晚于比赛日。')); return; }
+    }
     if (missing) { setError(t('Please fill in every required field.', '请填写所有必填项目。')); return; }
     const cleaned = Object.fromEntries(Object.entries(details).filter(([k, v]) => v.trim() && detailFields.some(f => f.key === k)));
     const parsed = hostedEventSchema.safeParse({
       title, host: hostName || 'Host', kind, sport, region: findCity(region)?.name ?? region, date, endsAt: endFromDuration(date, duration ? Number(duration) : undefined),
-      place: venue ? venue.name : place.trim(), spots, price: feeType === 'free' ? 0 : fee, description, ...(image ? { image } : {}),
+      place: venue ? venue.name : place.trim(),
+      spots: isTournament ? totalSeats(tour) : spots, price: isTournament ? startingFee(tour, Date.now()) : feeType === 'free' ? 0 : fee, description, ...(image ? { image } : {}),
+      ...(isTournament ? { tournament: tour } : {}),
       ...(venue ? { venueId: venue.id } : {}), ...(duration ? { duration: Number(duration) } : {}),
-      ...(launch ? { sessionType, activityType } : {}), privacy, feeType, level,
+      ...(launch ? { sessionType, activityType } : {}), privacy, feeType: isTournament ? (startingFee(tour, Date.now()) > 0 ? 'fixed' : 'free') : feeType, ...(level ? { level } : {}),
       ...(Object.keys(cleaned).length ? { sportDetails: cleaned } : {}), ...(gender ? { gender } : {}), ...(ageGroup ? { ageGroup } : {}),
-      ...(repeat !== 'none' ? { repeat } : {}), hostRole, cancelFreeze: Number(freeze), autoApprove, allowPlusOne: plusOne, eventChat: chat, allowInvite: invite,
+      ...(repeat !== 'none' && !isTournament ? { repeat } : {}), hostRole, cancelFreeze: Number(freeze), autoApprove, allowPlusOne: isTournament ? false : plusOne, eventChat: chat, allowInvite: invite,
     });
     if (!parsed.success) { setError(t('Please check the event details.', '请检查活动资料。')); return; }
     setBusy(true);
@@ -139,7 +154,7 @@ export function EventComposer({ mode, clubName, initial, onSubmit, onClose }: {
       <section className="ec-block"><h2>{t('Meet', '聚会资料')}</h2>
         <label>{t('Event title', '活动名称')} *<Input value={title} onChange={e => setTitle(e.target.value)} maxLength={100} required /></label>
         <label>{t('Description', '活动介绍')}<Textarea value={description} onChange={e => setDescription(e.target.value)} maxLength={1500} /></label>
-        <label>{t('Cover photo', '封面图')}<Input type="file" accept="image/*" onChange={e => { void onPhoto(e.target.files?.[0]); }} /></label>
+        <label>{isTournament ? t('Banner (landscape poster)', '赛事主视觉海报 (横版)') : t('Cover photo', '封面图')}<Input type="file" accept="image/*" onChange={e => { void onPhoto(e.target.files?.[0]); }} /></label>
         {image && <img className="checkout-photo" src={image} alt={t('Cover photo', '封面图')} />}
         <label>{t('Date and time', '日期与时间')} *<Input type="datetime-local" value={date} onChange={e => setDate(e.target.value)} required /></label>
         <label>{t('Duration', '时长')}<select value={duration} onChange={e => setDuration(e.target.value)}><option value="">{t('Not set — ends at 23:59 that day', '不选择 — 当天 23:59 结束')}</option>{durationMinutes.map(m => <option key={m} value={m}>{durationLabel(m, zh)}</option>)}</select></label>
@@ -148,19 +163,23 @@ export function EventComposer({ mode, clubName, initial, onSubmit, onClose }: {
         {venueId === 'own' && <label>{t('Venue name and address', '场地名称与地址')} *<Input value={place} onChange={e => setPlace(e.target.value)} maxLength={160} /></label>}
       </section>
 
-      <section className="ec-block"><h2>{t('Meet setting', '聚会设置')}</h2>
-        <div className="phase-form-row">
-          <label>{t('Number of players', '参加人数')} *<Input type="number" min={1} step={1} value={spots} onChange={e => setSpots(e.target.value)} required /></label>
-          <ChoiceSelect label={`${t('Privacy', '隐私')} *`} value={privacy} onChange={changePrivacy} list={privacyTypes} zh={zh} />
-        </div>
-        <div className="phase-form-row">
-          <ChoiceSelect label={`${t('Fee type', '费用类型')} *`} value={feeType} onChange={setFeeType} list={feeTypes} zh={zh} />
-          <label>{t('Meet fee (RM)', '聚会费用 (RM)')}{feeType !== 'free' && ' *'}<Input type="number" min={0} step="0.01" value={feeType === 'free' ? '0' : fee} disabled={feeType === 'free'} onChange={e => setFee(e.target.value)} /></label>
-        </div>
-        <ChoiceSelect label={`${t('Sport level', '运动水平')} *`} value={level} onChange={setLevel} list={levels} zh={zh} blank={t('Choose…', '请选择…')} />
+      <section className="ec-block"><h2>{isTournament ? t('Privacy', '隐私') : t('Meet setting', '聚会设置')}</h2>
+        {isTournament ? <ChoiceSelect label={`${t('Privacy', '隐私')} *`} value={privacy} onChange={changePrivacy} list={privacyTypes} zh={zh} /> : <>
+          <div className="phase-form-row">
+            <label>{t('Number of players', '参加人数')} *<Input type="number" min={1} step={1} value={spots} onChange={e => setSpots(e.target.value)} required /></label>
+            <ChoiceSelect label={`${t('Privacy', '隐私')} *`} value={privacy} onChange={changePrivacy} list={privacyTypes} zh={zh} />
+          </div>
+          <div className="phase-form-row">
+            <ChoiceSelect label={`${t('Fee type', '费用类型')} *`} value={feeType} onChange={setFeeType} list={feeTypes} zh={zh} />
+            <label>{t('Meet fee (RM)', '聚会费用 (RM)')}{feeType !== 'free' && ' *'}<Input type="number" min={0} step="0.01" value={feeType === 'free' ? '0' : fee} disabled={feeType === 'free'} onChange={e => setFee(e.target.value)} /></label>
+          </div>
+          <ChoiceSelect label={`${t('Sport level', '运动水平')} *`} value={level} onChange={setLevel} list={levels} zh={zh} blank={t('Choose…', '请选择…')} />
+        </>}
       </section>
 
-      {detailFields.length > 0 && <Fold title={t('Sport details', '运动详情')} hint={t('Optional', '选填')}>
+      {isTournament && <TournamentForm sport={sport} zh={zh} value={tour} onChange={setTour} />}
+
+      {!isTournament && detailFields.length > 0 && <Fold title={t('Sport details', '运动详情')} hint={t('Optional', '选填')}>
         {detailFields.map(f => <label key={f.key}>{zh ? f.zh : f.en}
           {f.type === 'text' ? <Input value={details[f.key] ?? ''} maxLength={300} onChange={e => setDetails(d => ({ ...d, [f.key]: e.target.value }))} />
             : <select value={details[f.key] ?? ''} onChange={e => setDetails(d => ({ ...d, [f.key]: e.target.value }))}><option value="">–</option>{f.type === 'yesno' ? <><option value="yes">{t('Yes', '是')}</option><option value="no">{t('No', '否')}</option></> : f.options?.map(o => <option key={o} value={o}>{o}</option>)}</select>}
@@ -169,11 +188,11 @@ export function EventComposer({ mode, clubName, initial, onSubmit, onClose }: {
 
       <Fold title={t('Advanced options', '进阶选项')} hint={t('Optional', '选填')}>
         <div className="phase-form-row"><ChoiceSelect label={t('Gender', '性别')} value={gender} onChange={setGender} list={genderOptions.slice(1)} zh={zh} blank={t('No restriction', '不限')} /><ChoiceSelect label={t('Age group', '年龄层')} value={ageGroup} onChange={setAgeGroup} list={ageGroups.slice(1)} zh={zh} blank={t('No restriction', '不限')} /></div>
-        {!x && <ChoiceSelect label={t('Regular event', '定期活动')} value={repeat} onChange={setRepeat} list={repeatOptions} zh={zh} />}
+        {!x && !isTournament && <ChoiceSelect label={t('Regular event', '定期活动')} value={repeat} onChange={setRepeat} list={repeatOptions} zh={zh} />}
         <div className="phase-form-row"><ChoiceSelect label={t('Host role', '主办角色')} value={hostRole} onChange={setHostRole} list={hostRoles} zh={zh} />
           <label>{t('Cancellation freeze', '取消冻结')}<select value={freeze} onChange={e => setFreeze(e.target.value)}>{freezeHours.map(h => <option key={h} value={h}>{h === 0 ? t('None', '无') : t(`${h} hours before`, `开始前 ${h} 小时`)}</option>)}</select></label></div>
         <Toggle label={t('Auto approve', '自动批准')} hint={t('Off: you approve each person before they can join.', '关闭后需主办方批准才能加入。')} checked={autoApprove} onChange={setAutoApprove} />
-        <Toggle label={t('Allow +1 requests', '允许 +1 邀请')} checked={plusOne} onChange={setPlusOne} />
+        {!isTournament && <Toggle label={t('Allow +1 requests', '允许 +1 邀请')} checked={plusOne} onChange={setPlusOne} />}
         <Toggle label={t('Event chat', '活动群聊')} checked={chat} onChange={setChat} />
         <Toggle label={t('Members can invite friends', '允许成员邀请朋友')} checked={invite} onChange={setInvite} />
       </Fold>
